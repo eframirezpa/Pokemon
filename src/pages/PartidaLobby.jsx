@@ -50,6 +50,7 @@ export default function PartidaLobby() {
       .finally(() => setLoading(false))
   }
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a propósito: corre al montar o solo con lo listado; añadir el resto lo repetiría en cada render
   useEffect(() => { load() }, [id])
 
   const handleCreated = (personaje) => {

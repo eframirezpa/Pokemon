@@ -1,279 +1,19 @@
+import Sigla from './ui/Sigla'
 import { useState, useEffect } from 'react'
-import { X, Check, ChevronDown, Clock } from 'lucide-react'
+import { X, ChevronDown } from 'lucide-react'
 import { apiFetch } from '../api'
-import FeatInfoModal from './FeatInfoModal'
 import { featPrereqStatus, buildPrereqContext } from '../lib/featPrereq'
-import { ResolvedBonusBadges } from './featBonoBadges'
-import SpecializationInfoModal from './SpecializationInfoModal'
 import { buildProfs, titleCase } from '../lib/profs'
-import PathInfoModal from './PathInfoModal'
 import { hpValues } from '../lib/hp'
 import PokeballSpinner from './PokeballSpinner'
 import BarraHP from './ui/BarraHP'
 import LoadingOverlay from './LoadingOverlay'
-
-/* Checkbox de solo lectura (estilo de la imagen) */
-function ReadCheck({ pref, expert }) {
-  // Vacío si no tiene nada; verde si es proficiente; azul si es experto
-  const fill = expert ? 'bg-blue-700 border-blue-700'
-    : pref ? 'bg-ok border-ok'
-    : 'border-texto-2/50 bg-superficie'
-  return (
-    <span className={`w-3.5 h-3.5 rounded-[3px] border flex items-center justify-center shrink-0 ${fill}`}>
-      {(pref || expert) && <Check size={10} className="text-white" strokeWidth={3} />}
-    </span>
-  )
-}
-
-const STATS = [
-  ['STR', 'str'], ['DEX', 'dex'], ['CON', 'con'],
-  ['INT', 'int'], ['WIS', 'wis'], ['CHA', 'cha'],
-]
-const fmtMod = m => (m >= 0 ? `+${m}` : `${m}`)
-const FEAT_MEDIUM_ARMOR_MASTER = 33 // sube a +3 el tope del modificador de DEX en la armadura
-
-function InfoBox({ label, value, danger = false, green = false, red = false }) {
-  // Verde y rojo conservan su significado (salvaciones de muerte a favor / en contra)
-  const box = green ? 'bg-ok/12' : red ? 'bg-peligro/12' : 'bg-superficie'
-  const lbl = green ? 'text-ok' : red ? 'text-peligro' : 'text-texto-2'
-  const val = danger ? 'text-peligro' : green ? 'text-ok' : red ? 'text-peligro' : 'text-texto'
-  return (
-    <div className={`rounded-xl px-2 py-1.5 text-center min-w-[52px] ${box}`}>
-      <p className={`text-[10px] font-semibold uppercase leading-tight truncate ${lbl}`}>{label}</p>
-      <p className={`text-lg font-bold tracking-[-.02em] tabular-nums leading-tight ${val}`}>{(value ?? '') === '' ? '—' : value}</p>
-    </div>
-  )
-}
-
-function Row({ label, value, prof = false }) {
-  return (
-    <div className="flex justify-between gap-3 py-1 border-b border-separador">
-      <span className="flex items-center gap-1.5 shrink-0">
-        <span className="text-xs font-semibold text-tinte uppercase tracking-wide">{label}</span>
-        {prof && <span className="text-[10px] font-bold text-white bg-ok rounded px-1.5 py-0.5">prof</span>}
-      </span>
-      <span className="text-sm text-texto text-right">{(value ?? '') === '' ? '—' : value}</span>
-    </div>
-  )
-}
-
-/* Fila de rasgo (feat) clickeable → abre el detalle */
-function FeatRow({ label, feat, onClick }) {
-  if (!feat) return null
-  return (
-    <div className="flex justify-between gap-3 py-1 border-b border-separador">
-      <span className="text-xs font-semibold text-tinte uppercase tracking-wide shrink-0">{label}</span>
-      <button onClick={onClick} title="Ver detalle del rasgo"
-        className="text-sm text-right text-texto underline decoration-dotted decoration-texto-2/50 underline-offset-2 hover:text-tinte transition-colors">
-        {feat.feat_name}
-      </button>
-    </div>
-  )
-}
-
-/* ── Ficha narrativa ────────────────────────────────────────────────────────
-   Versión de la hoja para la partida del entrenador. Ahí el panel de combate ya
-   muestra HP, AC, atributos, habilidades, saves, items y armas, así que
-   repetirlo aquí obligaba a leer dos veces lo mismo y dejaba enterrado lo único
-   que SOLO vive en la ficha: de dónde viene el personaje y qué lo mueve.
-   La hoja completa se sigue usando donde no hay panel de combate al lado: el
-   lobby y la inspección del máster. */
-
-function SeccionNarrativa({ titulo, children }) {
-  return (
-    <section>
-      <div className="flex items-center gap-2 mb-2">
-        <h4 className="text-[11px] font-black uppercase tracking-widest text-texto-2 shrink-0">{titulo}</h4>
-        <span className="flex-1 h-px bg-relleno-2" />
-      </div>
-      {children}
-    </section>
-  )
-}
-
-/* Texto de historia: la etiqueta encima y el texto debajo. La fila clásica lo
-   alinea a la derecha en un renglón, que para un párrafo no se lee. */
-function Parrafo({ label, children }) {
-  return (
-    <div>
-      <p className="text-[10px] font-black uppercase tracking-wide text-tinte mb-0.5">{label}</p>
-      <p className="text-sm text-texto leading-relaxed whitespace-pre-line break-words">{children}</p>
-    </div>
-  )
-}
-
-/* Nombre que abre su propio detalle (rasgo, ruta, especialidad) */
-function Enlace({ children, onClick, title }) {
-  return (
-    <button onClick={onClick} title={title}
-      className="text-left text-sm font-bold text-texto underline decoration-dotted decoration-texto-2/50
-                 underline-offset-2 hover:text-tinte transition-colors">
-      {children}
-    </button>
-  )
-}
-
-function Tarjeta({ etiqueta, children }) {
-  return (
-    <div className="rounded-xl border border-separador bg-fondo px-3 py-2.5">
-      <p className="text-[10px] font-black uppercase tracking-widest text-texto-2 mb-0.5">{etiqueta}</p>
-      {children}
-    </div>
-  )
-}
-
-function TarjetaCuna({ etiqueta, nombre, descripcion, feat, onFeat }) {
-  return (
-    <Tarjeta etiqueta={etiqueta}>
-      <p className="text-sm font-bold text-texto leading-tight">{nombre || '—'}</p>
-      {descripcion && <p className="mt-1 text-[11px] text-texto-2 leading-relaxed">{descripcion}</p>}
-      {feat && (
-        <p className="mt-1.5 text-xs text-texto-2">
-          Rasgo:{' '}
-          <button onClick={() => onFeat(feat)} title="Ver detalle del rasgo"
-            className="font-bold text-texto underline decoration-dotted decoration-texto-2/50 underline-offset-2 hover:text-tinte transition-colors">
-            {feat.feat_name}
-          </button>
-        </p>
-      )}
-    </Tarjeta>
-  )
-}
-
-function FichaNarrativa({ data, profs, feats, featMet, onFeat, onPath, onSpec, onToggleFeat }) {
-  const specs = data.specializations || []
-  // Ideales, falencias, conexiones y los detalles libres del personaje son todos
-  // lo mismo -una etiqueta y un texto-, así que se pintan de una sola forma.
-  const historia = [
-    ['Ideales',    data.personaje_ideales],
-    ['Falencias',  data.personaje_falencias],
-    ['Conexiones', data.personaje_conexiones],
-    ...(data.details || []).map(d => [d.nombre_personaje_detail, d.descripcion_personaje_detail]),
-  ].filter(([, texto]) => String(texto ?? '').trim())
-
-  return (
-    <>
-      <SeccionNarrativa titulo="Origen y trasfondo">
-        <div className="grid gap-2 sm:grid-cols-2">
-          <TarjetaCuna etiqueta="Origen" nombre={data.origin_name}
-            descripcion={data.origin_description} feat={data.origin_feat} onFeat={onFeat} />
-          <TarjetaCuna etiqueta="Background" nombre={data.background_name}
-            descripcion={data.background_description} feat={data.background_feat} onFeat={onFeat} />
-        </div>
-      </SeccionNarrativa>
-
-      {(data.path || specs.length > 0) && (
-        <SeccionNarrativa titulo="Camino">
-          <div className="space-y-2">
-            {data.path && (
-              <Tarjeta etiqueta="Trainer Path">
-                <Enlace onClick={() => onPath(data.path)} title="Ver detalle de la ruta">
-                  {data.path.path_name}
-                </Enlace>
-                {data.path.path_full_description && (
-                  <p className="mt-1 text-[11px] text-texto-2 leading-relaxed line-clamp-3">
-                    {data.path.path_full_description}
-                  </p>
-                )}
-                {(data.path_bonos || []).length > 0 && (
-                  <div className="flex flex-wrap gap-1 mt-1.5">
-                    {data.path_bonos.map(b => (
-                      <span key={b.id}
-                        className={`text-[10px] font-bold rounded px-1.5 py-0.5 border ${
-                          (b.value || '').toLowerCase() === 'expert'
-                            ? 'text-blue-700 bg-blue-50 border-blue-200'
-                            : 'text-ok bg-ok/10 border-ok/30'}`}
-                        title={`Nivel ${b.level}${(b.target || '') !== 'trainer' ? ` · ${b.target}` : ''}`}>
-                        {b.llave}{(b.value || '').toLowerCase() === 'expert' ? ' exp' : ''}
-                        {(b.target || '') === 'all_pokemon' && <span className="font-normal"> (pkmn)</span>}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </Tarjeta>
-            )}
-            {specs.map(s => (
-              <Tarjeta key={s.specialization_id} etiqueta="Especialidad">
-                <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                  <Enlace onClick={() => onSpec(s)} title="Ver detalle de la especialidad">
-                    {s.specialization_name}
-                  </Enlace>
-                  {s.specialization_pokemon_type_name && (
-                    <span className="text-[10px] font-bold uppercase tracking-wide text-texto-2 shrink-0">
-                      {s.specialization_pokemon_type_name}
-                    </span>
-                  )}
-                </div>
-                {s.specialization_description && (
-                  <p className="mt-1 text-[11px] text-texto-2 leading-relaxed">{s.specialization_description}</p>
-                )}
-                {(s.bonos || []).length > 0 && (
-                  <div className="mt-1.5 flex flex-wrap gap-1"><ResolvedBonusBadges bonos={s.bonos} /></div>
-                )}
-              </Tarjeta>
-            ))}
-          </div>
-        </SeccionNarrativa>
-      )}
-
-      {feats.length > 0 && (
-        <SeccionNarrativa titulo="Rasgos">
-          <div className="space-y-1.5">
-            {feats.map(f => {
-              const met = featMet(f)
-              return (
-                <div key={f.personaje_feat_id}
-                  className={`flex items-center justify-between gap-2 rounded-xl border border-separador px-3 py-2 ${met ? '' : 'opacity-60'}`}>
-                  <div className="min-w-0">
-                    <Enlace onClick={() => onFeat(f)} title="Ver detalle del rasgo">{f.feat_name}</Enlace>
-                    {!met && (
-                      <p className="text-[10px] font-bold text-aviso mt-0.5">No cumple prerequisitos</p>
-                    )}
-                  </div>
-                  {/* El interruptor es la única función que solo vive aquí: un
-                      rasgo gastado se apaga y sus bonos dejan de contar. */}
-                  <button onClick={() => onToggleFeat(f)}
-                    title={f.personaje_feat_is_available ? 'Marcar como no disponible' : 'Marcar como disponible'}
-                    className={`shrink-0 flex items-center gap-1.5 text-[10px] font-bold rounded-full border px-2 py-1 transition-colors ${
-                      f.personaje_feat_is_available
-                        ? 'text-ok bg-ok/10 border-ok/40 hover:bg-ok/15'
-                        : 'text-aviso bg-aviso/10 border-aviso/30 hover:bg-aviso/15'}`}>
-                    {f.personaje_feat_is_available
-                      ? <><Check size={11} strokeWidth={3} /> Activado</>
-                      : <><Clock size={11} /> No disponible</>}
-                  </button>
-                </div>
-              )
-            })}
-          </div>
-        </SeccionNarrativa>
-      )}
-
-      {profs.tools.length > 0 && (
-        <SeccionNarrativa titulo="Herramientas">
-          <div className="flex flex-wrap gap-1.5">
-            {profs.tools.map(t => (
-              <span key={t.name}
-                className="text-xs font-semibold text-texto bg-relleno border border-separador rounded-lg px-2 py-1">
-                {t.name}
-              </span>
-            ))}
-          </div>
-        </SeccionNarrativa>
-      )}
-
-      <SeccionNarrativa titulo="Historia">
-        {historia.length === 0 ? (
-          <p className="text-xs text-texto-2 italic">Sin notas narrativas todavía.</p>
-        ) : (
-          <div className="space-y-2.5">
-            {historia.map(([label, texto], i) => <Parrafo key={i} label={label}>{texto}</Parrafo>)}
-          </div>
-        )}
-      </SeccionNarrativa>
-    </>
-  )
-}
+import { FEAT_MEDIUM_ARMOR_MASTER, STATS, fmtMod } from '../lib/characterSheet'
+import { FichaNarrativa } from './characterSheet/FichaNarrativa'
+import DetallesFicha from './characterSheet/DetallesFicha'
+import InfoGeneral from './characterSheet/InfoGeneral'
+import AtributosYHabilidades from './characterSheet/AtributosYHabilidades'
+import { InfoBox, Row } from './characterSheet/FilasFicha'
 
 export default function CharacterSheet({ id, onClose, partyVersion = 0, onChanged, narrativo = false }) {
   const [data, setData]       = useState(null)
@@ -452,7 +192,7 @@ export default function CharacterSheet({ id, onClose, partyVersion = 0, onChange
             {/* Los pokelvls solo se ven en la ficha: el panel de combate no los
                 lleva, así que en la vista narrativa suben a la cabecera. */}
             {data && narrativo && (
-              <span className="text-xs font-semibold text-texto-2 shrink-0">{data.personaje_pokelvls ?? 0} poke lvs</span>
+              <span className="text-xs font-semibold text-texto-2 shrink-0">{data.personaje_pokelvls ?? 0} <Sigla de="POKE LVS">poke lvs</Sigla></span>
             )}
             {data && <span className="text-sm font-bold text-ok shrink-0">{(data.pokedollars_personaje || 0).toLocaleString()} ₽</span>}
           </div>
@@ -503,7 +243,7 @@ export default function CharacterSheet({ id, onClose, partyVersion = 0, onChange
                   {/* Barra de vida + AC / Prof / Init */}
                   <div className="flex items-end gap-2">
                     <div className="flex-1">
-                      <div className="flex justify-between text-[11px] font-semibold text-texto-2 mb-1">
+                      <div className="flex justify-between text-[12px] font-semibold text-texto-2 mb-1">
                         <span className="uppercase tracking-wide">Hit Points</span>
                         <span className="text-texto tabular-nums">{cur} / {max}</span>
                       </div>
@@ -544,91 +284,7 @@ export default function CharacterSheet({ id, onClose, partyVersion = 0, onChange
               )
             })()}
 
-            {/* Atributos — tres columnas de 2, con el mismo formato que habilidades */}
-            {stats && (
-              <div>
-                <div className="flex items-center gap-2 flex-wrap mb-1.5">
-                  <p className="text-xs font-black uppercase tracking-widest text-texto-2">Atributos</p>
-                  <span className="text-[9px] font-bold text-white bg-ok rounded px-1.5 py-0.5">Proficient</span>
-                </div>
-                <div className="grid grid-cols-3 gap-x-2 sm:gap-x-4 gap-y-3">
-                  {[STATS.slice(0, 2), STATS.slice(2, 4), STATS.slice(4)].map((col, ci) => (
-                    <div key={ci} className="space-y-1.5">
-                      {col.map(([label, key]) => {
-                        const base  = stats[`personaje_${key}`] || 0
-                        const bonus = (stats[`personaje_${key}_bonus`] || 0) + (featFx.statAdd[key] || 0) + (specFx.statAdd[key] || 0)
-                        const final = base + bonus
-                        const mod   = Math.floor((final - 10) / 2)
-                        const prof  = stats[`personaje_stats_${key}_prof`] || featFx.savingProf.has(key)
-                        return (
-                          <div key={key} className="flex items-center gap-1.5 min-w-0">
-                            <ReadCheck pref={prof} />
-                            <span className={`w-7 shrink-0 text-center text-[11px] font-bold border-b border-texto-2/50 leading-tight ${
-                              mod < 0 ? 'text-tinte' : 'text-texto'}`}>
-                              {fmtMod(mod)}
-                            </span>
-                            <span className="text-[11px] leading-tight truncate min-w-0">
-                              <span className="font-semibold text-texto">{label}</span>
-                              <span className="text-texto-2"> ({final})</span>
-                            </span>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Habilidades */}
-            {(data.skills || []).length > 0 && (() => {
-              const prof = data.personaje_prof || 0
-              const abilityValue = (s) => {
-                const key = (s.skill_related_ability || '').toLowerCase()
-                if (!stats || stats[`personaje_${key}`] === undefined) return null
-                const { pref, expert } = skillFlags(s)
-                let v = abilMod(key)                      // modificador del ability
-                if (pref)   v += prof                     // proficiente
-                if (expert) v += prof                     // experto (suma prof otra vez)
-                return v
-              }
-              const half = Math.ceil(data.skills.length / 2)
-              const cols = [data.skills.slice(0, half), data.skills.slice(half)]
-              return (
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap mb-1.5">
-                    <p className="text-xs font-black uppercase tracking-widest text-texto-2">Habilidades</p>
-                    <span className="text-[9px] font-bold text-white bg-ok rounded px-1.5 py-0.5">Proficient</span>
-                    <span className="text-[9px] font-bold text-white bg-blue-700 rounded px-1.5 py-0.5">Expert</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-x-3 sm:gap-x-5 gap-y-3">
-                    {cols.map((col, ci) => (
-                      <div key={ci}>
-                        <div className="space-y-1.5">
-                          {col.map((s, i) => {
-                            const v = abilityValue(s)
-                            const { pref, expert } = skillFlags(s)
-                            return (
-                              <div key={i} className="flex items-center gap-1.5 min-w-0">
-                                <ReadCheck pref={pref} expert={expert} />
-                                <span className={`w-7 shrink-0 text-center text-[11px] font-bold border-b border-texto-2/50 leading-tight ${
-                                  v != null && v < 0 ? 'text-tinte' : 'text-texto'}`}>
-                                  {v == null ? '' : fmtMod(v)}
-                                </span>
-                                <span className="text-[11px] leading-tight truncate min-w-0">
-                                  <span className="font-semibold text-texto">{s.skill_name}</span>
-                                  <span className="text-texto-2"> ({s.skill_related_ability})</span>
-                                </span>
-                              </div>
-                            )
-                          })}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )
-            })()}
+            <AtributosYHabilidades abilMod={abilMod} data={data} featFx={featFx} skillFlags={skillFlags} specFx={specFx} stats={stats} />
 
             {/* TRAINER PATH: va justo debajo de las habilidades. A la izquierda los
                 bonos que ya otorgó, como las proficiencias de feats; el valor es
@@ -640,7 +296,7 @@ export default function CharacterSheet({ id, onClose, partyVersion = 0, onChange
                     <span className="text-xs font-semibold text-tinte uppercase tracking-wide shrink-0">Trainer Path</span>
                     {(data.path_bonos || []).map(b => (
                       <span key={b.id}
-                        className={`text-[10px] font-bold rounded px-1.5 py-0.5 border ${
+                        className={`text-[12px] font-bold rounded px-1.5 py-0.5 border ${
                           (b.value || '').toLowerCase() === 'expert'
                             ? 'text-blue-700 bg-blue-50 border-blue-200'
                             : 'text-ok bg-ok/10 border-ok/30'}`}
@@ -658,74 +314,7 @@ export default function CharacterSheet({ id, onClose, partyVersion = 0, onChange
               </div>
             )}
 
-            {/* Info general al final: saving, equipo, origen/background, rasgos y herramientas */}
-            <div className="pt-1 border-t border-separador">
-              <Row label="Saving Throw" value={savingThrows} />
-              {data.armor && (
-                <Row label="Armadura" value={data.armor.armor_type_name}
-                  prof={profs.isArmorProf(data.armor.armor_type_category)} />
-              )}
-              {/* Una fila por arma equipada. La proficiencia viene de personaje_weapon:
-                  la otorgan la creación del personaje y los feats de "weapon prof". */}
-              {(data.weapons || []).map((w, i, arr) => (
-                <Row key={w.id_personaje_weapon ?? i}
-                  label={arr.length > 1 ? `Arma ${i + 1}` : 'Arma'}
-                  value={w.weapon_type_name}
-                  prof={profs.isWeaponProf(w)} />
-              ))}
-              <Row label="Origen"     value={data.origin_name} />
-              <Row label="Background" value={data.background_name} />
-              <FeatRow label="Rasgo origen"     feat={data.origin_feat}     onClick={() => setFeatInfo(data.origin_feat)} />
-              <FeatRow label="Rasgo background" feat={data.background_feat} onClick={() => setFeatInfo(data.background_feat)} />
-              {extraFeatsVisibles.map((f, i) => {
-                const met = featMet(f)
-                return (
-                <div key={f.personaje_feat_id} className={`flex items-center justify-between gap-3 py-1 border-b border-separador ${met ? '' : 'opacity-60'}`}>
-                  <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                    <span className={`text-xs font-semibold uppercase tracking-wide shrink-0 ${met ? 'text-tinte' : 'text-texto-2'}`}>Rasgo {i + 1}</span>
-                    {!met && <span className="text-[10px] font-bold text-aviso bg-aviso/15 border border-aviso/30 rounded px-1.5 py-0.5">No cumple prerequisitos</span>}
-                  </div>
-                  <div className="flex items-center gap-2 flex-wrap justify-end">
-                    <button onClick={() => setFeatInfo(f)} title="Ver detalle del rasgo"
-                      className={`text-sm text-right underline decoration-dotted decoration-texto-2/50 underline-offset-2 transition-colors ${met ? 'text-texto hover:text-tinte' : 'text-texto-2 hover:text-texto-2'}`}>
-                      {f.feat_name}
-                    </button>
-                    <button onClick={() => toggleFeat(f)}
-                      className={`w-4 h-4 rounded-[3px] border-2 flex items-center justify-center shrink-0 transition-colors ${
-                        f.personaje_feat_is_available ? 'bg-ok border-ok' : 'border-separador bg-superficie hover:border-ok/60'}`}
-                      title={f.personaje_feat_is_available ? 'Marcar como no disponible' : 'Marcar como disponible'}>
-                      {f.personaje_feat_is_available && <Check size={11} className="text-white" strokeWidth={3} />}
-                    </button>
-                    {f.personaje_feat_is_available ? (
-                      <span className="text-[10px] font-bold text-ok bg-ok/15 border border-ok/40 rounded px-1.5 py-0.5">Activado</span>
-                    ) : (
-                      <span className="text-[10px] font-bold text-aviso bg-aviso/15 border border-aviso/30 rounded px-1.5 py-0.5 inline-flex items-center gap-1">No disponible <Clock size={11} /></span>
-                    )}
-                  </div>
-                </div>
-                )
-              })}
-              {(data.specializations || []).map((s, i) => (
-                <div key={s.specialization_id} className="flex items-center justify-between gap-3 py-1 border-b border-separador">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-tinte shrink-0">Especialidad {i + 1}</span>
-                  <div className="flex items-center gap-2 flex-wrap justify-end">
-                    <ResolvedBonusBadges bonos={s.bonos} />
-                    <button onClick={() => setSpecInfo(s)} title="Ver detalle de la especialidad"
-                      className="text-sm text-right text-texto underline decoration-dotted decoration-texto-2/50 underline-offset-2 hover:text-tinte transition-colors">
-                      {s.specialization_name}
-                    </button>
-                  </div>
-                </div>
-              ))}
-              {/* Una fila por herramienta con proficiencia: la del background más
-                  las de los feats (Crafter, Musician, Skilled). */}
-              {profs.tools.map((t, i, arr) => (
-                <Row key={t.name}
-                  label={arr.length > 1 ? `Herramienta ${i + 1}` : 'Herramienta'}
-                  value={t.name}
-                  prof />
-              ))}
-            </div>
+            <InfoGeneral data={data} extraFeatsVisibles={extraFeatsVisibles} featMet={featMet} profs={profs} savingThrows={savingThrows} setFeatInfo={setFeatInfo} setSpecInfo={setSpecInfo} toggleFeat={toggleFeat} />
 
             {/* Equipo */}
             <div>
@@ -769,17 +358,7 @@ export default function CharacterSheet({ id, onClose, partyVersion = 0, onChange
         )}
       </div>
 
-      {/* Detalle del rasgo (feat) */}
-      {featInfo && <FeatInfoModal feat={featInfo} theme="light" onClose={() => setFeatInfo(null)} />}
-      {pathInfo && (
-        <PathInfoModal path={pathInfo} nivel={data?.personaje_level ?? 1}
-          otorgados={data?.path_bonos || []} onClose={() => setPathInfo(null)} />
-      )}
-
-      {/* Detalle de la especialidad */}
-      {specInfo && (
-        <SpecializationInfoModal spec={specInfo} bonos={specInfo.bonos} theme="light" onClose={() => setSpecInfo(null)} />
-      )}
+      <DetallesFicha data={data} featInfo={featInfo} pathInfo={pathInfo} setFeatInfo={setFeatInfo} setPathInfo={setPathInfo} setSpecInfo={setSpecInfo} specInfo={specInfo} />
     </div>
   )
 }

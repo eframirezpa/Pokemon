@@ -23,8 +23,8 @@ function InfoCard({ title, description, values }) {
   return (
     <div className="bg-superficie rounded-lg p-2">
       {has(title) && <p className="text-xs font-bold text-white mb-0.5">{title}</p>}
-      {has(description) && <p className="text-[11px] text-texto-2 leading-relaxed">{description}</p>}
-      {has(values) && <p className="text-[11px] text-texto mt-0.5">{values}</p>}
+      {has(description) && <p className="text-[12px] text-texto-2 leading-relaxed">{description}</p>}
+      {has(values) && <p className="text-[12px] text-texto mt-0.5">{values}</p>}
     </div>
   )
 }
@@ -39,11 +39,11 @@ function FeatChip({ feat, fallbackName, onClick }) {
       <p className="text-xs font-bold text-white mb-0.5">Rasgo</p>
       {feat ? (
         <button onClick={() => onClick(feat)} title="Ver detalle del rasgo"
-          className="text-[11px] text-texto underline decoration-dotted decoration-gray-400 underline-offset-2 hover:text-tinte transition-colors">
+          className="text-[12px] text-texto underline decoration-dotted decoration-gray-400 underline-offset-2 hover:text-tinte transition-colors">
           {feat.feat_name}
         </button>
       ) : (
-        <p className="text-[11px] text-texto">{fallbackName}</p>
+        <p className="text-[12px] text-texto">{fallbackName}</p>
       )}
     </div>
   )
@@ -57,7 +57,7 @@ function OriginCard({ o, feat, onFeatClick }) {
       <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest">
         Origen — <span className="text-texto">{o.origin_name}</span>
       </p>
-      {has(o.origin_description) && <p className="text-[11px] text-texto leading-relaxed">{o.origin_description}</p>}
+      {has(o.origin_description) && <p className="text-[12px] text-texto leading-relaxed">{o.origin_description}</p>}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
         <InfoCard title={o.origin_ability_scores_name} description={o.origin_ability_scores_description}
           values={joinVals(o.origin_ability_scores_value_1, o.origin_ability_scores_value_2)} />
@@ -66,7 +66,7 @@ function OriginCard({ o, feat, onFeatClick }) {
         <FeatChip feat={feat} fallbackName={o.origin_feat_name} onClick={onFeatClick} />
       </div>
       {has(o.origin_notes) && (
-        <p className="text-[11px] text-texto-2"><span className="font-bold text-texto">Notas: </span>{o.origin_notes}</p>
+        <p className="text-[12px] text-texto-2"><span className="font-bold text-texto">Notas: </span>{o.origin_notes}</p>
       )}
     </div>
   )
@@ -80,7 +80,7 @@ function BackgroundCard({ b, feat, onFeatClick }) {
       <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest">
         Background — <span className="text-texto">{b.background_name}</span>
       </p>
-      {has(b.background_description) && <p className="text-[11px] text-texto leading-relaxed">{b.background_description}</p>}
+      {has(b.background_description) && <p className="text-[12px] text-texto leading-relaxed">{b.background_description}</p>}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
         <InfoCard title={b.background_ability_scores_name} description={b.background_ability_scores_description}
           values={joinVals(b.background_ability_scores_value_1, b.background_ability_scores_value_2, b.background_ability_scores_value_3)} />
@@ -95,7 +95,7 @@ function BackgroundCard({ b, feat, onFeatClick }) {
         <FeatChip feat={feat} fallbackName={b.background_feat_name} onClick={onFeatClick} />
       </div>
       {has(b.background_notes) && (
-        <p className="text-[11px] text-texto-2"><span className="font-bold text-texto">Notas: </span>{b.background_notes}</p>
+        <p className="text-[12px] text-texto-2"><span className="font-bold text-texto">Notas: </span>{b.background_notes}</p>
       )}
     </div>
   )

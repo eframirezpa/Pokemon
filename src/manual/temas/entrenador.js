@@ -1,0 +1,90 @@
+// Manual · Tu entrenador: personaje, Pokémon, ficha, experiencia y descansos.
+export default [
+  {
+    id: 'crear-personaje',
+    titulo: 'Crear tu personaje',
+    resumen: 'El asistente de 8 pasos: nombre, origen, background, stats y más.',
+    para: 'trainer',
+    bloques: [
+      { p: 'En la sala de espera toca **Crear personaje**. Arriba se van sumando los stats y las habilidades que ganas; **Siguiente** se activa cuando el paso está completo.' },
+      { tabla: { cols: ['Paso', 'Qué haces'], filas: [
+        ['1 · Nombre', 'El nombre de tu entrenador.'],
+        ['2 · Origen', 'Dónde nació: bono de stats y una habilidad (algunos piden elegir).'],
+        ['3 · Background', 'Su oficio: reparte los puntos de bono y elige la armadura y el arma que te da.'],
+        ['4 · Stats', 'Al azar o con los valores predeterminados (15, 14, 13, 12, 10, 8).'],
+        ['5 · Iniciales', 'Vida, dado de golpe, salvación y 2 habilidades a elegir.'],
+        ['6 · Especialidad', 'Un tipo de Pokémon: bono o expertise, y +1 a tus Pokémon de ese tipo.'],
+        ['7 · Equipo', 'Paquete inicial y tus Pokédollars (4d4).'],
+        ['8 · Detalles', 'Ideales, falencias, conexiones y al menos 3 rasgos físicos.'],
+      ] } },
+      { p: 'Al final, **Crear personaje** abre el resumen **"Verifica tu personaje"**. Revísalo y toca **Confirmar y crear**.' },
+    ],
+    ver: ['pokemon-inicial'],
+  },
+  {
+    id: 'pokemon-inicial',
+    titulo: 'Tu Pokémon inicial',
+    resumen: 'Elegir la especie y completar su asistente de 6 pasos.',
+    para: 'trainer',
+    bloques: [
+      { pasos: [
+        'En la sala de espera toca **Pokémon inicial** junto a tu entrenador. Solo aparecen los que pueden ser iniciales (SR ½ o menos, nivel 1, primera forma).',
+        'Toca uno para ver su ficha y **Seleccionar**.',
+        'Completa el asistente: apodo, género y **naturaleza** (obligatoria); stats; vida y salvaciones; hasta **4 movimientos** (Struggle va siempre); una **pasiva**; y la confirmación con su efectividad de tipo.',
+        'Con su Pokémon el personaje queda listo: tócalo y **Entrar a la partida**.',
+      ] },
+    ],
+    ver: ['sala'],
+  },
+  {
+    id: 'ficha',
+    titulo: 'Ficha, mochila y equipamiento',
+    resumen: 'Dónde ver tu personaje, tus objetos, tus armas y tus Pokémon.',
+    para: 'trainer',
+    bloques: [
+      { p: 'En la sala, el icono **Jugador** de la columna izquierda abre todo lo de tu personaje:' },
+      { tabla: { cols: ['Icono', 'Qué abre'], filas: [
+        ['Mi personaje', 'Tu ficha: origen, background, camino, historia, stats y habilidades. Las descripciones largas se abren con **Ver más**.'],
+        ['Mochila', 'Equipo, armaduras, armas y billetera. Se busca por nombre y se filtra por tipo.'],
+        ['Equipamiento', 'La armadura y las armas que llevas puestas y tus proficiencias.'],
+        ['Cinturón', 'Los Pokémon que llevas encima: desde aquí sacas uno al campo.'],
+        ['Femputadora', 'Los Pokémon guardados.'],
+        ['Editar personaje', 'Solo si el DM lo habilitó.'],
+        ['Descanso', 'Descanso corto o largo; ver [Descansos](descansos).'],
+      ] } },
+      { img: 'ficha.webp', celular: true, alt: 'Ficha del personaje en el celular', pie: 'La ficha: lo largo queda plegado con "Ver más".' },
+      { img: 'mochila.webp', celular: true, alt: 'Mochila con buscador y filtros', pie: 'La mochila.' },
+      { consejo: 'Si no sabes qué hace un icono, mantenlo pulsado (o pasa el ratón): sale su nombre. Ver [Ayuda y ajustes](ayuda).' },
+    ],
+    ver: ['iconos', 'experiencia'],
+  },
+  {
+    id: 'experiencia',
+    titulo: 'Experiencia y subir de nivel',
+    resumen: 'Repartir la experiencia, la barra EXP y las mejoras al subir de nivel.',
+    para: 'trainer',
+    bloques: [
+      { p: 'Cuando el DM reparte experiencia tras un combate, cada jugador **reparte su parte** entre sus Pokémon (o la guarda para después). Cada ganancia sube como máximo un nivel.' },
+      { p: 'En el panel de combate de tu Pokémon, bajo la vida, la **barra EXP** azul muestra cuánto llevas de su nivel y cuánto falta para el siguiente. También sale en su ficha del cinturón.' },
+      { img: 'panel-pokemon.webp', celular: true, alt: 'Panel de combate del Pokémon con las barras de HP y EXP', pie: 'Barra de HP (verde) y de EXP (azul).' },
+      { p: 'Tu **nivel de entrenador** sale de los niveles de tus Pokémon. Al subir de nivel aparecen las **mejoras pendientes** para elegir (stats, rasgos, movimientos y la vida ganada).' },
+      { nota: 'La vida ganada al subir de nivel se tira con un dado. Si lo tiras con el dado de la app, ese resultado queda fijo: no se puede repetir.' },
+    ],
+    ver: ['dados'],
+  },
+  {
+    id: 'descansos',
+    titulo: 'Descansos',
+    resumen: 'Descanso corto con dados de golpe y descanso largo.',
+    para: 'trainer',
+    bloques: [
+      { p: 'El icono **Descanso** de la columna izquierda abre la ventana. El DM aprueba el descanso en la mesa: la app te pide confirmar que te dio el visto bueno.' },
+      { lista: [
+        '**Descanso largo**: eliges quién descansa (entrenador y Pokémon) y recuperan vida y recursos.',
+        '**Descanso corto**: eliges uno, cuántos **dados de golpe** gasta y tiras. Se suma tu modificador de CON por dado.',
+      ] },
+      { nota: 'Si tiras los dados de golpe con el dado de la app, el descanso se aplica solo. Escrito a mano, confirmas tú.' },
+    ],
+    ver: ['dados'],
+  },
+]

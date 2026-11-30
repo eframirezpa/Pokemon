@@ -1,25 +1,10 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { apiFetch } from '../api'
+import { formatAttackText } from '../lib/textoAtaque'
+import { useEnviosPartida } from './useEnviosPartida'
 
 const DEFAULT_MASTER_MESSAGE = '¡Bienvenido a la partida entrenador!'
-
-// Texto de un ataque para el registro. Aparte de applyAttack (que lo pinta en
-// vivo) porque persistir necesita las DOS versiones -pública y real- a la vez,
-// no la que le tocó ver a quien lo originó.
-const formatAttackText = (payload, displayName) => {
-  const detalle = []
-  if (payload.ataque != null) detalle.push(`Ataque ${payload.ataque}${payload.critico ? ' ¡crítico!' : ''}${payload.pifia ? ' ¡pifia!' : ''}`)
-  if (payload.dificultad != null) detalle.push(`Dificultad ${payload.dificultad}`)
-  if (payload.dano != null) {
-    // El STAB ya va sumado en el daño: se dice después del total
-    const stab = Number(payload.stab) > 0 ? ` (ya incluye STAB +${payload.stab})` : ''
-    detalle.push(`${payload.curacion ? 'Curación' : 'Daño'} ${payload.dano}${stab}`)
-  }
-  if (Number(payload.pp) > 0) detalle.push(`${payload.pp} PP`)
-  const contra = payload.objetivo ? ` contra ${payload.objetivo}` : ''
-  return `${displayName} usó ${payload.moveName}${contra}${detalle.length ? ` · ${detalle.join(' · ')}` : ''}`
-}
 
 export function usePartidaPresence(partidaId, userInfo) {
   const [presentes, setPresentes]         = useState([])
@@ -52,6 +37,13 @@ export function usePartidaPresence(partidaId, userInfo) {
   // Clima de combate: guardado en la partida igual que el pin; el broadcast
   // solo adelanta el cambio a quien ya está dentro.
   const [clima, setClima] = useState(null)
+  // Quién provocó el clima ({ causante: { nombre, nivel, tipos } }): de eso
+  // depende el daño por turno de la arena y el granizo
+  const [climaMeta, setClimaMeta] = useState(null)
+  // Efectos con duración: están en la BD; esto solo avisa de que cambiaron
+  const [efectosAt, setEfectosAt] = useState(0)
+  // Animaciones cortas de la mesa (debilitado, subida de nivel, golpe...)
+  const [fxMesa, setFxMesa] = useState(null)
   // Captura automática (check del máster): guardada en la partida como el
   // clima; el broadcast solo adelanta el cambio a quien ya está dentro.
   const [capturaAuto, setCapturaAuto] = useState(false)
@@ -74,6 +66,15 @@ export function usePartidaPresence(partidaId, userInfo) {
   // Al jugador: si acertó o no (aviso breve)
   const [resultadoAtaque, setResultadoAtaque] = useState(null)
 
+  // Conexión con el canal: 'conectando' | 'ok' | 'caida'. Y `resync`, un
+  // contador que sube cada vez que hay que releer de la BD lo que se pudo
+  // perder: el broadcast no se reenvía, así que quien estuvo desconectado
+  // (celular dormido, red caída) se quedó sin esos eventos.
+  const [conexion, setConexion] = useState('conectando')
+  const [resync, setResync] = useState(0)
+  const caidaRef = useRef(false)
+  const ocultoDesdeRef = useRef(0)
+
   const channelRef  = useRef(null)
   const userInfoRef = useRef(userInfo)
   const messageRef  = useRef(DEFAULT_MASTER_MESSAGE)
@@ -93,7 +94,9 @@ export function usePartidaPresence(partidaId, userInfo) {
   const fightRef = useRef({ active: false, players: [] })
   const subscribedRef = useRef(false)
 
-  userInfoRef.current = userInfo
+  // En un efecto de layout, no durante el render: queda al día antes de que
+  // corra cualquier otro efecto o llegue un evento del canal
+  useLayoutEffect(() => { userInfoRef.current = userInfo })
 
   // Datos que se publican en la presencia (incluye el personaje activo)
   const buildTrack = () => {
@@ -109,8 +112,8 @@ export function usePartidaPresence(partidaId, userInfo) {
   }
 
   // Agrega una entrada a la actividad de la partida
-  const pushLog = useCallback((text, role = 'master') => {
-    setLog(prev => [...prev, { text, role, time: new Date().toISOString() }])
+  const pushLog = useCallback((text, role = 'master', tipo = null) => {
+    setLog(prev => [...prev, { text, role, tipo, time: new Date().toISOString() }])
   }, [])
 
   // Deja el registro tal como llegó de la BD al conectarse. Sin ref que
@@ -142,7 +145,7 @@ export function usePartidaPresence(partidaId, userInfo) {
     const displayName = (payload.hidden && !isMaster) ? 'el pokemon' : payload.pokemonName
     // soloFx: el ataque del entrenador ya se anunció por su cuenta; aquí solo
     // viaja la animación, sin repetir la línea en la actividad
-    if (!payload.soloFx) pushLog(formatAttackText(payload, displayName), 'master')
+    if (!payload.soloFx) pushLog(formatAttackText(payload, displayName), 'master', 'ataque')
     setLastAttack({ ...payload, id: Date.now() })
   }, [pushLog])
 
@@ -205,12 +208,12 @@ export function usePartidaPresence(partidaId, userInfo) {
         applyAttack(payload)
       })
       .on('broadcast', { event: 'activity' }, ({ payload }) => {
-        if (payload?.text) pushLog(payload.text, payload.role)
+        if (payload?.text) pushLog(payload.text, payload.role, payload.tipo ?? null)
       })
       .on('broadcast', { event: 'tirada' }, ({ payload }) => {
         if (!payload?.texto) return
         setUltimaTirada({ ...payload, at: Date.now() })
-        pushLog(payload.texto, 'master')
+        pushLog(payload.texto, 'master', 'tirada')
       })
       .on('broadcast', { event: 'party_update' }, () => {
         setPartyUpdatedAt(Date.now())
@@ -261,6 +264,13 @@ export function usePartidaPresence(partidaId, userInfo) {
       })
       .on('broadcast', { event: 'clima' }, ({ payload }) => {
         setClima(payload?.clima ?? null)
+        setClimaMeta(payload?.meta ?? null)
+      })
+      .on('broadcast', { event: 'efectos' }, () => {
+        setEfectosAt(Date.now())
+      })
+      .on('broadcast', { event: 'fx_mesa' }, ({ payload }) => {
+        if (payload?.tipo) setFxMesa({ ...payload, at: Date.now() })
       })
       .on('broadcast', { event: 'captura_auto' }, ({ payload }) => {
         setCapturaAuto(!!payload?.activa)
@@ -301,11 +311,40 @@ export function usePartidaPresence(partidaId, userInfo) {
       .subscribe(async (status) => {
         if (status === 'SUBSCRIBED') {
           subscribedRef.current = true
+          setConexion('ok')
+          // Volvió tras una caída: se relee todo lo guardado
+          if (caidaRef.current) { caidaRef.current = false; setResync(n => n + 1); setPartyUpdatedAt(Date.now()) }
           await channel.track(buildTrack())
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          subscribedRef.current = false
+          caidaRef.current = true
+          setConexion('caida')
         }
       })
 
-    return () => { subscribedRef.current = false; supabase.removeChannel(channel); channelRef.current = null }
+    // El navegador avisa antes que el canal: sin red no hay nada que esperar
+    const alCaer = () => { caidaRef.current = true; setConexion('caida') }
+    // Al volver la red o la pestaña (el celular estuvo bloqueado) se relee
+    // aunque el canal diga que sigue bien: pudo perder eventos sin enterarse.
+    const releer = () => { setResync(n => n + 1); setPartyUpdatedAt(Date.now()) }
+    const alVolver = () => { if (subscribedRef.current) { caidaRef.current = false; setConexion('ok') } releer() }
+    const alCambiarVista = () => {
+      if (document.hidden) { ocultoDesdeRef.current = Date.now(); return }
+      const fuera = ocultoDesdeRef.current ? Date.now() - ocultoDesdeRef.current : 0
+      ocultoDesdeRef.current = 0
+      if (fuera > 15000) releer()
+    }
+    window.addEventListener('offline', alCaer)
+    window.addEventListener('online', alVolver)
+    document.addEventListener('visibilitychange', alCambiarVista)
+
+    return () => {
+      window.removeEventListener('offline', alCaer)
+      window.removeEventListener('online', alVolver)
+      document.removeEventListener('visibilitychange', alCambiarVista)
+      subscribedRef.current = false; supabase.removeChannel(channel); channelRef.current = null
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a propósito: corre al montar o solo con lo listado; añadir el resto lo repetiría en cada render
   }, [partidaId])
 
   // Re-publica la presencia cuando cambia el personaje activo (se resuelve después de entrar)
@@ -315,269 +354,24 @@ export function usePartidaPresence(partidaId, userInfo) {
     }
   }, [userInfo?.personaje_id, userInfo?.pokemon_invocado])
 
-  const sendMasterMessage = useCallback((text) => {
-    const t = (text ?? '').trim()
-    if (!t) return
-    messageRef.current = t
-    setMasterMessage(t)
-    channelRef.current?.send({ type: 'broadcast', event: 'master_message', payload: { text: t } })
-  }, [])
+  // Lo que cada uno envía por el canal de la partida (mensajes, campo, combate, captura, iniciativa…).
+  const {
+    changeCounter, clearFight, consumirAtaqueJugador, removePokemonLocal, sendActivity,
+    sendAtaqueJugador, sendAtaqueResultado, sendAttack, sendBackground, sendCaptura,
+    sendCapturaAuto, sendCapturaFx, sendClima, sendEfectos, sendEventFlash, sendEventIntro,
+    sendEventState, sendFight, sendFxMesa, sendHealFlash, sendHitFlash, sendIniciativa,
+    sendInvocado, sendMapaPin, sendMasterMessage, sendNpcs, sendPartyUpdate, sendPartyUpdateTotal,
+    sendPokemons, sendPrize, sendSalvacionPedida, sendSalvacionResultado, sendSwapPropuesta,
+    sendSwapRespuesta, sendTirada, setIniciativaLocal, setNpcsLocal, setPokemonsLocal,
+  } = useEnviosPartida({
+    applyAttack, backgroundRef, channelRef, countersRef, eventActiveRef, fightRef,
+    iniciativaListaRef, iniciativaRef, messageRef, npcListoRef, npcRef, persistLog,
+    pokemonListoRef, pokemonRef, pushLog, setActiveNpcs, setActivePokemons, setAtaquesJugador,
+    setBackground, setCaptura, setCapturaAuto, setCapturaFx, setClima, setClimaMeta, setCounters,
+    setEfectosAt, setEventActive, setEventFlashAt, setEventIntroAt, setFight, setFxMesa, setHealAt,
+    setHitAt, setIniciativa, setInvocados, setMapaPin, setMasterMessage, setPartyLocalAt,
+    setPartyUpdatedAt, setUltimaTirada,
+  })
 
-  const sendPokemons = useCallback((pokemons) => {
-    const list = Array.isArray(pokemons) ? pokemons : []
-    pokemonRef.current = list
-    pokemonListoRef.current = true
-    setActivePokemons(list)
-    channelRef.current?.send({ type: 'broadcast', event: 'pokemon_update', payload: { pokemons: list } })
-  }, [])
-
-  const sendNpcs = useCallback((npcs) => {
-    const list = Array.isArray(npcs) ? npcs : []
-    npcRef.current = list
-    npcListoRef.current = true
-    setActiveNpcs(list)
-    channelRef.current?.send({ type: 'broadcast', event: 'npc_update', payload: { npcs: list } })
-  }, [])
-
-  // Para rehidratar el campo desde la BD al conectarse: deja el estado local
-  // (y el ref, que es lo que se reenvía a quien se una después) sin volver a
-  // difundirlo -cada cliente lo lee de la misma fuente, avisar a los demás
-  // sería puro ruido repetido-.
-  const setPokemonsLocal = useCallback((pokemons) => {
-    const list = Array.isArray(pokemons) ? pokemons : []
-    pokemonRef.current = list
-    pokemonListoRef.current = true
-    setActivePokemons(list)
-  }, [])
-
-  // Quita un Pokémon del campo solo en esta pantalla. Lo usa la captura
-  // automática: cada cliente lo retira al terminar la animación, en vez de que
-  // uno difunda su lista entera y pise la del máster si cambió algo a la vez.
-  const removePokemonLocal = useCallback((uid) => {
-    const list = (pokemonRef.current || []).filter(p => p.uid !== uid)
-    pokemonRef.current = list
-    pokemonListoRef.current = true
-    setActivePokemons(list)
-  }, [])
-
-  const setNpcsLocal = useCallback((npcs) => {
-    const list = Array.isArray(npcs) ? npcs : []
-    npcRef.current = list
-    npcListoRef.current = true
-    setActiveNpcs(list)
-  }, [])
-
-  const sendAttack = useCallback((payload) => {
-    applyAttack(payload) // efecto/registro local inmediato (broadcast no se envía a sí mismo)
-    channelRef.current?.send({ type: 'broadcast', event: 'attack', payload })
-    // Se guardan las dos versiones del texto -no la que le tocó ver a quien
-    // originó el ataque-, para que quien lea el historial después vea lo que
-    // le corresponde según su propio rol (ver partida_log.service.js).
-    if (payload?.moveName && !payload.soloFx) {
-      persistLog(
-        formatAttackText(payload, payload.hidden ? 'el pokemon' : payload.pokemonName),
-        payload.hidden ? formatAttackText(payload, payload.pokemonName) : null,
-        'master',
-        'ataque',
-      )
-    }
-  }, [applyAttack, persistLog])
-
-  // persistir = false cuando el servidor ya guardó la línea (la captura
-  // automática la escribe él, para que quede aunque se cierre la pestaña).
-  const sendActivity = useCallback((text, role = 'master', tipo = null, persistir = true) => {
-    pushLog(text, role) // registro local inmediato
-    channelRef.current?.send({ type: 'broadcast', event: 'activity', payload: { text, role } })
-    if (persistir) persistLog(text, null, role, tipo)
-  }, [pushLog, persistLog])
-
-  // Tirada de dados: el aviso con el resultado le sale a toda la mesa y queda
-  // en el registro. Los dados 3D solo los ve quien tira.
-  const sendTirada = useCallback((tirada) => {
-    setUltimaTirada({ ...tirada, at: Date.now() })
-    pushLog(tirada.texto, 'master')
-    channelRef.current?.send({ type: 'broadcast', event: 'tirada', payload: tirada })
-    persistLog(tirada.texto, null, 'master', 'tirada')
-  }, [pushLog, persistLog])
-
-  // Avisa a los demás que cambió el estado de la party (para que re-consulten)
-  // (y relee la propia: sin esto lo que cambiaba uno mismo, como su vida, no
-  // se veía en su pantalla hasta el siguiente aviso de otro)
-  const sendPartyUpdate = useCallback(() => {
-    setPartyLocalAt(Date.now())
-    channelRef.current?.send({ type: 'broadcast', event: 'party_update', payload: {} })
-  }, [])
-
-  // Igual, pero quien lo envía también recarga todo como si el cambio viniera
-  // de otro: lo usa la captura automática, donde el propio jugador recibe un
-  // Pokémon nuevo (cinturón, renombrar, pokelvls) y no solo un cambio de vida.
-  const sendPartyUpdateTotal = useCallback(() => {
-    setPartyUpdatedAt(Date.now())
-    channelRef.current?.send({ type: 'broadcast', event: 'party_update', payload: {} })
-  }, [])
-
-  // Difunde el Pokémon invocado del jugador (id_personaje_pokemon o null)
-  const sendInvocado = useCallback((personaje_id, pokemon_invocado) => {
-    if (personaje_id == null) return
-    setInvocados(prev => ({ ...prev, [String(personaje_id)]: pokemon_invocado ?? null })) // local inmediato
-    channelRef.current?.send({ type: 'broadcast', event: 'invocado_update', payload: { personaje_id, pokemon_invocado: pokemon_invocado ?? null } })
-  }, [])
-
-  // Difunde el fondo del evento (url o null)
-  const sendBackground = useCallback((url) => {
-    backgroundRef.current = url ?? null
-    setBackground(url ?? null)
-    channelRef.current?.send({ type: 'broadcast', event: 'background_update', payload: { background: url ?? null } })
-  }, [])
-
-  // Activa/desactiva el estado de evento (persistente)
-  const sendEventState = useCallback((active) => {
-    eventActiveRef.current = !!active
-    setEventActive(!!active)
-    channelRef.current?.send({ type: 'broadcast', event: 'event_state', payload: { active: !!active } })
-  }, [])
-
-  // Dispara el avatar central de 5s en los trainers
-  const sendEventFlash = useCallback(() => {
-    setEventFlashAt(Date.now())
-    channelRef.current?.send({ type: 'broadcast', event: 'event_flash', payload: {} })
-  }, [])
-
-  // Ajusta un contador del evento (up/down) y lo difunde
-  const changeCounter = useCallback((key, delta) => {
-    const cur = countersRef.current
-    const next = { ...cur, [key]: (Number(cur[key]) || 0) + delta }
-    countersRef.current = next
-    setCounters(next)
-    channelRef.current?.send({ type: 'broadcast', event: 'counters_update', payload: next })
-  }, [])
-
-  // Inicia el modo lucha con los jugadores seleccionados
-  const sendFight = useCallback((players) => {
-    const f = { active: true, players: Array.isArray(players) ? players : [] }
-    fightRef.current = f
-    setFight({ ...f, at: Date.now() })
-    channelRef.current?.send({ type: 'broadcast', event: 'fight_update', payload: f })
-  }, [])
-
-  // Limpia el modo lucha
-  const clearFight = useCallback(() => {
-    const f = { active: false, players: [] }
-    fightRef.current = f
-    setFight({ ...f, at: Date.now() })
-    channelRef.current?.send({ type: 'broadcast', event: 'fight_update', payload: f })
-  }, [])
-
-  // Notifica a un personaje que recibió un premio (muestra el aviso 5s en su partida)
-  const sendPrize = useCallback((personaje_id) => {
-    if (personaje_id == null) return
-    channelRef.current?.send({ type: 'broadcast', event: 'prize', payload: { personaje_id } })
-  }, [])
-
-  // Aviso central de 5s en la partida. Nació para las capturas y por eso el
-  // texto por defecto es el de atrapar; `texto` lo reemplaza cuando el motivo es
-  // otro (una transferencia entre trainers, una liberación).
-  const sendCaptura = useCallback((trainer, pokemon, texto = null) => {
-    if (!trainer) return
-    channelRef.current?.send({ type: 'broadcast', event: 'captura', payload: { trainer, pokemon, texto } })
-    setCaptura({ trainer, pokemon, texto, at: Date.now() }) // el emisor también lo ve
-  }, [])
-
-  // Dispara la secuencia de textos de inicio del evento en los trainers
-  const sendEventIntro = useCallback(() => {
-    setEventIntroAt(Date.now())
-    channelRef.current?.send({ type: 'broadcast', event: 'event_intro', payload: {} })
-  }, [])
-
-  // Dispara el aviso de "Rave reclamó 1 HP" en los trainers
-  const sendHitFlash = useCallback(() => {
-    setHitAt(Date.now())
-    channelRef.current?.send({ type: 'broadcast', event: 'hit_flash', payload: {} })
-  }, [])
-
-  // Dispara el aviso de "Rave otorgó 1 HP" en los trainers
-  const sendHealFlash = useCallback(() => {
-    setHealAt(Date.now())
-    channelRef.current?.send({ type: 'broadcast', event: 'heal_flash', payload: {} })
-  }, [])
-
-  // Difunde el pin ya guardado. Quien lo mueve es el máster, y el guardado corre
-  // por su cuenta: aquí solo se avisa a los que están conectados.
-  // Difunde el orden ya guardado; quien lo cambia se encarga de persistirlo
-  const sendIniciativa = useCallback((ini) => {
-    iniciativaRef.current = ini ?? null
-    iniciativaListaRef.current = true
-    setIniciativa(ini ?? null)
-    channelRef.current?.send({ type: 'broadcast', event: 'iniciativa', payload: { iniciativa: ini ?? null } })
-  }, [])
-
-  // Para rehidratar desde la BD al conectarse (mismo motivo que
-  // setPokemonsLocal/setNpcsLocal): si esto NO actualizara también el ref, el
-  // master que recarga se queda con iniciativaRef.current en null aunque su
-  // pantalla muestre bien la ronda -el ref solo lo tocaban sendIniciativa y el
-  // handler de broadcast, nunca esta rehidratación-. La próxima vez que
-  // alguien se conectara, el "reenvío al que se une" (líneas de arriba) le
-  // mandaba ese null a toda la mesa y le borraba la barra de turno a los
-  // entrenadores. Bug real, visto en una partida en curso el 2026-09-20.
-  const setIniciativaLocal = useCallback((ini) => {
-    iniciativaRef.current = ini ?? null
-    iniciativaListaRef.current = true
-    setIniciativa(ini ?? null)
-  }, [])
-
-  const sendClima = useCallback((c) => {
-    setClima(c ?? null)
-    channelRef.current?.send({ type: 'broadcast', event: 'clima', payload: { clima: c ?? null } })
-  }, [])
-
-  const sendCapturaAuto = useCallback((activa) => {
-    setCapturaAuto(!!activa)
-    channelRef.current?.send({ type: 'broadcast', event: 'captura_auto', payload: { activa: !!activa } })
-  }, [])
-
-  // La animación de captura: quien lanza la difunde y también la ve
-  const sendCapturaFx = useCallback((fx) => {
-    if (!fx?.uid) return
-    setCapturaFx({ ...fx, at: Date.now() })
-    channelRef.current?.send({ type: 'broadcast', event: 'captura_fx', payload: fx })
-  }, [])
-
-  const sendMapaPin = useCallback((pin) => {
-    setMapaPin(pin ?? null)
-    channelRef.current?.send({ type: 'broadcast', event: 'mapa_pin', payload: { pin: pin ?? null } })
-  }, [])
-
-  // Propone el intercambio de iniciativa (Alert / Alert Pokemon) a otro
-  // participante. Puro aviso: el intercambio de verdad no se aplica hasta que
-  // el otro acepta y su cliente llama al endpoint.
-  const sendSwapPropuesta = useCallback((payload) => {
-    channelRef.current?.send({ type: 'broadcast', event: 'iniciativa_swap_propuesta', payload })
-  }, [])
-
-  // Salvación: el DM la pide, el jugador responde con su tirada
-  const sendSalvacionPedida = useCallback((payload) => {
-    channelRef.current?.send({ type: 'broadcast', event: 'salvacion_pedida', payload })
-  }, [])
-  const sendSalvacionResultado = useCallback((payload) => {
-    channelRef.current?.send({ type: 'broadcast', event: 'salvacion_resultado', payload })
-  }, [])
-
-  // Ataque de un jugador a un Pokémon o NPC del DM, y la respuesta del DM
-  const sendAtaqueJugador = useCallback((payload) => {
-    channelRef.current?.send({ type: 'broadcast', event: 'ataque_jugador', payload })
-  }, [])
-  const sendAtaqueResultado = useCallback((payload) => {
-    channelRef.current?.send({ type: 'broadcast', event: 'ataque_resultado', payload })
-  }, [])
-  const consumirAtaqueJugador = useCallback((id) => {
-    setAtaquesJugador(c => c.filter(a => a.id !== id))
-  }, [])
-
-  // Responde una propuesta (aceptar o rechazar). paraClave es quien la mandó,
-  // que es quien tiene que reaccionar a la respuesta.
-  const sendSwapRespuesta = useCallback((payload) => {
-    channelRef.current?.send({ type: 'broadcast', event: 'iniciativa_swap_respuesta', payload })
-  }, [])
-
-  return { presentes, log, setLogLocal, ultimaTirada, sendTirada, masterMessage, sendMasterMessage, activePokemons, sendPokemons, setPokemonsLocal, activeNpcs, sendNpcs, setNpcsLocal, lastAttack, sendAttack, sendActivity, partyUpdatedAt, partyLocalAt, sendPartyUpdate, sendPartyUpdateTotal, invocados, sendInvocado, background, sendBackground, eventActive, eventFlashAt, sendEventState, sendEventFlash, counters, changeCounter, fight, sendFight, clearFight, prize, sendPrize, captura, sendCaptura, eventIntroAt, sendEventIntro, hitAt, sendHitFlash, healAt, sendHealFlash, mapaPin, setMapaPin, sendMapaPin, clima, setClima, sendClima, capturaAuto, setCapturaAuto, sendCapturaAuto, capturaFx, setCapturaFx, sendCapturaFx, removePokemonLocal, iniciativa, setIniciativa, sendIniciativa, setIniciativaLocal, swapPropuesta, setSwapPropuesta, sendSwapPropuesta, swapRespuesta, sendSwapRespuesta, salvacionPedida, setSalvacionPedida, sendSalvacionPedida, salvacionResultado, sendSalvacionResultado, ataquesJugador, sendAtaqueJugador, sendAtaqueResultado, consumirAtaqueJugador, resultadoAtaque, setResultadoAtaque }
+  return { conexion, resync, climaMeta, setClimaMeta, efectosAt, sendEfectos, fxMesa, sendFxMesa, presentes, log, setLogLocal, ultimaTirada, sendTirada, masterMessage, sendMasterMessage, activePokemons, sendPokemons, setPokemonsLocal, activeNpcs, sendNpcs, setNpcsLocal, lastAttack, sendAttack, sendActivity, partyUpdatedAt, partyLocalAt, sendPartyUpdate, sendPartyUpdateTotal, invocados, sendInvocado, background, sendBackground, eventActive, eventFlashAt, sendEventState, sendEventFlash, counters, changeCounter, fight, sendFight, clearFight, prize, sendPrize, captura, sendCaptura, eventIntroAt, sendEventIntro, hitAt, sendHitFlash, healAt, sendHealFlash, mapaPin, setMapaPin, sendMapaPin, clima, setClima, sendClima, capturaAuto, setCapturaAuto, sendCapturaAuto, capturaFx, setCapturaFx, sendCapturaFx, removePokemonLocal, iniciativa, setIniciativa, sendIniciativa, setIniciativaLocal, swapPropuesta, setSwapPropuesta, sendSwapPropuesta, swapRespuesta, sendSwapRespuesta, salvacionPedida, setSalvacionPedida, sendSalvacionPedida, salvacionResultado, sendSalvacionResultado, ataquesJugador, sendAtaqueJugador, sendAtaqueResultado, consumirAtaqueJugador, resultadoAtaque, setResultadoAtaque }
 }

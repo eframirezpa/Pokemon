@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useAutoConfirmar } from '../../hooks/useAutoConfirmar'
 import { ShieldAlert, Swords, Check, X as Equis } from 'lucide-react'
 import { apiFetch } from '../../api'
 import Hoja from '../ui/Hoja'
@@ -7,7 +8,9 @@ import BotonDado, { AvisoDesventaja } from '../dados/BotonDado'
 import { relacionContra, danoTrasRelacion, etiquetaRelacion } from '../../lib/objetivos'
 import { getEffectivenessRows, effectivenessByNames } from '../../lib/typeEffect'
 import { statModPokemon } from '../../lib/trainerStats'
-import { leerEstados, estadosInmunes, clavesEstados, esVolatil, enGracia, etiquetaEstado, desventajaSalvacion } from '../../lib/estados'
+import { bonoAcPorClima } from '../../lib/clima'
+import { claveCampo } from '../../lib/efectos'
+import { leerEstados, estadosInmunes, clavesEstados, esVolatil, enGracia, etiquetaEstado, desventajaSalvacion, alternarEstado } from '../../lib/estados'
 
 const signo = (n) => (n >= 0 ? `+${n}` : `${n}`)
 
@@ -32,7 +35,7 @@ const signo = (n) => (n >= 0 ? `+${n}` : `${n}`)
  * proyectil tiene efecto, al acertar sale un paso más: el DM tira la salvación
  * del objetivo y se aplica lo que toque (daño extra, estado…).
  */
-export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAuto, onHpPokemon, onHpNpc, anunciar, responder, onEstado = null }) {
+export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAuto, onHpPokemon, onHpNpc, anunciar, responder, onEstado = null, clima = null, ponerEfecto = null }) {
   const [efect, setEfect] = useState(null)
   const [detalles, setDetalles] = useState({})   // id_master_pokemon → detalle (AC, stats)
   const procesando = useRef(null)
@@ -48,13 +51,13 @@ export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAu
 
   // Acertó con un proyectil con efecto: antes de cerrar, el paso del efecto.
   // Los efectos solo narrativos (humo, marcas…) van al registro.
-  const terminar = (a, acierto, dano, extra = '') => {
+  const terminar = (a, acierto, dano, extra = '', opciones = {}) => {
     if (acierto && conEfecto(a)) {
       procesando.current = a.id
       setEfectoPend({ a, dano, extra })
       return
     }
-    finalizar(a, acierto, dano, `${extra}${notaProyectil(a, acierto)}`)
+    finalizar(a, acierto, dano, `${extra}${notaProyectil(a, acierto)}`, opciones)
   }
   const conEfecto = (a) => { const ef = a?.proyectil?.efecto; return !!ef && !ef.nota && !!(pk || npc) }
   const notaProyectil = (a, acierto) => (acierto && a.proyectil?.efecto?.nota && a.proyectil?.descripcion
@@ -65,15 +68,51 @@ export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAu
     if (!a || !pk || !det || !efect) return null
     if (a.ataque == null && a.dificultad != null) return null   // salvación: la tira el DM
     if (a.ataque == null) return { acierto: true, dano: danoContra(a).dano, extra: '' }
-    const ac = Number(det.personaje_pokemon_ac) || null
+    // Roca en tormenta de arena y Hielo en la nieve: +1 AC
+    const porClima = bonoAcPorClima(clima, [pk.type1, pk.type2])
+    const acBase = Number(det.personaje_pokemon_ac) || null
+    const ac = acBase != null ? acBase + porClima.bono : null
     const acierto = !!a.critico || (!a.pifia && ac != null && a.ataque >= ac)
     const { dano, extra } = danoContra(a)
-    return { acierto, dano, extra: acierto ? `${a.critico ? ' ¡crítico!' : ''}${extra}` : (a.pifia ? ' (¡pifia!)' : '') }
+    const notaAc = porClima.bono && !a.critico && !a.pifia ? ` (${porClima.motivo})` : ''
+    return { acierto, dano, extra: acierto ? `${a.critico ? ' ¡crítico!' : ''}${extra}` : (a.pifia ? ' (¡pifia!)' : notaAc) }
   }
 
-  // Termina un ataque: resta la vida si acertó, registro, aviso al jugador
-  const finalizar = (a, acierto, dano, extra = '', { fuego = a.moveType === 'Fire' } = {}) => {
+  // Estado que causa el movimiento del jugador (lo leyó su pantalla de la
+  // descripción, lib/estadoMovimiento.js). Se aplica solo, sin ventana: si el
+  // DM no está de acuerdo, lo quita a mano. Devuelve el texto para el registro.
+  const estadoDelMovimiento = (a) => {
+    const em = a?.estadoMov
+    const ent = pk || npc
+    if (!em || !ent) return ''
+    const nombreE = etiquetaEstado(em.estado).toLowerCase()
+    if (!em.auto) return ` · ${nombreE}: revísalo a mano (${em.motivo})`
+    // Tirada de ataque Y salvación aparte para el estado: esa salvación no se tiró
+    if (a.ataque != null && a.dificultad != null) return ` · ${nombreE}: pide su salvación aparte, revísalo a mano`
+    const cs = clavesEstados(ent.estados)
+    if (pk && estadosInmunes([pk.type1, pk.type2]).includes(em.estado)) return ` · es inmune a ${nombreE} por su tipo`
+    if (cs.includes(em.estado)) return ` · ya estaba ${nombreE}`
+    if (enGracia(ent.estadosMeta, em.estado)) return ` · se acaba de recuperar: todavía no puede quedar ${nombreE}`
+    const nv = leerEstados(ent.estados).find(e => !esVolatil(e.clave))
+    if (!esVolatil(em.estado) && nv) return ` · ya está ${nv.label.toLowerCase()}: no puede quedar ${nombreE}`
+    // Congelado: DC 10 + la proficiencia de quien lo congela
+    onEstado?.(pk ? 'pokemon' : 'npc', ent.uid, alternarEstado(cs, em.estado), { dc: 10 + (Number(a.prof) || 2) })
+    return ` · queda ${nombreE}`
+  }
+
+  // Termina un ataque: resta la vida si acertó, registro, aviso al jugador.
+  // estado: false cuando el objetivo superó la salvación (no le entra el estado)
+  const finalizar = (a, acierto, dano, extra = '', { fuego = a.moveType === 'Fire', estado = true } = {}) => {
     const final = Math.max(0, Math.floor(Number(dano) || 0))
+    if (acierto && estado) extra = `${extra}${estadoDelMovimiento(a)}`
+    // Movimiento con duración: recordatorio sobre el objetivo
+    if (acierto && a.efecto?.rondas && (pk || npc)) {
+      const ent0 = pk || npc
+      ponerEfecto?.({
+        nombre: a.efecto.nombre, descripcion: a.efecto.descripcion || null, rondas: a.efecto.rondas,
+        objetivo_clave: claveCampo(ent0.uid), objetivo_nombre: ent0.hidden ? null : ent0.name, origen_nombre: a.quien,
+      })
+    }
     // Congelado termina si recibe daño de Fuego
     const ent = pk || npc
     if (acierto && final > 0 && fuego && ent && clavesEstados(ent.estados).includes('congelado')) {
@@ -184,6 +223,9 @@ function SalvacionDm({ a, pk, det, nombreObj, dano, danoAuto, terminar }) {
   const total = valido ? n + bono : null
   const supera = total != null ? total >= Number(a.dificultad) : null
   const tirada = valido ? ` (salvación ${total})` : ''
+  const aplicarFallo = () => terminar(a, true, dano.dano, `${tirada}${dano.extra}`)
+  // Con el dado de la app, si la falla se aplica solo; si la supera decide el DM
+  const auto = useAutoConfirmar(supera === false, aplicarFallo, 1100)
   return (
     <Hoja z="z-[124]" ancho="sm:max-w-sm"
       titulo={<span className="flex items-center gap-2"><ShieldAlert size={18} className="text-aviso" /> Salvación de {pk.name}</span>}>
@@ -193,9 +235,9 @@ function SalvacionDm({ a, pk, det, nombreObj, dano, danoAuto, terminar }) {
       <AvisoDesventaja motivo={desv} className="mt-3" />
       <div className="mt-4 flex items-center justify-center gap-2">
         <input type="number" min={1} max={20} inputMode="numeric" value={d20} placeholder="1d20"
-          onChange={e => setD20(e.target.value)} aria-label="Resultado del d20"
+          onChange={e => { auto.desarmar(); setD20(e.target.value) }} aria-label="Resultado del d20"
           className="w-20 h-12 rounded-xl bg-relleno text-center text-[22px] font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-tinte/50" />
-        <BotonDado notacion="1d20" etiqueta={`Salvación de ${attr}`} usar="dado" onResultado={v => setD20(String(v))} className="!w-12 !h-12 !rounded-xl"
+        <BotonDado notacion="1d20" etiqueta={`Salvación de ${attr}`} usar="dado" onResultado={v => { setD20(String(v)); auto.armar() }} className="!w-12 !h-12 !rounded-xl"
           modo={desv ? 'desventaja' : null} motivo={desv} />
         <span className="text-[22px] font-bold tabular-nums text-texto-2">{signo(bono)}</span>
       </div>
@@ -206,7 +248,7 @@ function SalvacionDm({ a, pk, det, nombreObj, dano, danoAuto, terminar }) {
       )}
       {supera === false && (
         <div className="mt-3">
-          <Boton tamano="lg" onClick={() => terminar(a, true, dano.dano, `${tirada}${dano.extra}`)}>
+          <Boton tamano="lg" onClick={aplicarFallo}>
             {dano.dano > 0 ? `${danoAuto ? 'Aplicar' : 'Anunciar'} ${dano.dano} de daño` : 'Aplicar el efecto'}
           </Boton>
         </div>
@@ -215,8 +257,8 @@ function SalvacionDm({ a, pk, det, nombreObj, dano, danoAuto, terminar }) {
         <div className="mt-3">
           <p className="text-[12px] font-semibold uppercase tracking-[.06em] text-texto-2 mb-1.5">La superó: ¿qué le hace?</p>
           <div className="grid grid-cols-3 gap-2">
-            <Boton variante="tintado" onClick={() => terminar(a, true, dano.dano, `${tirada}${dano.extra}`)}>Completo</Boton>
-            <Boton variante="tintado" onClick={() => terminar(a, true, Math.floor(dano.dano / 2), `${tirada} · mitad`)}>Mitad</Boton>
+            <Boton variante="tintado" onClick={() => terminar(a, true, dano.dano, `${tirada}${dano.extra}`, { estado: false })}>Completo</Boton>
+            <Boton variante="tintado" onClick={() => terminar(a, true, Math.floor(dano.dano / 2), `${tirada} · mitad`, { estado: false })}>Mitad</Boton>
             <Boton variante="tintado" onClick={() => terminar(a, false, 0, tirada)}>Nada</Boton>
           </div>
         </div>
@@ -297,6 +339,10 @@ function EfectoProyectil({ pend, pk, npc, det, efect, nombreObj, danoAuto, onEst
       { fuego: a.moveType === 'Fire' || (ef.tipoDano === 'Fire' && danoExtra > 0) })
   }
 
+  const puedeAplicar = !(supera == null || !extraValido || (ef.dano && extraDados === ''))
+  // Con el dado de la app se aplica solo cuando ya están todas las tiradas
+  const auto = useAutoConfirmar(puedeAplicar, aplicar, 1100)
+
   return (
     <Hoja z="z-[124]" ancho="sm:max-w-sm"
       titulo={<span className="flex items-center gap-2"><ShieldAlert size={18} className="text-aviso" /> {a.proyectil.nombre}</span>}>
@@ -308,9 +354,9 @@ function EfectoProyectil({ pend, pk, npc, det, efect, nombreObj, danoAuto, onEst
       <AvisoDesventaja motivo={desv} className="mt-3" />
       <div className="mt-4 flex items-center justify-center gap-2">
         <input type="number" min={1} max={20} inputMode="numeric" value={d20} placeholder="1d20"
-          onChange={e => setD20(e.target.value)} aria-label="Resultado del d20"
+          onChange={e => { auto.desarmar(); setD20(e.target.value) }} aria-label="Resultado del d20"
           className="w-20 h-12 rounded-xl bg-relleno text-center text-[22px] font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-tinte/50" />
-        <BotonDado notacion="1d20" etiqueta={`Salvación de ${attr}`} usar="dado" onResultado={v => setD20(String(v))} className="!w-12 !h-12 !rounded-xl"
+        <BotonDado notacion="1d20" etiqueta={`Salvación de ${attr}`} usar="dado" onResultado={v => { setD20(String(v)); auto.armar() }} className="!w-12 !h-12 !rounded-xl"
           modo={desv ? 'desventaja' : null} motivo={desv} />
         {bonoPk != null
           ? <span className="text-[22px] font-bold tabular-nums text-texto-2">{signo(bono)}</span>
@@ -330,9 +376,9 @@ function EfectoProyectil({ pend, pk, npc, det, efect, nombreObj, danoAuto, onEst
           </p>
           <div className="flex items-center justify-center gap-2">
             <input type="number" min={2} max={16} inputMode="numeric" value={extraDados} placeholder={ef.dano}
-              onChange={e => setExtraDados(e.target.value)} aria-label={`Daño de ${ef.tipoDano}`}
+              onChange={e => { auto.desarmar(); setExtraDados(e.target.value) }} aria-label={`Daño de ${ef.tipoDano}`}
               className="w-20 h-12 rounded-xl bg-relleno text-center text-[22px] font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-tinte/50" />
-            <BotonDado notacion={ef.dano} etiqueta={`Daño de ${ef.tipoDano}`} usar="dado" onResultado={v => setExtraDados(String(v))} className="!w-12 !h-12 !rounded-xl" />
+            <BotonDado notacion={ef.dano} etiqueta={`Daño de ${ef.tipoDano}`} usar="dado" onResultado={v => { setExtraDados(String(v)); auto.armar() }} className="!w-12 !h-12 !rounded-xl" />
             <span className="text-[22px] font-bold tabular-nums text-peligro">= {extraValido && extraDados !== '' ? danoExtra : '—'}</span>
           </div>
           {relTexto && <p className="text-center text-[12px] text-texto-2 mt-1">{relTexto.replace(/[()]/g, '')}</p>}
@@ -356,7 +402,7 @@ function EfectoProyectil({ pend, pk, npc, det, efect, nombreObj, danoAuto, onEst
         <Boton variante="tintado" onClick={() => finalizar(a, true, danoBase, `${extraBase} · ${a.proyectil.nombre}: efecto sin resolver`)}>
           Omitir efecto
         </Boton>
-        <Boton disabled={supera == null || !extraValido || (ef.dano && extraDados === '')} onClick={aplicar}>
+        <Boton disabled={!puedeAplicar} onClick={aplicar}>
           {danoAuto ? 'Aplicar' : 'Anunciar'}
         </Boton>
       </div>

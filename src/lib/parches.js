@@ -9,11 +9,35 @@
 
 export const PARCHES = [
   {
-    // Junta lo nuevo con lo de la 1.2.0 (y esta con lo de la 1.1.0), para que
-    // la mesa lo vea todo en una sola ventana.
-    version: '1.3.0',
-    fecha: '2026-11-23',
+    // Junta lo nuevo con lo de la 1.3.0 (que ya traía lo de la 1.2.0 y la
+    // 1.1.0), para que la mesa lo vea todo en una sola ventana.
+    version: '2.0.0',
+    fecha: '2026-11-29',
     cambios: [
+      'Manual de juego dentro de la app: en el inicio y en la ayuda de la sala, con buscador y un tema por pantalla.',
+      'Escenario nuevo: tus compañeros de pie en el campo, a la izquierda del tuyo (en el celular, en una columna); quien tiene el turno lleva una flecha violeta. Se puede ocultar la party.',
+      'Entrada de turno: quien juega sale a un óvalo con su entrenador (cada jugador con su color) y su Pokémon; en el turno del DM sale uno de sus NPC, de negro.',
+      'Lo que el DM tiene oculto se ve como una silueta genérica al atacar, al lanzarle la pokébola y al elegir objetivo: ya no delata la especie.',
+      'Iconos agrupados para el jugador: "Mesa" (party, mapa, notas, Pokédex) y "Jugador" (ficha, mochila, equipo, cinturón, PC, editar). Ayuda, registro y esconder iconos, abajo a la izquierda.',
+      'Tarjetas de los Pokémon y NPC del DM en dos columnas cuando no caben en una, con scroll propio.',
+      'Ataque en pasos con "Atrás" (objetivo, fórmula, PP y daño); los PP se gastan al lanzar.',
+      'Al tirar con el dado de la app, la ventana sigue sola (ataque, daño, salvaciones, iniciativa, descanso corto y medicinas).',
+      'Barra de experiencia del Pokémon bajo su vida.',
+      'Textos más grandes y con más contraste.',
+      'En el celular la sala se juega en vertical: si se gira, un aviso lo pide.',
+      'Panel de combate anclado a un lado.',
+      'Casillas de acción por turno (acción, adicional, reacción y movimiento): se marcan solas y avisan si ya se gastaron.',
+      'Clima aplicado: sol y lluvia en el daño de Fuego y Agua, +1 AC a Roca y Hielo, y daño por turno de la arena o el granizo que provocó un Pokémon.',
+      'Los movimientos de los jugadores ponen su estado solos al acertar.',
+      'Efectos con duración: un reloj con las rondas que le quedan sobre quien lo sufre.',
+      'DM: deshacer el último cambio de vida o estado, campana de pendientes y tarjetas del campo plegadas que se abren solas en su turno.',
+      'Animaciones nuevas: ataque con dirección, debilitado, crítico y "muy eficaz", estados sobre el sprite y rótulos de ronda y turno.',
+      'Sonidos de la mesa (golpes, capturas, ronda, aviso del DM) con volumen y silencio.',
+      'Botón "?": ayuda, siglas explicadas, nombres de los iconos y "Menos animaciones".',
+      'Registro con iconos, filtros y separador por ronda.',
+      'Aviso de "sin conexión" y relectura al volver; la vida ya no se pisa si dos la cambian a la vez.',
+      'Cuenta: registro con confirmación por correo, restablecer contraseña y "Mi cuenta".',
+      'Seguridad: cada quien solo modifica lo suyo y el inicio de sesión limita los intentos fallidos.',
       'Atrapar un Pokémon da 1/5 de la experiencia; la Pokédex muestra la de derrotar y la de atrapar.',
       '"Turno anterior" vuelve a la ronda anterior.',
       'En el celular: la pantalla no se apaga en la sala, no se recarga al deslizar y vibra en tu turno.',

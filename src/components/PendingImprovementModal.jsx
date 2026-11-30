@@ -47,6 +47,8 @@ function AlertConfirm({ message, busy, onCancel, onConfirm }) {
 
 /* Tirada del dado de golpe del nivel: se suma a la vida máxima y actual del Pokémon */
 function HpRollField({ dice, max, value, onChange }) {
+  // Tirado con el dado de la app: ese resultado ya no se cambia ni se repite
+  const [fijo, setFijo] = useState(false)
   return (
     <div className="rounded-xl bg-aviso/10 border border-aviso/40 px-4 py-3">
       <label htmlFor="hp-roll" className="block text-[11px] font-black uppercase tracking-wider text-aviso mb-1.5">
@@ -55,14 +57,14 @@ function HpRollField({ dice, max, value, onChange }) {
       <div className="flex items-center gap-2">
         <input
           id="hp-roll" type="number" inputMode="numeric" min={1} max={max || undefined}
-          value={value} onChange={e => onChange(e.target.value)}
+          value={value} onChange={e => onChange(e.target.value)} readOnly={fijo}
           placeholder={`1 - ${max}`}
           className="w-full rounded-lg border border-aviso/40 bg-superficie px-3 py-2 text-lg font-black text-texto
                      focus:outline-none focus:ring-2 focus:ring-tinte/60" />
-        <BotonDado notacion={dice ? `1${dice}` : null} etiqueta="HP de subida de nivel" onResultado={v => onChange(String(v))} className="w-11 h-11" />
+        {!fijo && <BotonDado notacion={dice ? `1${dice}` : null} etiqueta="HP de subida de nivel" onResultado={v => { onChange(String(v)); setFijo(true) }} className="w-11 h-11" />}
       </div>
-      <p className="text-[11px] text-aviso mt-1.5">
-        Arroja un dado de <b>{dice || '—'}</b> e ingresa el resultado (1 a {max}).
+      <p className="text-[12px] text-aviso mt-1.5">
+        {fijo ? 'Tirado con el dado de la app: queda este resultado.' : <>Arroja un dado de <b>{dice || '—'}</b> e ingresa el resultado (1 a {max}).</>}
       </p>
     </div>
   )
@@ -267,7 +269,7 @@ function AsiFlow({ personajeId, pending, onConfirmed, hpRoll, hpValid }) {
           <span className="text-sm font-bold text-tinte">Puntos disponibles</span>
           <span className="text-2xl font-black text-tinte">{remaining}</span>
         </div>
-        <p className="text-[11px] text-texto-2 leading-snug">
+        <p className="text-[12px] text-texto-2 leading-snug">
           Cada punto sube <b>+1</b> en un stat (tope {cap}). Un <b>feat</b> cuesta <b>2 puntos</b> (máximo 1). Debes gastar todos los puntos para confirmar.
         </p>
 
@@ -278,8 +280,8 @@ function AsiFlow({ personajeId, pending, onConfirmed, hpRoll, hpValid }) {
               <div className="min-w-0">
                 <span className="text-xs font-black text-texto">{STAT_LABEL[k]}</span>
                 <span className="text-sm font-bold text-texto ml-2">{shownVal(k)}</span>
-                {featStatAdd[k] > 0 && <span className="text-[10px] font-bold text-purple-600 ml-1">(feat +{featStatAdd[k]})</span>}
-                <span className="text-[11px] text-texto-2 ml-1">({fmtMod(modOf(k))})</span>
+                {featStatAdd[k] > 0 && <span className="text-[12px] font-bold text-purple-600 ml-1">(feat +{featStatAdd[k]})</span>}
+                <span className="text-[12px] text-texto-2 ml-1">({fmtMod(modOf(k))})</span>
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 <button onClick={() => dec(k)} disabled={adds[k] <= 0} title="Quitar punto"
@@ -305,7 +307,7 @@ function AsiFlow({ personajeId, pending, onConfirmed, hpRoll, hpValid }) {
           elementosExcluidos={elementosPrevios}
           maxFeats={feats.length > 0 ? 1 : (remaining >= 2 ? 1 : 0)} />
         {feats.length === 0 && remaining < 2 && (
-          <p className="text-[11px] text-texto-2 italic">Necesitas 2 puntos libres para entrenar un feat.</p>
+          <p className="text-[12px] text-texto-2 italic">Necesitas 2 puntos libres para entrenar un feat.</p>
         )}
 
         {error && <p className="text-xs text-peligro font-medium">{error}</p>}

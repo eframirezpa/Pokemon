@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { LogIn, Gamepad2 } from 'lucide-react'
+import { LogIn, Gamepad2, BookOpenText, ChevronRight } from 'lucide-react'
 import LoginModal from '../components/LoginModal'
 import { AVISO_SESION } from '../api'
 import NotasParche, { BotonParche } from '../components/NotasParche'
@@ -60,6 +60,17 @@ export default function HomePage() {
           )}
         </div>
       </section>
+
+      {/* Manual: la puerta de entrada para quien empieza */}
+      <button type="button" onClick={() => navigate('/manual')}
+        className="w-full flex items-center gap-4 rounded-tarjeta bg-superficie px-5 py-4 text-left hover:bg-relleno transition-colors">
+        <span className="w-11 h-11 rounded-xl bg-tinte/12 text-tinte grid place-items-center shrink-0"><BookOpenText size={22} aria-hidden /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[17px] font-semibold text-texto">Manual de juego</span>
+          <span className="block text-[14px] text-texto-2">Cómo crear tu cuenta y tu personaje, moverte por la sala y combatir. Con buscador.</span>
+        </span>
+        <ChevronRight size={18} className="text-texto-2 shrink-0" aria-hidden />
+      </button>
 
       {/* Las tres secciones de consulta */}
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3 items-start">

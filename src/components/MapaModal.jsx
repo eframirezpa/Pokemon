@@ -19,7 +19,7 @@ function PinParty({ x, y, label, zoom, editable }) {
         style={{ transform: `translate(-50%, -100%) scale(${1 / zoom})`, transformOrigin: 'bottom center' }}>
         {label && (
           <span className="mb-0.5 max-w-[160px] truncate rounded-md bg-gray-900/85 px-1.5 py-0.5
-                           text-[10px] font-bold text-red-200 border border-red-500/40">
+                           text-[12px] font-bold text-red-200 border border-red-500/40">
             {label}
           </span>
         )}
@@ -162,7 +162,7 @@ export default function MapaModal({
           <div className="flex items-center gap-2 min-w-0">
             <Globe size={18} className="text-tinte shrink-0" />
             <h3 className="font-bold text-white text-sm truncate">{title}</h3>
-            <span className="text-[10px] font-bold text-texto-2 bg-superficie border border-separador rounded px-1.5 py-0.5 shrink-0">
+            <span className="text-[12px] font-bold text-texto-2 bg-superficie border border-separador rounded px-1.5 py-0.5 shrink-0">
               {Math.round(zoom * 100)}%
             </span>
           </div>
@@ -234,7 +234,7 @@ export default function MapaModal({
         {/* Alto fijo: el botón del nombre solo aparece cuando hay pin, y sin
             esto el pie crecía al poner el primero, encogiendo el mapa de golpe. */}
         <div className="px-4 py-2 border-t border-separador shrink-0 flex items-center justify-between gap-3 min-h-11">
-          <p className="text-[10px] text-texto-2 min-w-0 truncate">
+          <p className="text-[12px] text-texto-2 min-w-0 truncate">
             {editable
               ? 'Clic en el mapa para fijar o mover el pin de la party · rueda o doble clic para acercar · arrastra para desplazarte'
               : 'Rueda del mouse o doble clic para acercar · arrastra para desplazarte'}
@@ -252,7 +252,7 @@ export default function MapaModal({
                            focus:outline-none focus:ring-2 focus:ring-tinte/60" />
             ) : (
               <button onClick={() => { setLabelBorrador(pin.label || ''); setEditandoLabel(true) }}
-                className="shrink-0 flex items-center gap-1 text-[11px] font-semibold text-tinte hover:opacity-75
+                className="shrink-0 flex items-center gap-1 text-[12px] font-semibold text-tinte hover:opacity-75
                            bg-superficie border border-separador rounded-lg px-2 py-1 transition-colors">
                 <MapPin size={12} /> {pin.label || 'Ponerle nombre'}
               </button>

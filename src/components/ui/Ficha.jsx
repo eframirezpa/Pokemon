@@ -12,7 +12,7 @@ export default function Ficha({ etiqueta, valor, sub = null, unidad = null, sobr
   const suave = sobreColor ? 'text-[#4A4A50]' : 'text-texto-2'
   return (
     <div className={`${fondo} rounded-xl px-1.5 py-2 text-center leading-tight min-w-0 ${className}`}>
-      <small className={`block text-[11px] font-semibold truncate ${suave}`}>{etiqueta}</small>
+      <small className={`block text-[12px] font-semibold truncate ${suave}`}>{etiqueta}</small>
       <b className={`block text-xl font-bold tracking-[-.02em] tabular-nums truncate ${fuerte}`}>
         {valor}
         {unidad && <span className={`ml-1 text-xs font-medium tracking-normal ${suave}`}>{unidad}</span>}

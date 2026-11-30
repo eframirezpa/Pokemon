@@ -39,7 +39,7 @@ export function EstadosChips({ estados, size = 'normal', iconPx }) {
       {lista.map(e => (
         <span key={e.clave} title={e.label}
           className={`inline-flex items-center gap-0.5 rounded-full border font-bold leading-none ${
-            chico ? 'text-[9px] px-1 py-0.5' : 'text-[10px] px-1.5 py-0.5'}`}
+            chico ? 'text-[12px] px-1 py-0.5' : 'text-[12px] px-1.5 py-0.5'}`}
           style={{ color: e.color, borderColor: `${e.color}66`, backgroundColor: `${e.color}1A` }}>
           <span aria-hidden>{e.icono}</span>
           {!chico && e.label}

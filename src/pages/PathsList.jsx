@@ -15,7 +15,7 @@ function Rasgo({ nivel, nombre, descripcion, bonos }) {
   return (
     <div className="bg-superficie rounded-xl px-3 py-2.5">
       <div className="flex items-baseline gap-2 flex-wrap">
-        <span className="text-[11px] font-bold text-white bg-acento rounded-md px-1.5 py-0.5 shrink-0">Nivel {nivel}</span>
+        <span className="text-[12px] font-bold text-white bg-acento rounded-md px-1.5 py-0.5 shrink-0">Nivel {nivel}</span>
         <span className="text-[14px] font-semibold text-texto">{nombre}</span>
       </div>
       {descripcion && <p className="mt-1">{descripcion}</p>}
@@ -25,7 +25,7 @@ function Rasgo({ nivel, nombre, descripcion, bonos }) {
             const d = describirPathBonus(b)
             return (
               <span key={b.id} title={d.detalle || b.notes || undefined}
-                className={`text-[11px] font-semibold rounded-md px-1.5 py-0.5 ${
+                className={`text-[12px] font-semibold rounded-md px-1.5 py-0.5 ${
                   d.aplica ? 'text-ok bg-ok/12' : 'text-texto-2 bg-relleno'}`}>
                 {d.texto}
                 {d.target && d.target !== 'trainer' && (

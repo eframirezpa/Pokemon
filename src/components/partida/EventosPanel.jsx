@@ -90,7 +90,7 @@ export function EventosPanel({ onBackground, partidaId, onUnlock, counterCfg, co
               className="flex-1 bg-elevada text-white text-sm rounded-lg px-3 py-2 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500/50" />
             <button onClick={submit} className="bg-ok hover:brightness-110 text-white text-xs font-semibold px-3 py-2 rounded-lg shrink-0">Entrar</button>
           </div>
-          {err && <p className="text-[11px] text-tinte mt-1">Contraseña incorrecta</p>}
+          {err && <p className="text-[12px] text-tinte mt-1">Contraseña incorrecta</p>}
         </div>
       )}
 
@@ -114,7 +114,7 @@ export function EventosPanel({ onBackground, partidaId, onUnlock, counterCfg, co
                   <div key={k} className={`flex items-center justify-between gap-1 border rounded-xl px-2 py-1.5 ${t.box}`}>
                     <button onClick={() => onCounter(k, -1)} className={`w-7 h-7 shrink-0 rounded-lg text-white flex items-center justify-center ${t.btn}`}><Minus size={14} /></button>
                     <div className="text-center leading-none min-w-0">
-                      <p className={`text-[9px] font-black uppercase whitespace-nowrap ${t.text}`}>{cfg.label}</p>
+                      <p className={`text-[10px] font-black uppercase whitespace-nowrap ${t.text}`}>{cfg.label}</p>
                       <p className={`text-lg font-black ${t.text}`}>{counters[k]}</p>
                     </div>
                     <button onClick={() => onCounter(k, 1)} className={`w-7 h-7 shrink-0 rounded-lg text-white flex items-center justify-center ${t.btn}`}><Plus size={14} /></button>
@@ -144,7 +144,7 @@ export function EventosPanel({ onBackground, partidaId, onUnlock, counterCfg, co
                   {pickerOpen && (
                     <div className="absolute z-20 mt-1 w-48 max-h-56 overflow-y-auto bg-superficie border border-separador rounded-lg shadow-xl">
                       {disponibles.length === 0 ? (
-                        <p className="text-[11px] text-texto-2 px-3 py-2 italic">Sin personajes</p>
+                        <p className="text-[12px] text-texto-2 px-3 py-2 italic">Sin personajes</p>
                       ) : disponibles.map(c => (
                         <button key={c.id_personaje} onClick={() => addChar(c)}
                           className="w-full text-left px-3 py-2 text-xs text-texto hover:bg-relleno-2 border-b border-gray-700/50 last:border-0">
@@ -204,7 +204,7 @@ export function EventosPanel({ onBackground, partidaId, onUnlock, counterCfg, co
                   {prizePickerOpen && (
                     <div className="absolute z-20 mt-1 w-48 max-h-56 overflow-y-auto bg-superficie border border-separador rounded-lg shadow-xl">
                       {conectados.length === 0 ? (
-                        <p className="text-[11px] text-texto-2 px-3 py-2 italic">Sin personajes conectados</p>
+                        <p className="text-[12px] text-texto-2 px-3 py-2 italic">Sin personajes conectados</p>
                       ) : conectados.map(c => (
                         <button key={c.id_personaje} onClick={() => { setPrizeChar(c); setPrizePickerOpen(false) }}
                           className="w-full text-left px-3 py-2 text-xs text-texto hover:bg-relleno-2 border-b border-gray-700/50 last:border-0">

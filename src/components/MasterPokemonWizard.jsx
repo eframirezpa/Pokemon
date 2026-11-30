@@ -1,132 +1,16 @@
 import { useState, useEffect } from 'react'
-import { X, Search, Venus, Mars, Plus, Trash2, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { X, Search, Venus, Mars, ChevronDown } from 'lucide-react'
 import PokemonList from '../pages/PokemonList'
 import { apiFetch } from '../api'
 import TypeEffectivenessView from './TypeEffectivenessView'
 import MasterPokemonFeats from './MasterPokemonFeats'
 import PokeballSpinner from './PokeballSpinner'
-
-const STRUGGLE_ID = 705
-const MAX_MOVES = 4          // movimientos aparte de Struggle
-const DEFAULT_BOND = 4       // Neutral
-const PROF = 2               // bono de competencia del Pokémon (nivel 1)
-
-const STAT_FIELDS = [['dex','DEX'], ['str','STR'], ['con','CON'], ['int','INT'], ['wis','WIS'], ['cha','CHA']]
-const splitList = s => s ? s.split(',').map(x => x.trim()).filter(Boolean) : []
-const fmtMod = m => (m >= 0 ? `+${m}` : `${m}`)
-const pick = arr => arr[Math.floor(Math.random() * arr.length)]
-
-// Habilidades pasivas visibles (no ocultas) del Pokémon → ids
-const nonHiddenAbilities = (pk) => !pk ? [] : [
-  !pk.pokemon_ability_1_is_hidden && pk.pokemon_ability_1,
-  !pk.pokemon_ability_2_is_hidden && pk.pokemon_ability_2,
-  !pk.pokemon_ability_3_is_hidden && pk.pokemon_ability_3,
-  !pk.pokemon_ability_4_is_hidden && pk.pokemon_ability_4,
-].filter(Boolean)
-
-const natureAdjOf = (n) => {
-  const adj = {}
-  if (n && n.nature_effect_increase && n.nature_effect_increase !== '-') {
-    adj[n.nature_effect_increase.toLowerCase()] = (adj[n.nature_effect_increase.toLowerCase()] || 0) + (Number(n.nature_effect_increase_value) || 0)
-    adj[n.nature_effect_decrease.toLowerCase()] = (adj[n.nature_effect_decrease.toLowerCase()] || 0) + (Number(n.nature_effect_decrease_value) || 0)
-  }
-  return adj
-}
-
-/* Popup de búsqueda genérico (habilidades / movimientos), paginado */
-const PAGE_SIZE = 20
-function SearchModal({ title, endpoint, render, onPick, onClose }) {
-  const [q, setQ] = useState('')
-  const [items, setItems] = useState([])
-  const [total, setTotal] = useState(null)
-  const [page, setPage] = useState(0)
-  const [loading, setLoading] = useState(false)
-
-  // Al cambiar la búsqueda se vuelve a la primera página
-  useEffect(() => { setPage(0) }, [q])
-
-  useEffect(() => {
-    setLoading(true)
-    const t = setTimeout(() => {
-      apiFetch(`${endpoint}?limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}&search=${encodeURIComponent(q)}`)
-        .then(r => r.json())
-        .then(d => {
-          setItems(Array.isArray(d.data) ? d.data : (Array.isArray(d) ? d : []))
-          setTotal(typeof d.total === 'number' ? d.total : null)
-        })
-        .catch(() => { setItems([]); setTotal(null) })
-        .finally(() => setLoading(false))
-    }, 250)
-    return () => clearTimeout(t)
-  }, [q, endpoint, page])
-
-  // Hay siguiente página si conocemos el total, o si la página vino llena
-  const hasNext = total != null ? (page + 1) * PAGE_SIZE < total : items.length === PAGE_SIZE
-  return (
-    <div className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center sm:p-4 bg-black/50 animate-velo"
-      onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-md max-h-[80vh] flex flex-col shadow-hoja overflow-hidden">
-        <div className="px-5 py-4 border-b border-separador flex items-center justify-between shrink-0">
-          <h3 className="font-bold text-texto">{title}</h3>
-          <button onClick={onClose} className="text-texto-2 hover:text-texto"><X size={18} /></button>
-        </div>
-        <div className="px-5 pt-3 shrink-0">
-          <div className="relative">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-texto-2" />
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar..." autoFocus
-              className="w-full pl-8 pr-3 py-2 text-sm text-texto border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
-          </div>
-        </div>
-        <div className="flex-1 overflow-y-auto px-5 py-3">
-          {loading ? (
-            <div className="flex items-center justify-center py-10 text-texto-2"><PokeballSpinner size={16} className="mr-2" /> Cargando...</div>
-          ) : items.length === 0 ? (
-            <p className="text-sm text-texto-2 italic text-center py-8">Sin resultados.</p>
-          ) : (
-            <div className="space-y-1">
-              {items.map(it => (
-                <button key={render.key(it)} onClick={() => { onPick(it); onClose() }}
-                  className="w-full text-left rounded-lg border border-separador hover:border-tinte/40 hover:bg-tinte/10 px-3 py-2 transition-colors">
-                  {render.row(it)}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        {/* Paginador */}
-        <div className="px-5 py-2.5 border-t border-separador flex items-center justify-between shrink-0">
-          <button onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0 || loading}
-            className="flex items-center gap-1 text-xs font-semibold text-texto-2 hover:text-tinte disabled:opacity-30 disabled:cursor-not-allowed">
-            <ChevronLeft size={15} /> Anterior
-          </button>
-          <span className="text-xs text-texto-2">Página {page + 1}{total != null ? ` de ${Math.max(1, Math.ceil(total / PAGE_SIZE))}` : ''}</span>
-          <button onClick={() => setPage(p => p + 1)} disabled={!hasNext || loading}
-            className="flex items-center gap-1 text-xs font-semibold text-texto-2 hover:text-tinte disabled:opacity-30 disabled:cursor-not-allowed">
-            Siguiente <ChevronRight size={15} />
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/* Select de tipo (nativo, con opción vacía para el tipo 2) */
-function TypeSelect({ types, value, onChange, allowEmpty }) {
-  return (
-    <div className="relative">
-      <select value={value ?? ''} onChange={e => onChange(e.target.value === '' ? null : Number(e.target.value))}
-        className="appearance-none w-full pl-3 pr-8 py-2 text-sm border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50">
-        {allowEmpty && <option value="">— Sin tipo —</option>}
-        {types.map(t => <option key={t.pokemon_types_id} value={t.pokemon_types_id}>{t.pokemon_types_name}</option>)}
-      </select>
-      <ChevronDown size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-texto-2 pointer-events-none" />
-    </div>
-  )
-}
-
-const generoCode = (g) => g === 'Male' ? 'M' : g === 'Female' ? 'F' : 'N'
-// El score mostrado no supera 20, salvo nivel 20 que puede llegar a 22 (Peak Power)
-const capStat = (v, lvl) => Math.min(v, lvl >= 20 ? 22 : 20)
+import { DEFAULT_BOND, MAX_MOVES, PROF, STAT_FIELDS, STRUGGLE_ID, capStat, fmtMod, generoCode, natureAdjOf, nonHiddenAbilities, pick, splitList } from '../lib/masterPokemonWizard'
+import { TypeSelect } from './masterPokemon/BuscarYTipo'
+import PopupsMovimientos from './masterPokemon/PopupsMovimientos'
+import StatsYSkills from './masterPokemon/StatsYSkills'
+import MovimientosDm from './masterPokemon/MovimientosDm'
+import HeldItemDm from './masterPokemon/HeldItemDm'
 
 export default function MasterPokemonWizard({ mode = 'create', sourceId = null, onClose, onCreated }) {
   const [pokemon, setPokemon] = useState(null)
@@ -234,7 +118,7 @@ export default function MasterPokemonWizard({ mode = 'create', sourceId = null, 
       })))
       setLoading(false)
     }).catch(() => setLoading(false))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [mode, sourceId])
 
   // Paso 1: al elegir la especie se pide el nivel (por defecto el mínimo de la pokédex)
@@ -504,9 +388,9 @@ export default function MasterPokemonWizard({ mode = 'create', sourceId = null, 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
           {/* Nivel, proficiencia y experiencia (no editables) */}
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[11px] font-bold text-texto bg-relleno border border-separador rounded-lg px-2.5 py-1">Nivel {level}</span>
-            <span className="text-[11px] font-bold text-texto bg-relleno border border-separador rounded-lg px-2.5 py-1">Proficiencia {fmtMod(proficiency)}</span>
-            <span className="text-[11px] font-bold text-texto bg-relleno border border-separador rounded-lg px-2.5 py-1">Experiencia {experiencia.toLocaleString()}</span>
+            <span className="text-[12px] font-bold text-texto bg-relleno border border-separador rounded-lg px-2.5 py-1">Nivel {level}</span>
+            <span className="text-[12px] font-bold text-texto bg-relleno border border-separador rounded-lg px-2.5 py-1">Proficiencia {fmtMod(proficiency)}</span>
+            <span className="text-[12px] font-bold text-texto bg-relleno border border-separador rounded-lg px-2.5 py-1">Experiencia {experiencia.toLocaleString()}</span>
           </div>
 
           {/* Nombre + etiqueta */}
@@ -561,7 +445,7 @@ export default function MasterPokemonWizard({ mode = 'create', sourceId = null, 
                 onChange={e => setHp(e.target.value === '' ? '' : Math.max(0, (Number(e.target.value) || 0) - featFx.healing))}
                 className="w-full px-3 py-2 text-sm border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
               {featFx.healing > 0 && (
-                <p className="text-[10px] font-semibold text-ok mt-0.5">incluye +{featFx.healing} por feats</p>
+                <p className="text-[12px] font-semibold text-ok mt-0.5">incluye +{featFx.healing} por feats</p>
               )}
             </div>
           </div>
@@ -583,81 +467,9 @@ export default function MasterPokemonWizard({ mode = 'create', sourceId = null, 
             </div>
           </div>
 
-          {/* Held Item: opcional, un solo objeto (held item o berry). Al
-              marcarlo se sortea uno; el select de abajo permite cambiarlo. */}
-          <div>
-            <label className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-texto-2">
-              <input type="checkbox" checked={heldItemOn} onChange={e => toggleHeldItem(e.target.checked)}
-                className="w-3.5 h-3.5 accent-red-600" />
-              Held Item
-              {heldItemOn && heldItem && (
-                <span className="normal-case font-semibold text-texto tracking-normal">— {heldItem.item_name}</span>
-              )}
-            </label>
-            {heldItemOn && (
-              <div className="relative mt-1.5">
-                <select value={heldItem?.item_id ?? ''}
-                  onChange={e => setHeldItem(heldItems.find(i => String(i.item_id) === e.target.value) || null)}
-                  className="appearance-none w-full pl-3 pr-8 py-2 text-sm border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50">
-                  <option value="">Elegir…</option>
-                  {heldItems.map(i => (
-                    <option key={i.item_id} value={i.item_id}>{i.item_name} ({i.item_type})</option>
-                  ))}
-                </select>
-                <ChevronDown size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-texto-2 pointer-events-none" />
-              </div>
-            )}
-          </div>
+          <HeldItemDm heldItem={heldItem} heldItemOn={heldItemOn} heldItems={heldItems} setHeldItem={setHeldItem} toggleHeldItem={toggleHeldItem} />
 
-          {/* Stats */}
-          <div>
-            <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">Stats</label>
-            <div className="grid grid-cols-3 gap-2">
-              {STAT_FIELDS.map(([k, lbl]) => {
-                const mod = statModEff(k)
-                return (
-                  <div key={k} className="border border-separador rounded-xl px-2.5 py-1.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-black text-texto">{lbl}</span>
-                      <span className={`text-[11px] font-bold ${mod < 0 ? 'text-tinte' : 'text-ok'}`}>{fmtMod(mod)}</span>
-                    </div>
-                    <input type="number" min={0} value={statShown(k)}
-                      onChange={e => {
-                        if (e.target.value === '') { setStat(k, ''); return }
-                        // Si el valor no cambió respecto al mostrado (topado), no toques la base
-                        if (Number(e.target.value) === statShown(k)) return
-                        setStat(k, String((Number(e.target.value) || 0) - (featFx.statAdd[k] || 0)))
-                      }}
-                      className="w-full mt-0.5 px-1 py-1 text-sm font-bold text-center border border-separador rounded-lg bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Skills */}
-          <div>
-            <div className="flex items-center gap-2 flex-wrap mb-1.5">
-              <label className="text-xs font-black uppercase tracking-widest text-texto-2">Habilidades</label>
-              <span className="text-[9px] font-bold text-white bg-ok rounded px-1.5 py-0.5">Proficient</span>
-              <span className="text-[9px] font-bold text-white bg-blue-700 rounded px-1.5 py-0.5">Expert</span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
-              {skills.map(s => {
-                const eff = skillFlagsEff(s)
-                return (
-                <div key={s.id_skill} className="flex items-center gap-2 py-0.5 min-w-0">
-                  <button onClick={() => toggleSkill(s.id_skill, 'pref')} title="Proficiente"
-                    className={`w-4 h-4 rounded-[3px] border-2 shrink-0 ${eff.pref && !eff.expert ? 'bg-ok border-ok' : eff.expert ? 'bg-ok border-ok opacity-50' : 'border-separador bg-superficie'}`} />
-                  <button onClick={() => toggleSkill(s.id_skill, 'expert')} title="Experto"
-                    className={`w-4 h-4 rounded-[3px] border-2 shrink-0 ${eff.expert ? 'bg-blue-700 border-blue-700' : 'border-separador bg-superficie'}`} />
-                  <span className={`w-7 shrink-0 text-center text-[11px] font-bold ${skillMod(s) < 0 ? 'text-tinte' : 'text-texto'}`}>{fmtMod(skillMod(s))}</span>
-                  <span className="text-[12px] text-texto truncate min-w-0">{s.skill_name} <span className="text-texto-2">({s.related})</span></span>
-                </div>
-                )
-              })}
-            </div>
-          </div>
+          <StatsYSkills featFx={featFx} setStat={setStat} skillFlagsEff={skillFlagsEff} skillMod={skillMod} skills={skills} statModEff={statModEff} statShown={statShown} toggleSkill={toggleSkill} />
 
           {/* Pasiva */}
           <div>
@@ -669,32 +481,7 @@ export default function MasterPokemonWizard({ mode = 'create', sourceId = null, 
             </button>
           </div>
 
-          {/* Movimientos */}
-          <div>
-            <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">Movimientos</label>
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-separador bg-relleno">
-                <span className="text-sm font-semibold text-texto">{struggle?.move_name || 'Struggle'}</span>
-                <span className="text-[10px] font-bold text-texto-2">fijo</span>
-              </div>
-              {moves.map((m, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <button onClick={() => setMovePicker({ index: i })}
-                    className="flex-1 flex items-center justify-between gap-2 px-3 py-2 text-sm border border-separador rounded-xl bg-superficie hover:border-tinte/40 transition-colors text-left">
-                    <span className="font-semibold text-texto truncate">{m.move_name}</span>
-                    <Search size={15} className="text-texto-2 shrink-0" />
-                  </button>
-                  <button onClick={() => removeMove(i)} title="Quitar" className="p-2 text-texto-2 hover:text-tinte"><Trash2 size={15} /></button>
-                </div>
-              ))}
-              {moves.length < MAX_MOVES && (
-                <button onClick={() => setMovePicker({ add: true })}
-                  className="w-full flex items-center justify-center gap-2 py-2 border-2 border-dashed border-separador text-texto-2 hover:border-tinte/60 hover:text-tinte text-sm font-semibold rounded-xl transition-colors">
-                  <Plus size={15} /> Agregar movimiento
-                </button>
-              )}
-            </div>
-          </div>
+          <MovimientosDm moves={moves} removeMove={removeMove} setMovePicker={setMovePicker} struggle={struggle} />
 
           {/* Feats */}
           <MasterPokemonFeats feats={feats} setFeats={setFeats} level={level} stats={stats} skills={skills} skillsList={skillsList} />
@@ -712,29 +499,7 @@ export default function MasterPokemonWizard({ mode = 'create', sourceId = null, 
         </div>
       </div>
 
-      {/* Popup pasivas */}
-      {abilityPicker && (
-        <SearchModal title="Elegir pasiva" endpoint="/abilities"
-          render={{ key: a => a.ability_id, row: a => (
-            <><span className="text-sm font-bold text-texto">{a.ability_name}</span>
-              {a.ability_description && <p className="text-xs text-texto-2 leading-snug mt-0.5 line-clamp-2">{a.ability_description}</p>}</>
-          ) }}
-          onPick={a => setPasiva({ ability_id: a.ability_id, ability_name: a.ability_name })}
-          onClose={() => setAbilityPicker(false)} />
-      )}
-
-      {/* Popup movimientos */}
-      {movePicker && (
-        <SearchModal title="Elegir movimiento" endpoint="/moves"
-          render={{ key: m => m.move_id, row: m => (
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-texto truncate">{m.move_name}</span>
-              <span className="text-[10px] text-texto-2 shrink-0">{m.move_type} · PP {m.move_pp}</span>
-            </div>
-          ) }}
-          onPick={m => { if (movePicker.add) addMove(m); else replaceMove(movePicker.index, m) }}
-          onClose={() => setMovePicker(null)} />
-      )}
+      <PopupsMovimientos abilityPicker={abilityPicker} addMove={addMove} movePicker={movePicker} replaceMove={replaceMove} setAbilityPicker={setAbilityPicker} setMovePicker={setMovePicker} setPasiva={setPasiva} />
     </div>
   )
 }

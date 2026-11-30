@@ -32,7 +32,7 @@ function Fact({ label, value, t }) {
   if (!hasVal(value)) return null
   return (
     <div className={`rounded-lg px-2 py-1.5 min-w-0 ${t.factBox}`}>
-      <p className={`text-[9px] font-black uppercase tracking-wide ${t.factLabel}`}>{label}</p>
+      <p className={`text-[10px] font-black uppercase tracking-wide ${t.factLabel}`}>{label}</p>
       <p className={`text-xs font-semibold leading-snug ${t.factValue}`}>{value}</p>
     </div>
   )
@@ -55,7 +55,7 @@ export default function MoveInfoModal({ m, onClose, theme = 'dark', attackBonos 
         <div className={`px-4 py-3 flex items-center justify-between shrink-0 ${t.header}`}>
           <div className="flex items-center gap-2 min-w-0">
             <h3 className={`font-bold text-sm truncate ${t.title}`}>{m.move_name}</h3>
-            <span className="text-[11px] font-bold rounded-full px-2 py-0.5 shrink-0"
+            <span className="text-[12px] font-bold rounded-full px-2 py-0.5 shrink-0"
               style={{ backgroundColor: MOVE_TYPE_COLORS[m.move_type] || '#9CA3AF', color: textoSobreColor(MOVE_TYPE_COLORS[m.move_type] || '#9CA3AF') }}>{m.move_type}</span>
           </div>
           <button onClick={onClose} aria-label="Cerrar" className={`shrink-0 ml-2 ${t.close}`}><X size={16} strokeWidth={2.4} /></button>
@@ -88,7 +88,7 @@ export default function MoveInfoModal({ m, onClose, theme = 'dark', attackBonos 
                 se listan con el nombre del feat para que se sepa de dónde
                 salen y cuándo aplican. Repetir el feat añade otra línea. */}
             <div className={`rounded-lg px-2 py-1.5 flex flex-col min-w-0 ${t.factBox}`}>
-              <p className={`text-[9px] font-black uppercase tracking-wide ${t.factLabel}`}>Bonus</p>
+              <p className={`text-[10px] font-black uppercase tracking-wide ${t.factLabel}`}>Bonus</p>
               {attackBonos.length === 0 ? (
                 <p className={`text-xs font-semibold leading-snug ${t.factValue}`}>—</p>
               ) : attackBonos.map((a, i) => {
@@ -101,13 +101,13 @@ export default function MoveInfoModal({ m, onClose, theme = 'dark', attackBonos 
                     title={a.feat ? 'Ver detalle del rasgo' : undefined}
                     className={`block text-left w-full ${i > 0 ? 'mt-1.5' : ''} ${
                       a.feat ? 'hover:opacity-70 transition-opacity cursor-pointer' : ''}`}>
-                    <p className={`text-[10px] font-semibold leading-tight ${t.factValue} ${
+                    <p className={`text-[12px] font-semibold leading-tight ${t.factValue} ${
                       a.feat ? 'underline decoration-dotted decoration-current/40 underline-offset-2' : ''}`}>
                       {a.feat_name}
                     </p>
                     <p className={`text-xs font-black leading-tight ${t.factValue}`}>Atk+{a.valor}</p>
                     {a.terreno && (
-                      <p className={`text-[9px] leading-tight ${t.subText || t.factLabel}`}>{a.terreno}</p>
+                      <p className={`text-[12px] leading-tight ${t.subText || t.factLabel}`}>{a.terreno}</p>
                     )}
                   </Etiqueta>
                 )
@@ -118,13 +118,13 @@ export default function MoveInfoModal({ m, onClose, theme = 'dark', attackBonos 
           {/* Daño por nivel */}
           {Number(m.move_has_damage) === 1 && damages.length > 0 && (
             <div className={`rounded-lg px-2 py-1.5 ${t.factBox}`}>
-              <p className={`text-[9px] font-black uppercase tracking-wide mb-1 ${t.factLabel}`}>
+              <p className={`text-[10px] font-black uppercase tracking-wide mb-1 ${t.factLabel}`}>
                 Daño{has(m.move_damage_type) ? ` (${m.move_damage_type})` : ''}{has(m.move_damage_modifier) ? ` · ${m.move_damage_modifier}` : ''}
               </p>
               <div className="grid grid-cols-4 gap-1">
                 {damages.map(([lvl, val]) => (
                   <div key={lvl} className="text-center">
-                    <p className={`text-[9px] font-bold ${t.subText}`}>{lvl}</p>
+                    <p className={`text-[12px] font-bold ${t.subText}`}>{lvl}</p>
                     <p className={`text-xs font-bold ${t.factValue}`}>{val}</p>
                   </div>
                 ))}

@@ -44,7 +44,7 @@ function SpriteField({ label, preview, onChange }) {
         }
         <div>
           <p className="text-xs font-medium text-texto flex items-center gap-1"><Upload size={12} /> Subir imagen</p>
-          <p className="text-[11px] text-texto-2 mt-0.5">{preview ? 'Haz clic para cambiar' : 'JPG, PNG, GIF...'}</p>
+          <p className="text-[12px] text-texto-2 mt-0.5">{preview ? 'Haz clic para cambiar' : 'JPG, PNG, GIF...'}</p>
         </div>
       </div>
       <input ref={ref} type="file" accept="image/*" className="hidden" onChange={e => onChange(e.target.files[0])} />

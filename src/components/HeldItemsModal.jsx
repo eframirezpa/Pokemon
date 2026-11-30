@@ -112,14 +112,14 @@ export default function HeldItemsModal({ personajeId, idpp, modo = 'gestion', on
 
         <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
           {held === null ? (
-            <p className="text-[11px] text-texto-2 flex items-center gap-1.5 py-6 justify-center">
+            <p className="text-[12px] text-texto-2 flex items-center gap-1.5 py-6 justify-center">
               <PokeballSpinner size={14} /> Cargando…
             </p>
           ) : (
             <>
               {/* Lo que lleva puesto */}
               {held.length === 0 ? (
-                <p className="text-[11px] text-texto-2 italic">Este Pokémon no lleva ningún objeto.</p>
+                <p className="text-[12px] text-texto-2 italic">Este Pokémon no lleva ningún objeto.</p>
               ) : held.map(h => {
                 const open = abierto === h.personaje_pokemon_held_item_id
                 return (
@@ -129,7 +129,7 @@ export default function HeldItemsModal({ personajeId, idpp, modo = 'gestion', on
                         className="min-w-0 flex-1 text-left text-white text-xs font-medium truncate hover:text-tinte transition-colors">
                         {h.item_name}
                       </button>
-                      <span className="shrink-0 text-[9px] font-bold uppercase tracking-wide text-texto-2
+                      <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-texto-2
                                        bg-superficie border border-separador rounded px-1.5 py-0.5">
                         {h.item_type}
                       </span>
@@ -141,7 +141,7 @@ export default function HeldItemsModal({ personajeId, idpp, modo = 'gestion', on
                       </button>
                     </div>
                     {open && (
-                      <p className="mt-1 text-[11px] text-texto-2 whitespace-pre-line">
+                      <p className="mt-1 text-[12px] text-texto-2 whitespace-pre-line">
                         {h.item_description || 'Sin descripción.'}
                       </p>
                     )}
@@ -166,7 +166,7 @@ export default function HeldItemsModal({ personajeId, idpp, modo = 'gestion', on
                         De tu mochila
                       </p>
                       {mochila.length === 0 ? (
-                        <p className="text-[11px] text-texto-2 italic">No tienes items disponibles.</p>
+                        <p className="text-[12px] text-texto-2 italic">No tienes items disponibles.</p>
                       ) : (
                         <div className="space-y-1">
                           {mochila.map(i => (
@@ -181,7 +181,7 @@ export default function HeldItemsModal({ personajeId, idpp, modo = 'gestion', on
                         </div>
                       )}
                       <button onClick={() => setAgregando(false)}
-                        className="mt-2 w-full text-[11px] font-semibold text-texto-2 hover:text-texto py-1">
+                        className="mt-2 w-full text-[12px] font-semibold text-texto-2 hover:text-texto py-1">
                         Cancelar
                       </button>
                     </>
@@ -189,7 +189,7 @@ export default function HeldItemsModal({ personajeId, idpp, modo = 'gestion', on
                 </div>
               )}
 
-              {error && <p className="text-[11px] text-tinte font-medium">{error}</p>}
+              {error && <p className="text-[12px] text-tinte font-medium">{error}</p>}
             </>
           )}
         </div>
@@ -210,7 +210,7 @@ export default function HeldItemsModal({ personajeId, idpp, modo = 'gestion', on
                 confirmar.tipo === 'usar' ? 'bg-tinte/10 border-tinte/40' : 'bg-aviso/10 border-aviso/40'}`}>
                 <AlertTriangle size={15} className={`shrink-0 mt-0.5 ${
                   confirmar.tipo === 'usar' ? 'text-tinte' : 'text-aviso'}`} />
-                <p className={`text-[11px] leading-snug ${
+                <p className={`text-[12px] leading-snug ${
                   confirmar.tipo === 'usar' ? 'text-red-900' : 'text-aviso'}`}>
                   {textoConfirmacion[confirmar.tipo]}
                 </p>

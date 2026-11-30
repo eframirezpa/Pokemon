@@ -24,6 +24,7 @@ const ArmorTypesList       = lazy(() => import('./pages/ArmorTypesList'))
 const WeaponTypesList      = lazy(() => import('./pages/WeaponTypesList'))
 const WeaponPropertiesList = lazy(() => import('./pages/WeaponPropertiesList'))
 const MovesList            = lazy(() => import('./pages/MovesList'))
+const ManualPage           = lazy(() => import('./pages/ManualPage'))
 const DashboardMaster      = lazy(() => import('./pages/DashboardMaster'))
 const DashboardTrainer     = lazy(() => import('./pages/DashboardTrainer'))
 const DashboardEspectador  = lazy(() => import('./pages/DashboardEspectador'))
@@ -31,6 +32,7 @@ const TrainerPartida       = lazy(() => import('./pages/TrainerPartida'))
 const MasterPartida        = lazy(() => import('./pages/MasterPartida'))
 const EspectadorPartida    = lazy(() => import('./pages/EspectadorPartida'))
 const PartidaLobby         = lazy(() => import('./pages/PartidaLobby'))
+const CuentaEnlace         = lazy(() => import('./pages/CuentaEnlace'))
 
 export default function App() {
   return (
@@ -58,6 +60,12 @@ export default function App() {
           <Route path="weapon-types" element={<WeaponTypesList />} />
           <Route path="weapon-properties" element={<WeaponPropertiesList />} />
           <Route path="moves" element={<MovesList />} />
+          {/* Manual público: sin sesión también se lee */}
+          <Route path="manual" element={<ManualPage />} />
+          <Route path="manual/:tema" element={<ManualPage />} />
+          {/* Enlaces que llegan por correo */}
+          <Route path="confirmar" element={<CuentaEnlace accion="confirmar" />} />
+          <Route path="restablecer" element={<CuentaEnlace accion="restablecer" />} />
 
           <Route path="dashboard/master" element={
             <ProtectedRoute role="master"><DashboardMaster /></ProtectedRoute>

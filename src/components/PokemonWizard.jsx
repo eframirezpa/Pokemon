@@ -1,128 +1,11 @@
 import { useState, useEffect } from 'react'
-import { X, ChevronLeft, ChevronDown, Venus, Mars, Check, Sparkles } from 'lucide-react'
+import { X, ChevronLeft, Venus, Mars } from 'lucide-react'
 import PokemonList from '../pages/PokemonList'
 import { apiFetch } from '../api'
 import { claveMove } from '../lib/moveName'
-import TypeEffectivenessView from './TypeEffectivenessView'
-import { TypeBadge as TypeBadgeBase } from './partida/TypeBadge'
-
-const STEPS = ['Básicos', 'Stats', 'Iniciales', 'Movimientos', 'Pasivas', 'Confirmación']
-// Habilidades pasivas visibles (no ocultas) del Pokémon
-const nonHiddenAbilities = (pk) => !pk ? [] : [
-  !pk.pokemon_ability_1_is_hidden && pk.pokemon_ability_1,
-  !pk.pokemon_ability_2_is_hidden && pk.pokemon_ability_2,
-  !pk.pokemon_ability_3_is_hidden && pk.pokemon_ability_3,
-  !pk.pokemon_ability_4_is_hidden && pk.pokemon_ability_4,
-].filter(Boolean)
-const STRUGGLE_ID = 705
-const MAX_MOVES = 4
-const DEFAULT_BOND = 4 // Neutral
-
-const TYPE_COLORS = {
-  Normal:'#A8A878', Fire:'#F08030', Water:'#6890F0', Grass:'#78C850', Electric:'#F8D030',
-  Ice:'#98D8D8', Fighting:'#C03028', Poison:'#A040A0', Ground:'#E0C068', Flying:'#A890F0',
-  Psychic:'#F85888', Bug:'#A8B820', Rock:'#B8A038', Ghost:'#705898', Dragon:'#7038F8',
-  Dark:'#705848', Steel:'#B8B8D0', Fairy:'#EE99AC', Typeless:'#9CA3AF',
-}
-const splitList = s => s ? s.split(',').map(x => x.trim()).filter(Boolean) : []
-
-// Etiqueta de tipo compartida (texto oscuro sobre los tipos claros)
-const TypeBadge = ({ type }) => <TypeBadgeBase type={type} tamano="sm" />
-
-function MoveRow({ m, selected, disabled, onClick }) {
-  return (
-    <button type="button" onClick={onClick} disabled={disabled}
-      className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border transition-colors text-left ${
-        selected ? 'bg-ok/15 border-ok/40' : 'border-separador hover:border-separador bg-superficie'} ${
-        disabled ? 'cursor-default' : ''}`}>
-      <div className="flex items-center gap-2 min-w-0">
-        <span className="font-semibold text-sm text-texto truncate">{m.move_name}</span>
-        <span className="text-[10px] font-bold text-white rounded px-1.5 py-0.5 shrink-0"
-          style={{ backgroundColor: TYPE_COLORS[m.move_type] || '#9CA3AF' }}>{m.move_type}</span>
-      </div>
-      <span className="text-[10px] text-texto-2 shrink-0 text-right">
-        PP {m.move_pp} · {m.move_time} · {m.move_range}
-      </span>
-    </button>
-  )
-}
-
-const fmtSign = v => (Number(v) >= 0 ? `+${v}` : `${v}`)
-const natureHasEffect = n => n && n.nature_effect_increase && n.nature_effect_increase !== '-'
-
-function NatureBadges({ n }) {
-  if (!natureHasEffect(n)) return <span className="text-[10px] text-texto-2">Neutral</span>
-  return (
-    <>
-      <span className="text-[10px] font-bold text-ok bg-ok/15 rounded px-1.5 py-0.5">
-        {n.nature_effect_increase} {fmtSign(n.nature_effect_increase_value)}
-      </span>
-      <span className="text-[10px] font-bold text-tinte bg-tinte/15 rounded px-1.5 py-0.5">
-        {n.nature_effect_decrease} {fmtSign(n.nature_effect_decrease_value)}
-      </span>
-    </>
-  )
-}
-
-function NatureSelect({ natures, value, onChange }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <div className="relative">
-      <button type="button" onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between gap-2 px-3 py-2 border border-separador rounded-xl bg-superficie text-left focus:outline-none focus:ring-2 focus:ring-tinte/50">
-        {value ? (
-          <span className="flex items-center gap-1.5 flex-wrap min-w-0">
-            <span className="text-sm font-semibold text-texto">{value.nature_name}</span>
-            <NatureBadges n={value} />
-          </span>
-        ) : (
-          <span className="text-sm text-texto-2">Selecciona una naturaleza...</span>
-        )}
-        <ChevronDown size={16} className={`text-texto-2 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
-      </button>
-      {open && (
-        <div className="absolute z-20 mt-1 w-full max-h-60 overflow-y-auto bg-superficie border border-separador rounded-xl shadow-lg">
-          {natures.map(n => (
-            <button key={n.nature_id} type="button" onClick={() => { onChange(n); setOpen(false) }}
-              className="w-full flex items-center gap-1.5 flex-wrap px-3 py-2 hover:bg-tinte/10 text-left border-b border-separador last:border-0">
-              <span className="text-sm font-semibold text-texto">{n.nature_name}</span>
-              <NatureBadges n={n} />
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-function IniRow({ label, value }) {
-  return (
-    <div className="flex items-center justify-between gap-3 bg-superficie border border-separador rounded-xl px-4 py-2.5">
-      <span className="text-xs font-bold text-tinte uppercase tracking-wide">{label}</span>
-      <span className="text-sm font-semibold text-texto text-right">{(value ?? '') === '' ? '—' : value}</span>
-    </div>
-  )
-}
-
-const STAT_FIELDS = [
-  { key: 'dex', label: 'DEX', name: 'Dexterity',    desc: 'Agilidad, reflejos, equilibrio, sigilo, precisión, coordinación y reacción ante peligro.' },
-  { key: 'str', label: 'STR', name: 'Strength',     desc: 'Fuerza física, cargar peso, empujar, trepar con fuerza, sujetar, romper objetos y usar fuerza bruta.' },
-  { key: 'con', label: 'CON', name: 'Constitution', desc: 'Salud, resistencia física, aguante, veneno, cansancio, clima extremo y Hit Points.' },
-  { key: 'int', label: 'INT', name: 'Intelligence', desc: 'Memoria, lógica, estudio, análisis, tecnología, investigación y conocimiento técnico.' },
-  { key: 'wis', label: 'WIS', name: 'Wisdom',       desc: 'Percepción, intuición, instinto, supervivencia, lectura de intenciones y conexión con el entorno.' },
-  { key: 'cha', label: 'CHA', name: 'Charisma',     desc: 'Presencia, liderazgo, encanto, confianza, intimidación, persuasión, actuación y vínculos sociales.' },
-]
-const fmtMod = m => (m >= 0 ? `+${m}` : `${m}`)
-const PROF = 2 // bono de competencia del Pokémon (nivel 1)
-
-function ReadCheck({ checked }) {
-  return (
-    <span className={`w-3.5 h-3.5 rounded-[3px] border flex items-center justify-center shrink-0 ${
-      checked ? 'bg-acento border-acento' : 'border-tinte/60 bg-superficie'}`}>
-      {checked && <Check size={10} className="text-white" strokeWidth={3} />}
-    </span>
-  )
-}
+import { DEFAULT_BOND, MAX_MOVES, STAT_FIELDS, STEPS, STRUGGLE_ID, fmtMod, nonHiddenAbilities, splitList } from '../lib/pokemonWizard'
+import { IniRow, MoveRow, NatureBadges, NatureSelect } from './pokemonWizard/FilasAsistente'
+import PasoConfirmacion from './pokemonWizard/PasoConfirmacion'
 
 export default function PokemonWizard({ personajeId, onClose, onCreated }) {
   const [pokemon, setPokemon] = useState(null)
@@ -207,7 +90,7 @@ export default function PokemonWizard({ personajeId, onClose, onCreated }) {
     Promise.all(ids.map(aid => apiFetch(`/abilities/${aid}`).then(r => r.json())))
       .then(res => { const m = {}; res.forEach(a => { if (a && a.ability_id) m[a.ability_id] = a }); setAbilities(m) })
       .catch(() => {})
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [pokemon])
 
   const toggleMove = (m) => {
@@ -271,7 +154,7 @@ export default function PokemonWizard({ personajeId, onClose, onCreated }) {
             {STEPS.map((label, i) => (
               <div key={label} className="flex-1">
                 <div className={`h-1 rounded-full transition-colors ${i <= step ? 'bg-acento' : 'bg-relleno-2'}`} />
-                <p className={`hidden sm:block text-[10px] mt-1 font-medium truncate ${i === step ? 'text-tinte' : 'text-texto-2'}`}>
+                <p className={`hidden sm:block text-[12px] mt-1 font-medium truncate ${i === step ? 'text-tinte' : 'text-texto-2'}`}>
                   {i + 1}. {label}
                 </p>
               </div>
@@ -338,11 +221,11 @@ export default function PokemonWizard({ personajeId, onClose, onCreated }) {
                           <span className="font-bold text-texto">{f.label}</span>
                           <span className="text-sm font-semibold text-texto-2">{f.name}</span>
                         </div>
-                        <p className="text-[11px] text-texto-2 leading-snug mt-0.5">{f.desc}</p>
+                        <p className="text-[12px] text-texto-2 leading-snug mt-0.5">{f.desc}</p>
                       </div>
                       <div className="flex flex-col items-center shrink-0 w-12">
                         <span className="text-lg font-black text-texto leading-none">{val}</span>
-                        <span className={`text-[11px] font-bold ${mod < 0 ? 'text-tinte' : 'text-ok'}`}>{fmtMod(mod)}</span>
+                        <span className={`text-[12px] font-bold ${mod < 0 ? 'text-tinte' : 'text-ok'}`}>{fmtMod(mod)}</span>
                       </div>
                     </div>
                   )
@@ -363,11 +246,11 @@ export default function PokemonWizard({ personajeId, onClose, onCreated }) {
 
                 <div className="pt-2">
                   <p className="text-xs font-bold text-texto uppercase tracking-wide">Competencias</p>
-                  <p className="text-[11px] text-texto-2 mb-2">Habilidades del Pokémon según la Pokédex (informativo).</p>
+                  <p className="text-[12px] text-texto-2 mb-2">Habilidades del Pokémon según la Pokédex (informativo).</p>
                   {competencias.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
                       {competencias.map((s, i) => (
-                        <span key={i} className="text-[11px] font-bold text-ok bg-ok/15 rounded px-1.5 py-0.5">{s}</span>
+                        <span key={i} className="text-[12px] font-bold text-ok bg-ok/15 rounded px-1.5 py-0.5">{s}</span>
                       ))}
                     </div>
                   ) : (
@@ -423,178 +306,7 @@ export default function PokemonWizard({ personajeId, onClose, onCreated }) {
               </div>
             )
           })()}
-          {step === 5 && (() => {
-            const startMoves = splitList(pokemon.pokemon_moves_start).map(n => movesMap[claveMove(n)]).filter(Boolean)
-            const chosen = [struggle, ...startMoves.filter(m => selectedMoves.includes(m.move_id))].filter(Boolean)
-            const speeds = [1, 2, 3, 4]
-              .map(i => pokemon[`pokemon_speed_${i}_name`] && `${pokemon[`pokemon_speed_${i}_value`]} ${pokemon[`pokemon_speed_${i}_name`]}`)
-              .filter(Boolean).join(' · ')
-            // Bonos de naturaleza sumados a los stats
-            const natureAdj = {}
-            if (natureHasEffect(nature)) {
-              natureAdj[nature.nature_effect_increase] = (natureAdj[nature.nature_effect_increase] || 0) + Number(nature.nature_effect_increase_value)
-              natureAdj[nature.nature_effect_decrease] = (natureAdj[nature.nature_effect_decrease] || 0) + Number(nature.nature_effect_decrease_value)
-            }
-            return (
-              <div className="max-w-md mx-auto py-2 space-y-4">
-                {/* Encabezado */}
-                <div className="flex flex-col items-center gap-1">
-                  {(() => {
-                    const mainImg = (shiny && pokemon.pokemon_media_main_shiny)
-                      ? pokemon.pokemon_media_main_shiny
-                      : (pokemon.pokemon_media_main || sprite)
-                    return mainImg && <img src={mainImg} alt={pokemon.pokemon_name} className="w-[168px] h-[168px] object-contain" />
-                  })()}
-                  <div className="flex items-center gap-2">
-                    <span className="text-lg font-black text-texto">{apodo || pokemon.pokemon_name}</span>
-                    {genero === 'F' && <Venus size={18} className="text-pink-500" strokeWidth={2.5} />}
-                    {genero === 'M' && <Mars size={18} className="text-blue-500" strokeWidth={2.5} />}
-                  </div>
-                  <span className="text-xs text-texto-2">{pokemon.pokemon_name}</span>
-                  <div className="flex gap-1 mt-1">
-                    <TypeBadge type={pokemon.pokemon_type_1} />
-                    <TypeBadge type={pokemon.pokemon_type_2} />
-                  </div>
-                  {nature && (
-                    <div className="flex items-center gap-1.5 mt-1">
-                      <span className="text-xs font-semibold text-texto-2">{nature.nature_name}</span>
-                      <NatureBadges n={nature} />
-                    </div>
-                  )}
-                  {pokemon.pokemon_media_main_shiny && (
-                    <button type="button" onClick={() => setShiny(s => !s)}
-                      className={`flex items-center gap-1 text-xs px-3 py-1 rounded-full border transition-all mt-2 ${
-                        shiny ? 'bg-[#1C1C1E] border-[#1C1C1E] text-[#FFD60A] font-semibold'
-                              : 'bg-superficie border-separador text-tinte hover:bg-relleno'}`}>
-                      <Sparkles size={11} /> Shiny
-                    </button>
-                  )}
-                </div>
-
-                {/* Stat block */}
-                <div className="bg-superficie rounded-grupo overflow-hidden divide-y divide-separador">
-                  <div className="px-4 py-1.5 space-y-0.5 text-xs text-texto">
-                    <p><span className="font-bold text-tinte">Armor Class</span> {pokemon.pokemon_armor_class}</p>
-                    <p><span className="font-bold text-tinte">Hit Points</span> {pokemon.pokemon_hit_points} ({pokemon.pokemon_hit_dice})</p>
-                    {speeds && <p><span className="font-bold text-tinte">Velocidad</span> {speeds}</p>}
-                  </div>
-                  <div className="px-4 py-2 flex justify-around">
-                    {[['STR', 'str'], ['DEX', 'dex'], ['CON', 'con'], ['INT', 'int'], ['WIS', 'wis'], ['CHA', 'cha']].map(([lbl, k]) => {
-                      const v = (pokemon[`pokemon_${k}`] ?? 10) + (natureAdj[lbl] || 0)
-                      const mod = Math.floor((v - 10) / 2)
-                      return (
-                        <div key={k} className="flex flex-col items-center">
-                          <span className="text-[10px] font-black text-tinte">{lbl}</span>
-                          <span className="text-base font-bold text-texto leading-tight">{v}</span>
-                          <span className="text-xs text-texto-2">{fmtSign(mod)}</span>
-                        </div>
-                      )
-                    })}
-                  </div>
-                  <div className="px-4 py-2 flex justify-around">
-                    <div className="flex flex-col items-center">
-                      <span className="text-[10px] font-black text-tinte">STAB</span>
-                      <span className="text-base font-bold text-texto leading-tight">+2</span>
-                    </div>
-                    <div className="flex flex-col items-center">
-                      <span className="text-[10px] font-black text-tinte">PROF</span>
-                      <span className="text-base font-bold text-texto leading-tight">+2</span>
-                    </div>
-                    <div className="flex flex-col items-center">
-                      <span className="text-[10px] font-black text-tinte">AC</span>
-                      <span className="text-base font-bold text-texto leading-tight">{pokemon.pokemon_armor_class}</span>
-                    </div>
-                  </div>
-                  <div className="px-4 py-1.5 space-y-0.5 text-xs text-texto">
-                    {pokemon.pokemon_saving_throws && <p><span className="font-bold text-tinte">Tiradas de Salvación</span> {pokemon.pokemon_saving_throws}</p>}
-                    {(() => {
-                      const senses = [1, 2]
-                        .map(i => pokemon[`pokemon_sense_${i}_name`] && `${pokemon[`pokemon_sense_${i}_value`]} ${pokemon[`pokemon_sense_${i}_name`]}`)
-                        .filter(Boolean).join(' · ')
-                      return senses && <p><span className="font-bold text-tinte">Sentidos</span> {senses}</p>
-                    })()}
-                    {bond && (
-                      <>
-                        <p><span className="font-bold text-tinte">Vínculo</span> {bond.bond_name}</p>
-                        {bond.bond_description && <p className="text-texto-2">{bond.bond_description}</p>}
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                {/* Efectividad de tipo */}
-                <TypeEffectivenessView typeName1={pokemon.pokemon_type_1} typeName2={pokemon.pokemon_type_2} />
-
-                {/* Habilidades */}
-                {skillsList.length > 0 && (() => {
-                  const profSet = new Set(splitList(pokemon.pokemon_proficient_skills).map(s => s.toLowerCase()))
-                  const abMod = (ab) => {
-                    const k = (ab || '').toLowerCase()
-                    const base = pokemon[`pokemon_${k}`]
-                    if (base == null) return null
-                    return Math.floor((Number(base) + (natureAdj[(ab || '').toUpperCase()] || 0) - 10) / 2)
-                  }
-                  const half = Math.ceil(skillsList.length / 2)
-                  const cols = [skillsList.slice(0, half), skillsList.slice(half)]
-                  return (
-                    <div>
-                      <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">Habilidades</p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-3">
-                        {cols.map((col, ci) => (
-                          <div key={ci}>
-                            <div className="flex items-center gap-1.5 mb-1">
-                              <span className="w-3.5 text-center text-[9px] font-bold text-texto-2">E</span>
-                              <span className="w-3.5 text-center text-[9px] font-bold text-texto-2">P</span>
-                            </div>
-                            <div className="space-y-1.5">
-                              {col.map((s, i) => {
-                                const prof = profSet.has((s.skill_name || '').toLowerCase())
-                                const m = abMod(s.skill_related_ability)
-                                const v = m == null ? null : m + (prof ? PROF : 0)
-                                return (
-                                  <div key={i} className="flex items-center gap-1.5">
-                                    <ReadCheck checked={false} />
-                                    <ReadCheck checked={prof} />
-                                    <span className={`w-7 text-center text-[11px] font-bold border-b border-texto-2/50 leading-tight ${
-                                      v != null && v < 0 ? 'text-tinte' : 'text-texto'}`}>
-                                      {v == null ? '' : fmtMod(v)}
-                                    </span>
-                                    <span className="text-[11px] leading-tight truncate">
-                                      <span className="font-semibold text-texto">{s.skill_name}</span>
-                                      <span className="text-texto-2"> ({s.skill_related_ability})</span>
-                                    </span>
-                                  </div>
-                                )
-                              })}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )
-                })()}
-
-                {/* Pasiva seleccionada */}
-                {pasiva && abilities[pasiva] && (
-                  <div>
-                    <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">Pasiva</p>
-                    <div className="bg-superficie border border-separador rounded-xl px-3 py-2 shadow-sm">
-                      <span className="text-sm font-bold text-texto">{abilities[pasiva].ability_name}</span>
-                      {abilities[pasiva].ability_description && <p className="text-xs text-texto-2 leading-relaxed mt-0.5">{abilities[pasiva].ability_description}</p>}
-                    </div>
-                  </div>
-                )}
-
-                {/* Movimientos */}
-                <div>
-                  <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">Movimientos</p>
-                  <div className="space-y-1.5">
-                    {chosen.map(m => <MoveRow key={m.move_id} m={m} selected disabled />)}
-                  </div>
-                </div>
-              </div>
-            )
-          })()}
+          <PasoConfirmacion abilities={abilities} apodo={apodo} bond={bond} genero={genero} movesMap={movesMap} nature={nature} pasiva={pasiva} pokemon={pokemon} selectedMoves={selectedMoves} setShiny={setShiny} shiny={shiny} skillsList={skillsList} sprite={sprite} step={step} struggle={struggle} />
         </div>
 
         {/* Footer */}

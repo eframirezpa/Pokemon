@@ -44,14 +44,14 @@ export default function WeaponPanel({ personajeId, profs = null }) {
   ].filter(Boolean).map(id => props[id] || { name: String(id), description: '' })
 
   if (armas === null) {
-    return <p className="text-[11px] text-texto-2 flex items-center gap-1.5"><PokeballSpinner size={12} /> Cargando…</p>
+    return <p className="text-[12px] text-texto-2 flex items-center gap-1.5"><PokeballSpinner size={12} /> Cargando…</p>
   }
-  if (error) return <p className="text-[11px] text-tinte font-medium">{error}</p>
+  if (error) return <p className="text-[12px] text-tinte font-medium">{error}</p>
 
   return (
     <div className="space-y-1">
       {armas.length === 0 ? (
-        <p className="text-[11px] text-texto-2 italic">Ninguna arma equipada.</p>
+        <p className="text-[12px] text-texto-2 italic">Ninguna arma equipada.</p>
       ) : armas.map(w => {
         const open = abierto === w.id_personaje_weapon
         const prof = profs ? profs.isWeaponProf(w) : !!w.personaje_weapon_prof
@@ -64,7 +64,7 @@ export default function WeaponPanel({ personajeId, profs = null }) {
                 {w.weapon_type_name}
               </button>
               {/* Igual que en Stats y Saves: el verde marca la proficiencia */}
-              <span className={`shrink-0 text-[9px] font-bold uppercase tracking-wide rounded px-1.5 py-0.5 border ${
+              <span className={`shrink-0 text-[10px] font-bold uppercase tracking-wide rounded px-1.5 py-0.5 border ${
                 prof ? 'text-green-300 bg-green-900/40 border-ok' : 'text-texto-2 bg-superficie border-separador'}`}>
                 {prof ? 'prof' : 'no prof'}
               </span>
@@ -86,14 +86,14 @@ export default function WeaponPanel({ personajeId, profs = null }) {
                   <div className="flex flex-wrap gap-1">
                     {propiedadesDe(w).map((p, i) => (
                       <span key={i} title={p.description || undefined}
-                        className="text-[9px] font-bold text-texto bg-superficie border border-separador rounded px-1.5 py-0.5">
+                        className="text-[12px] font-bold text-texto bg-superficie border border-separador rounded px-1.5 py-0.5">
                         {p.name}
                       </span>
                     ))}
                   </div>
                 )}
                 {w.weapon_type_description && (
-                  <p className="text-[11px] text-texto-2 leading-relaxed">{w.weapon_type_description}</p>
+                  <p className="text-[12px] text-texto-2 leading-relaxed">{w.weapon_type_description}</p>
                 )}
               </div>
             )}
@@ -107,7 +107,7 @@ export default function WeaponPanel({ personajeId, profs = null }) {
 /* Etiqueta compacta "Daño 1d4 piercing" */
 function Dato({ label, value }) {
   return (
-    <span className="text-[9px] font-bold text-texto bg-superficie border border-separador rounded px-1.5 py-0.5">
+    <span className="text-[12px] font-bold text-texto bg-superficie border border-separador rounded px-1.5 py-0.5">
       <span className="text-texto-2 uppercase">{label}</span> {value}
     </span>
   )

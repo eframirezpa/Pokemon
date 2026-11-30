@@ -22,6 +22,7 @@ export default function PartidaUsuariosPanel({ partida, onClose }) {
     setLoading(false)
   }
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a propósito: corre al montar o solo con lo listado; añadir el resto lo repetiría en cada render
   useEffect(() => { load() }, [partida.id_partida])
 
   const handleAdd = async () => {
@@ -105,7 +106,7 @@ export default function PartidaUsuariosPanel({ partida, onClose }) {
                       <li key={u.user_id} className="flex items-center justify-between px-3 py-2 bg-superficie rounded-xl">
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-medium text-texto">{u.user_name}</span>
-                          <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${ROLE_BADGE[u.role_name] ?? 'bg-relleno text-texto-2'}`}>
+                          <span className={`text-[12px] px-2 py-0.5 rounded-full font-medium ${ROLE_BADGE[u.role_name] ?? 'bg-relleno text-texto-2'}`}>
                             {u.role_name}
                           </span>
                         </div>

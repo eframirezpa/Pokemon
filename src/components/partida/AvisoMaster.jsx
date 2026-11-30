@@ -35,7 +35,7 @@ export default function AvisoMaster({ mensaje, avatar }) {
     <button type="button"
       onClick={() => { if (abierto) setAbierto(false); else if (hayTexto) { setAbierto(true); setVez(v => v + 1) } }}
       aria-expanded={abierto}
-      title={abierto ? 'Plegar el mensaje' : 'Ver el último mensaje del master'}
+      data-etiqueta={abierto ? 'Plegar el mensaje' : 'Mensaje del DM'} aria-label={abierto ? 'Plegar el mensaje' : 'Ver el último mensaje del master'}
       className={`modo-oscuro cristal fixed left-3 top-3 z-[47] flex items-center text-left text-texto
                   transition-[max-width,border-radius,padding] duration-300 ease-out overflow-hidden
                   ${abierto

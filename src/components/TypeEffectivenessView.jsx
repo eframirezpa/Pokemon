@@ -10,7 +10,7 @@ const TYPE_COLORS = {
 
 function TypeChip({ type }) {
   return (
-    <span className="text-[10px] font-bold text-white rounded-full px-2 py-0.5"
+    <span className="text-[12px] font-bold text-white rounded-full px-2 py-0.5"
       style={{ backgroundColor: TYPE_COLORS[type] || '#9CA3AF' }}>{type}</span>
   )
 }
@@ -20,7 +20,7 @@ function Line({ label, color, types }) {
     <div className="flex items-start gap-2">
       <span className={`text-[10px] font-black uppercase tracking-wide shrink-0 w-24 pt-0.5 ${color}`}>{label}</span>
       <div className="flex flex-wrap gap-1">
-        {types.length === 0 ? <span className="text-[11px] text-texto-2 italic">—</span>
+        {types.length === 0 ? <span className="text-[12px] text-texto-2 italic">—</span>
           : types.map(t => <TypeChip key={t} type={t} />)}
       </div>
     </div>
@@ -39,7 +39,7 @@ export default function TypeEffectivenessView({ typeId1, typeId2, typeName1, typ
         : effectivenessByNames(te, typeName1, typeName2))
     : { resist: [], vuln: [], immune: [] }
 
-  const labelCls = dark ? 'text-gray-400' : 'text-texto-2'
+  const labelCls = dark ? 'text-texto-2' : 'text-texto-2'
 
   // Los tipos propios del Pokémon. Los nombres salen de las mismas filas ya
   // cargadas cuando llegan ids, así que no hay una consulta extra.

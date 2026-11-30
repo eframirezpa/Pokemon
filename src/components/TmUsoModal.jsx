@@ -113,13 +113,13 @@ export default function TmUsoModal({ personajeId, item, onAprendido, onClose }) 
                             : <span className="w-9 h-9 shrink-0" />}
                           <span className="min-w-0 flex-1">
                             <span className="block text-sm font-bold text-white truncate">{p.apodo}</span>
-                            <span className="block text-[11px] text-texto-2 truncate">
+                            <span className="block text-[12px] text-texto-2 truncate">
                               {p.especie} · Nv {p.nivel} · {p.en_equipo ? 'Cinturón' : 'Femputadora'}
                             </span>
                           </span>
                           {p.debe_olvidar && (
                             <span title="Ya tiene 4 movimientos: tendrá que olvidar uno"
-                              className="shrink-0 text-[9px] font-black uppercase text-tinte bg-tinte/10 border border-tinte/40 rounded px-1.5 py-0.5">
+                              className="shrink-0 text-[10px] font-black uppercase text-tinte bg-tinte/10 border border-tinte/40 rounded px-1.5 py-0.5">
                               4/4
                             </span>
                           )}
@@ -148,7 +148,7 @@ export default function TmUsoModal({ personajeId, item, onAprendido, onClose }) 
                         activo ? 'bg-red-500/15 ring-1 ring-tinte/50' : 'bg-superficie hover:bg-relleno-2'}`}>
                       <span className="text-sm font-bold text-white truncate">{m.move_name}</span>
                       <span className="flex items-center gap-2 shrink-0">
-                        {m.move_type && <span className="text-[10px] text-texto-2">{m.move_type}</span>}
+                        {m.move_type && <span className="text-[12px] text-texto-2">{m.move_type}</span>}
                         {activo && <span className="text-[10px] font-black uppercase text-tinte">Olvidar</span>}
                       </span>
                     </button>

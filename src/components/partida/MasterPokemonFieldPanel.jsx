@@ -6,10 +6,25 @@ import { TypeBadge } from './TypeBadge'
 import NumerosFlotantes from '../NumerosFlotantes'
 import { EstadoTrigger, EstadosChips } from '../EstadosControl'
 import { incapacitado } from '../../lib/estados'
+import EfectosChips from './EfectosChips'
+import { claveCampo } from '../../lib/efectos'
 
 /* Card de un Pokémon del master — colapsable (toggle) */
-function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, onInspect, onToggleBall, onTransfer, onMoveInfo, onEstados }) {
-  const [collapsed, setCollapsed] = useState(false)
+function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, onInspect, onToggleBall, onTransfer, onMoveInfo, onEstados, efectos = [], ronda = null, onQuitarEfecto = null, abrirPorTurno = false }) {
+  // Plegada de entrada: con varios Pokémon en el campo, los movimientos de
+  // todos abiertos obligaban a desplazarse mucho. La vida y sus botones se
+  // quedan a la vista; los movimientos salen al abrirla.
+  const [collapsed, setCollapsed] = useState(true)
+  // En el turno del DM se abre sola (si puede actuar) y al acabar el turno se
+  // vuelve a plegar; si el DM la tocó mientras tanto, se queda como la dejó.
+  const [turnoPrevio, setTurnoPrevio] = useState(false)
+  const [autoAbierta, setAutoAbierta] = useState(false)
+  if (abrirPorTurno !== turnoPrevio) {
+    setTurnoPrevio(abrirPorTurno)
+    if (abrirPorTurno && collapsed) { setAutoAbierta(true); setCollapsed(false) }
+    if (!abrirPorTurno && autoAbierta) { setAutoAbierta(false); setCollapsed(true) }
+  }
+  const alternar = () => { setAutoAbierta(false); setCollapsed(c => !c) }
   // Dormido, Congelado o Paralizado con 1: no puede lanzar movimientos
   const bloqueo = incapacitado(pokemon.estados, pokemon.estadosMeta)
   return (
@@ -17,7 +32,7 @@ function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, on
       <NumerosFlotantes valor={pokemon.hp_current} />
       {/* Encabezado (toggle repliega/expande) */}
       <div
-        onClick={() => setCollapsed(c => !c)}
+        onClick={alternar}
         className="flex items-start justify-between gap-2 cursor-pointer select-none"
       >
         <div className="min-w-0 flex-1">
@@ -26,7 +41,7 @@ function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, on
             <span className="flex items-center gap-1.5 min-w-0 max-w-full">
               <ChevronDown size={14} className={`text-texto-2 shrink-0 transition-transform ${collapsed ? '-rotate-90' : ''}`} />
               <span className="text-white font-bold text-sm truncate">{pokemon.name}</span>
-              <span className="text-[10px] text-texto-2 shrink-0">Lv.{pokemon.level}</span>
+              <span className="text-[12px] text-texto-2 shrink-0">Lv.{pokemon.level}</span>
             </span>
             {/* Guardar/soltar de la pokébola: dentro se ve un rayo para liberarlo */}
             <button
@@ -62,7 +77,7 @@ function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, on
                 del master: es un dato que el jugador no debería ver antes de decidir. */}
             {xpAlDerrotar(pokemon.level, pokemon.sr) != null && (
               <span title={`Al derrotarlo · 200 x Lv.${pokemon.level} x SR ${pokemon.sr}. Al atraparlo: ${xpAlAtrapar(pokemon.level, pokemon.sr).toLocaleString()} (1/5)`}
-                className="shrink-0 text-[9px] font-black tabular-nums text-tinte
+                className="shrink-0 text-[10px] font-black tabular-nums text-tinte
                            bg-tinte/10 border border-tinte/40 rounded px-1.5 py-0.5">
                 {xpAlDerrotar(pokemon.level, pokemon.sr).toLocaleString()} EXP
               </span>
@@ -92,35 +107,37 @@ function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, on
         </div>
       </div>
 
+      {/* Controles de vida */}
+      <div className="flex items-center gap-2 mt-3">
+        <button onClick={() => onHp(pokemon.uid, -1)}
+          className="w-8 h-8 shrink-0 rounded-lg bg-elevada hover:bg-acento-hover flex items-center justify-center text-white transition-colors">
+          <Minus size={15} />
+        </button>
+        <div className="flex-1">
+          {/* Barra de solo lectura: la vida solo se mueve de a un punto con los botones */}
+          <div className="w-full h-2.5 rounded-full bg-elevada overflow-hidden">
+            <div className="h-full rounded-full transition-all"
+              style={{ width: `${hpPct(pokemon)}%`, backgroundColor: hpColor(hpPct(pokemon)) }} />
+          </div>
+          <p className="text-center text-[12px] font-bold text-white mt-1">
+            HP {pokemon.hp_current}/{pokemon.hp_max}
+          </p>
+        </div>
+        <button onClick={() => onHp(pokemon.uid, 1)}
+          className="w-8 h-8 shrink-0 rounded-lg bg-elevada hover:bg-ok flex items-center justify-center text-white transition-colors">
+          <Plus size={15} />
+        </button>
+      </div>
+
+      <EfectosChips efectos={efectos} ronda={ronda} onQuitar={onQuitarEfecto} className="mt-2 !justify-start" />
+
       {!collapsed && (
         <>
-          {/* Controles de vida */}
-          <div className="flex items-center gap-2 mt-3">
-            <button onClick={() => onHp(pokemon.uid, -1)}
-              className="w-8 h-8 shrink-0 rounded-lg bg-elevada hover:bg-acento-hover flex items-center justify-center text-white transition-colors">
-              <Minus size={15} />
-            </button>
-            <div className="flex-1">
-              {/* Barra de solo lectura: la vida solo se mueve de a un punto con los botones */}
-              <div className="w-full h-2.5 rounded-full bg-elevada overflow-hidden">
-                <div className="h-full rounded-full transition-all"
-                  style={{ width: `${hpPct(pokemon)}%`, backgroundColor: hpColor(hpPct(pokemon)) }} />
-              </div>
-              <p className="text-center text-[11px] font-bold text-white mt-1">
-                HP {pokemon.hp_current}/{pokemon.hp_max}
-              </p>
-            </div>
-            <button onClick={() => onHp(pokemon.uid, 1)}
-              className="w-8 h-8 shrink-0 rounded-lg bg-elevada hover:bg-ok flex items-center justify-center text-white transition-colors">
-              <Plus size={15} />
-            </button>
-          </div>
-
           {/* Movimientos según el nivel */}
           {pokemon.moves?.length > 0 && (
             <div className="mt-3 border-t border-separador pt-2">
               <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest mb-1.5">Movimientos</p>
-              {bloqueo && <p className="mb-1.5 text-[11px] font-semibold text-aviso">⛔ {bloqueo}</p>}
+              {bloqueo && <p className="mb-1.5 text-[12px] font-semibold text-aviso">⛔ {bloqueo}</p>}
               <div className="space-y-1 max-h-48 overflow-y-auto">
                 {pokemon.moves.map((m, i) => (
                   <div key={i} className="flex items-center justify-between gap-2 bg-superficie rounded-lg px-2 py-1.5">
@@ -133,7 +150,7 @@ function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, on
                     </div>
                     <button
                       onClick={() => onCast(pokemon, m.name, m.type)} disabled={!!bloqueo} title={bloqueo || undefined}
-                      className="shrink-0 text-[10px] font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-2.5 py-1 rounded-md transition-colors"
+                      className="shrink-0 text-[12px] font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-2.5 py-1 rounded-md transition-colors"
                     >
                       Lanzar
                     </button>
@@ -151,7 +168,7 @@ function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, on
 /* Panel de Pokémon del master — botón + grid de Pokémon (máx. según `max`).
    Se llama "FieldPanel" (y no "MasterPokemonPanel") para no chocar con
    src/components/MasterPokemonPanel.jsx, el modal "Mis Pokémon" del dashboard. */
-export function MasterPokemonFieldPanel({ pokemons, max = 4, onAdd, onHp, onRemove, onCast, onToggleHidden, onInspect, onToggleBall, onTransfer, onMoveInfo, onEstados = null, capturaAuto = false, onCapturaAuto = null, danoAuto = true, onDanoAuto = null }) {
+export function MasterPokemonFieldPanel({ pokemons, max = 4, onAdd, onHp, onRemove, onCast, onToggleHidden, onInspect, onToggleBall, onTransfer, onMoveInfo, onEstados = null, efectosPorClave = {}, ronda = null, onQuitarEfecto = null, capturaAuto = false, onCapturaAuto = null, danoAuto = true, onDanoAuto = null, turnoDelDm = false }) {
   const full = pokemons.length >= max
   const [collapsed, setCollapsed] = useState(false)
   return (
@@ -179,35 +196,39 @@ export function MasterPokemonFieldPanel({ pokemons, max = 4, onAdd, onHp, onRemo
         </button>
       </div>
 
-      {/* Captura automática: encendida, la pokébola de un entrenador pide la
-          tirada y el servidor decide. Apagada, decides tú como siempre. */}
-      {onCapturaAuto && (
-        <label className="mt-2 flex items-center gap-2 px-3 py-2 bg-superficie border border-separador rounded-xl cursor-pointer select-none"
-          title="Con esto activo, la pokébola pide una tirada de Animal Handling contra la DC y el resultado se aplica solo">
-          <input type="checkbox" checked={capturaAuto} onChange={e => onCapturaAuto(e.target.checked)}
-            className="w-4 h-4 accent-red-600 shrink-0" />
-          <img src={POKEBALL_SPRITE} alt="" className="w-5 h-5 object-contain shrink-0" />
-          <span className="text-xs font-semibold text-texto">Atrapado automático</span>
-          <span className={`ml-auto text-[10px] font-bold ${capturaAuto ? 'text-ok' : 'text-texto-2'}`}>
-            {capturaAuto ? 'Activo' : 'Decide el DM'}
-          </span>
-        </label>
-      )}
-
-      {/* Daño automático de los ataques del DM: encendido, resta la vida del
-          objetivo. Apagado (situación especial o bug), el ataque se elige y se
-          anuncia igual -objetivo, tirada, daño en el chat- pero no resta vida. */}
-      {onDanoAuto && (
-        <label className="mt-2 flex items-center gap-2 px-3 py-2 bg-superficie border border-separador rounded-xl cursor-pointer select-none"
-          title="Activo: tus ataques restan la vida del objetivo. Apagado: se anuncian igual, sin restar vida">
-          <input type="checkbox" checked={danoAuto} onChange={e => onDanoAuto(e.target.checked)}
-            className="w-4 h-4 accent-[#7F00B2] shrink-0" />
-          <Swords size={16} className="text-tinte shrink-0" />
-          <span className="text-xs font-semibold text-texto">Daño automático</span>
-          <span className={`ml-auto text-[10px] font-bold ${danoAuto ? 'text-ok' : 'text-texto-2'}`}>
-            {danoAuto ? 'Resta vida' : 'No resta vida'}
-          </span>
-        </label>
+      {/* Los dos automatismos del DM, en una fila (antes ocupaban una fila
+          entera cada uno):
+          - Atrapado automático: la pokébola de un entrenador pide la tirada y
+            el servidor decide. Apagado, decides tú como siempre.
+          - Daño automático: tus ataques restan la vida del objetivo. Apagado
+            (situación especial), se anuncian igual pero no restan vida. */}
+      {(onCapturaAuto || onDanoAuto) && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {onCapturaAuto && (
+            <label className="flex-1 min-w-[11rem] flex items-center gap-2 px-3 py-1.5 bg-superficie border border-separador rounded-xl cursor-pointer select-none"
+              title="Con esto activo, la pokébola pide una tirada de Animal Handling contra la DC y el resultado se aplica solo">
+              <input type="checkbox" checked={capturaAuto} onChange={e => onCapturaAuto(e.target.checked)}
+                className="w-4 h-4 accent-red-600 shrink-0" />
+              <img src={POKEBALL_SPRITE} alt="" className="w-5 h-5 object-contain shrink-0" />
+              <span className="text-xs font-semibold text-texto">Atrapado automático</span>
+              <span className={`ml-auto text-[12px] font-bold ${capturaAuto ? 'text-ok' : 'text-texto-2'}`}>
+                {capturaAuto ? 'Activo' : 'Decide el DM'}
+              </span>
+            </label>
+          )}
+          {onDanoAuto && (
+            <label className="flex-1 min-w-[11rem] flex items-center gap-2 px-3 py-1.5 bg-superficie border border-separador rounded-xl cursor-pointer select-none"
+              title="Activo: tus ataques restan la vida del objetivo. Apagado: se anuncian igual, sin restar vida">
+              <input type="checkbox" checked={danoAuto} onChange={e => onDanoAuto(e.target.checked)}
+                className="w-4 h-4 accent-[#7F00B2] shrink-0" />
+              <Swords size={16} className="text-tinte shrink-0" />
+              <span className="text-xs font-semibold text-texto">Daño automático</span>
+              <span className={`ml-auto text-[12px] font-bold ${danoAuto ? 'text-ok' : 'text-texto-2'}`}>
+                {danoAuto ? 'Resta vida' : 'No resta vida'}
+              </span>
+            </label>
+          )}
+        </div>
       )}
 
       {/* Sin alto fijo: la rejilla crece con las tarjetas y solo hace scroll al
@@ -227,6 +248,8 @@ export function MasterPokemonFieldPanel({ pokemons, max = 4, onAdd, onHp, onRemo
               onToggleBall={onToggleBall}
               onTransfer={onTransfer}
               onMoveInfo={onMoveInfo}
+              efectos={efectosPorClave[claveCampo(p.uid)] || []} ronda={ronda} onQuitarEfecto={onQuitarEfecto}
+              abrirPorTurno={turnoDelDm && !p.inBall && Number(p.hp_current) > 0}
             />
           ))}
         </div>

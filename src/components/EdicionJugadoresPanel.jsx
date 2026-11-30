@@ -10,7 +10,7 @@ function SelectTerreno({ value, terrenos, onChange, disabled }) {
   return (
     <select value={value || ''} onChange={e => onChange(e.target.value || null)} disabled={disabled}
       title="Terreno"
-      className="text-[11px] text-texto bg-elevada border border-separador rounded-md px-1.5 py-0.5 max-w-[8.5rem]
+      className="text-[12px] text-texto bg-elevada border border-separador rounded-md px-1.5 py-0.5 max-w-[8.5rem]
                  focus:outline-none focus:ring-1 focus:ring-tinte/60 disabled:opacity-50">
       <option value="">Sin terreno</option>
       {terrenos.map(t => <option key={t} value={t}>{t}</option>)}
@@ -157,7 +157,7 @@ export default function EdicionJugadoresPanel({ partidaId, presentes = [], party
       {open && (
         <div className="mt-2 bg-superficie border border-separador rounded-xl divide-y divide-gray-700/60 overflow-hidden">
           {jugadores.length === 0 ? (
-            <p className="text-[11px] text-texto-2 italic px-3 py-3">No hay jugadores conectados.</p>
+            <p className="text-[12px] text-texto-2 italic px-3 py-3">No hay jugadores conectados.</p>
           ) : jugadores.map(p => {
             const key = String(p.personaje_id)
             const on = !!editable[key]

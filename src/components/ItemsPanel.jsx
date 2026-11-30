@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useAutoConfirmar } from '../hooks/useAutoConfirmar'
 import { AlertTriangle, Heart } from 'lucide-react'
 import { apiFetch } from '../api'
 import PokeballSpinner from './PokeballSpinner'
@@ -41,7 +42,7 @@ function FilaObjetivo({ nombre, sub, cur, max, deshabilitado, motivo, elegido, o
         </div>
       </div>
       {extra}
-      {Number(cur) <= 0 && cur != null && <span className="text-[9px] font-black uppercase text-tinte shrink-0">Debilitado</span>}
+      {Number(cur) <= 0 && cur != null && <span className="text-[10px] font-black uppercase text-tinte shrink-0">Debilitado</span>}
     </button>
   )
 }
@@ -56,6 +57,13 @@ export default function ItemsPanel({ personajeId, partidaId = null, onCurado = n
   const [party, setParty]     = useState(null)   // objetivos posibles de un item curativo
   const [objetivo, setObjetivo] = useState(null) // { tipo, id_personaje, id_personaje_pokemon?, nombre }
   const [tirada, setTirada]   = useState('')
+  // Con el dado de la app la tirada ya está decidida: en cuanto hay objetivo
+  // se usa el item solo (pulsa "Curar", que conserva sus propios bloqueos)
+  const botonCurar = useRef(null)
+  const auto = useAutoConfirmar(!!usando && tirada !== '' && !!objetivo && !busy, () => {
+    const b = botonCurar.current
+    if (b && !b.disabled) b.click()
+  }, 1000)
   const [aviso, setAviso]     = useState('')
   const [moves, setMoves]     = useState(null)   // movimientos del Pokémon elegido (items de PP a un movimiento)
   const [moveSel, setMoveSel] = useState(null)
@@ -79,7 +87,7 @@ export default function ItemsPanel({ personajeId, partidaId = null, onCurado = n
 
   const abrirUso = (i) => {
     if (esTm(i)) { setError(''); setTmUso(i); return }
-    setUsando(i); setError(''); setObjetivo(null); setTirada(''); setMoves(null); setMoveSel(null); setEstadoSel(null)
+    auto.desarmar(); setUsando(i); setError(''); setObjetivo(null); setTirada(''); setMoves(null); setMoveSel(null); setEstadoSel(null)
     // Sin partidaId no hay a quién aplicarlo: se muestra vacío en vez de quedarse cargando
     if ((i.curacion || i.pp || i.estado) && !partidaId) setParty([])
     if ((i.curacion || i.pp || i.estado) && partidaId) {
@@ -155,13 +163,13 @@ export default function ItemsPanel({ personajeId, partidaId = null, onCurado = n
   }
 
   if (items === null) {
-    return <p className="text-[11px] text-texto-2 flex items-center gap-1.5"><PokeballSpinner size={12} /> Cargando…</p>
+    return <p className="text-[12px] text-texto-2 flex items-center gap-1.5"><PokeballSpinner size={12} /> Cargando…</p>
   }
 
   return (
     <div className="space-y-1">
       {items.length === 0 ? (
-        <p className="text-[11px] text-texto-2 italic">Sin medicinas, bayas ni TM.</p>
+        <p className="text-[12px] text-texto-2 italic">Sin medicinas, bayas ni TM.</p>
       ) : items.map(i => {
         const open = abierto === i.id_personaje_equipo
         return (
@@ -172,7 +180,7 @@ export default function ItemsPanel({ personajeId, partidaId = null, onCurado = n
                 {i.item_name}
               </button>
               {/* El tipo va fuera del botón: no debe desplegar la descripción */}
-              <span className="shrink-0 text-[9px] font-bold uppercase tracking-wide text-texto-2
+              <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-texto-2
                                bg-superficie border border-separador rounded px-1.5 py-0.5">
                 {i.item_type}
               </span>
@@ -185,7 +193,7 @@ export default function ItemsPanel({ personajeId, partidaId = null, onCurado = n
               </div>
             </div>
             {open && (
-              <p className="mt-1 text-[11px] text-texto-2 whitespace-pre-line">
+              <p className="mt-1 text-[12px] text-texto-2 whitespace-pre-line">
                 {i.item_description || 'Sin descripción.'}
               </p>
             )}
@@ -193,8 +201,8 @@ export default function ItemsPanel({ personajeId, partidaId = null, onCurado = n
         )
       })}
 
-      {error && !usando && <p className="text-[11px] text-tinte font-medium">{error}</p>}
-      {aviso && <p className="text-[11px] text-ok font-medium flex items-center gap-1"><Heart size={11} /> {aviso}</p>}
+      {error && !usando && <p className="text-[12px] text-tinte font-medium">{error}</p>}
+      {aviso && <p className="text-[12px] text-ok font-medium flex items-center gap-1"><Heart size={11} /> {aviso}</p>}
 
       {/* Item curativo: se elige a quién y, si lleva dados, se anota la tirada */}
       {usando && usando.curacion && (() => {
@@ -206,7 +214,7 @@ export default function ItemsPanel({ personajeId, partidaId = null, onCurado = n
             <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-sm shadow-hoja overflow-hidden max-h-[85vh] flex flex-col">
               <div className="px-5 py-4 border-b border-separador">
                 <h3 className="font-bold text-texto truncate flex items-center gap-2"><Heart size={15} className="text-tinte" /> {usando.item_name}</h3>
-                <p className="text-[11px] text-texto-2">
+                <p className="text-[12px] text-texto-2">
                   Quedan {usando.cantidad} · {c.dados ? `cura ${c.dados.n}d${c.dados.caras}${c.dados.mod ? ` + ${c.dados.mod}` : ''} HP` : `cura ${c.fijo} HP`}
                   {c.revive && ' · solo a un Pokémon debilitado'}
                 </p>
@@ -249,19 +257,19 @@ export default function ItemsPanel({ personajeId, partidaId = null, onCurado = n
                       Resultado de la tirada ({c.dados.n}d{c.dados.caras}{c.dados.mod ? ` + ${c.dados.mod}` : ''})
                     </label>
                     <div className="flex items-center gap-2">
-                      <input type="number" value={tirada} onChange={e => setTirada(e.target.value)} min={c.min} max={c.max}
+                      <input type="number" value={tirada} onChange={e => { auto.desarmar(); setTirada(e.target.value) }} min={c.min} max={c.max}
                         placeholder={`${c.min} a ${c.max}`}
                         className="w-28 px-3 py-2 text-sm text-texto border border-separador rounded-lg bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
                       <BotonDado notacion={`${c.dados.n}d${c.dados.caras}${c.dados.mod ? `+${c.dados.mod}` : ''}`}
-                        etiqueta={usando.item_name} onResultado={v => setTirada(String(v))} />
+                        etiqueta={usando.item_name} onResultado={v => { setTirada(String(v)); auto.armar() }} />
                     </div>
-                    <p className="text-[10px] text-texto-2 mt-1">Ya con el modificador incluido: entre {c.min} y {c.max}.</p>
+                    <p className="text-[12px] text-texto-2 mt-1">Ya con el modificador incluido: entre {c.min} y {c.max}.</p>
                   </div>
                 )}
                 {/\bloss of bond\b/i.test(usando.item_description || '') && (
                   <div className="mx-5 mb-3 flex items-start gap-2 bg-aviso/10 border border-aviso/40 rounded-lg px-3 py-2">
                     <AlertTriangle size={14} className="text-aviso shrink-0 mt-0.5" />
-                    <p className="text-[11px] text-aviso leading-snug">A la mayoría de los Pokémon no les gusta este item: hay 1/4 de bajar un nivel de Bond. Díselo al DM.</p>
+                    <p className="text-[12px] text-aviso leading-snug">A la mayoría de los Pokémon no les gusta este item: hay 1/4 de bajar un nivel de Bond. Díselo al DM.</p>
                   </div>
                 )}
                 {error && <p className="px-5 pb-3 text-xs text-peligro font-medium">{error}</p>}
@@ -269,7 +277,7 @@ export default function ItemsPanel({ personajeId, partidaId = null, onCurado = n
               <div className="px-5 py-3 border-t border-separador flex items-center justify-end gap-2 shrink-0">
                 <button onClick={() => setUsando(null)} disabled={busy}
                   className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg">Cancelar</button>
-                <button onClick={curar} disabled={busy || !listo}
+                <button ref={botonCurar} onClick={curar} disabled={busy || !listo}
                   className="flex items-center gap-1.5 text-sm font-bold text-white bg-ok hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed px-4 py-1.5 rounded-lg transition-colors">
                   {busy && <PokeballSpinner size={14} />} Curar
                 </button>
@@ -285,7 +293,7 @@ export default function ItemsPanel({ personajeId, partidaId = null, onCurado = n
         const curables = (texto) => leerEstados(texto).filter(x => e.modo !== 'lista' || e.estados.includes(x.clave))
         const chips = (texto) => (
           <span className="flex items-center gap-0.5 shrink-0" title={leerEstados(texto).map(x => x.label).join(', ')}>
-            {leerEstados(texto).map(x => <span key={x.clave} className="text-[11px]" aria-hidden>{x.icono}</span>)}
+            {leerEstados(texto).map(x => <span key={x.clave} className="text-[12px]" aria-hidden>{x.icono}</span>)}
           </span>
         )
         const sel = objetivo && (objetivo.tipo === 'pokemon'
@@ -298,7 +306,7 @@ export default function ItemsPanel({ personajeId, partidaId = null, onCurado = n
             <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-sm shadow-hoja overflow-hidden max-h-[85vh] flex flex-col">
               <div className="px-5 py-4 border-b border-separador">
                 <h3 className="font-bold text-texto truncate">{usando.item_name}</h3>
-                <p className="text-[11px] text-texto-2">
+                <p className="text-[12px] text-texto-2">
                   Quedan {usando.cantidad} · cura {e.modo === 'todos' ? 'todos los estados' : e.modo === 'uno' ? 'un estado a elegir'
                     : e.estados.map(k => leerEstados(k)[0]?.label).join(', ')}
                 </p>
@@ -345,7 +353,7 @@ export default function ItemsPanel({ personajeId, partidaId = null, onCurado = n
                 {/(immunity|loss of bond)/i.test(usando.item_description || '') && (
                   <div className="mx-5 my-3 flex items-start gap-2 bg-aviso/10 border border-aviso/40 rounded-lg px-3 py-2">
                     <AlertTriangle size={14} className="text-aviso shrink-0 mt-0.5" />
-                    <p className="text-[11px] text-aviso leading-snug">
+                    <p className="text-[12px] text-aviso leading-snug">
                       Este item tiene un efecto extra que no se aplica solo (inmunidad a estados por una ronda, o 1/4 de bajar un nivel de Bond). Díselo al DM.
                     </p>
                   </div>
@@ -372,7 +380,7 @@ export default function ItemsPanel({ personajeId, partidaId = null, onCurado = n
           <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-sm shadow-hoja overflow-hidden max-h-[85vh] flex flex-col">
             <div className="px-5 py-4 border-b border-separador">
               <h3 className="font-bold text-texto truncate">{usando.item_name}</h3>
-              <p className="text-[11px] text-texto-2">
+              <p className="text-[12px] text-texto-2">
                 Quedan {usando.cantidad} · restaura {usando.pp.cantidad} PP {usando.pp.todos ? 'a todos los movimientos' : 'a un movimiento'}
               </p>
             </div>
@@ -436,7 +444,7 @@ export default function ItemsPanel({ personajeId, partidaId = null, onCurado = n
           <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-sm shadow-hoja overflow-hidden max-h-[85vh] flex flex-col">
             <div className="px-5 py-4 border-b border-separador">
               <h3 className="font-bold text-texto truncate">{usando.item_name}</h3>
-              <p className="text-[11px] text-texto-2">Quedan {usando.cantidad}</p>
+              <p className="text-[12px] text-texto-2">Quedan {usando.cantidad}</p>
             </div>
             <div className="px-5 py-4 overflow-y-auto space-y-3">
               <p className="text-xs text-texto whitespace-pre-line">
@@ -444,7 +452,7 @@ export default function ItemsPanel({ personajeId, partidaId = null, onCurado = n
               </p>
               <div className="flex items-start gap-2 bg-aviso/10 border border-aviso/40 rounded-lg px-3 py-2">
                 <AlertTriangle size={15} className="text-aviso shrink-0 mt-0.5" />
-                <p className="text-[11px] text-aviso leading-snug">
+                <p className="text-[12px] text-aviso leading-snug">
                   Los efectos deben aplicarse manualmente. Si esto no es posible plásmalo en tus Pokenotas
                   para que puedas recordarle al DM los efectos. Hazle saber al DM que usarás el item.
                 </p>

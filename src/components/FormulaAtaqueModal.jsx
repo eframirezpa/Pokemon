@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { useAutoConfirmar } from '../hooks/useAutoConfirmar'
 import { X, Sword, Shield, Check, AlertTriangle } from 'lucide-react'
 import BotonDado, { AvisoDesventaja } from './dados/BotonDado'
+import BotonAtras from './ui/BotonAtras'
 import { requerimientosEspeciales } from '../lib/movesEspeciales'
 
 // Fórmula(s) del ataque de un movimiento del Pokémon.
@@ -40,7 +42,7 @@ const signo = m => (m >= 0 ? `+${m}` : `${m}`)
 // desventaja: motivo (estado del atacante: Envenenado, Retroceso) o null. El
 // d20 del ataque se tira dos veces y se usa el menor.
 export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRuta = { total: 0, detalle: [] },
-                                            onClose, onAtacar, desventaja = null }) {
+                                            onClose, onAtacar, onAtras = null, desventaja = null }) {
   const profN = Number(prof) || 0
   const modDe = (key) => {
     const s = stats.find(x => String(x.key || '').toUpperCase() === String(key || '').toUpperCase())
@@ -129,6 +131,10 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
     onAtacar(ataque, dificultad, critico, power, pifia)
   }
 
+  // Con el dado de la app se sigue solo (si falta elegir la característica de
+  // un 'ANY', espera a que se elija)
+  const auto = useAutoConfirmar(tieneAtaque && puedeContinuar, confirmar)
+
   // Una fila de cualquiera de los dos bloques. `d20` decide si lleva tirada
   // (Attack) o el 8 fijo (Move DC); `interactivo` decide si esta fila trae el
   // radio de selección o solo muestra el resultado de la ya elegida arriba.
@@ -188,7 +194,7 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
               <BotonDado notacion="1d20" usar="dado" className="w-9 h-9 rounded-xl"
                 etiqueta={`${move?.move_name || 'Ataque'}${f.nombre ? ` (${f.nombre})` : ''}`}
                 modo={desventaja ? 'desventaja' : null} motivo={desventaja}
-                onResultado={v => setDado(f.clave, String(v))} />
+                onResultado={v => { setFilaSel(f.clave); setDado(f.clave, String(v)); auto.armar() }} />
             </>
           )}
           {!d20 && (
@@ -223,7 +229,7 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
                   if (varias) setFilaSel(f.clave)
                 }}
                 title="Elige la característica del ataque"
-                className={`shrink-0 h-9 px-0.5 rounded-xl border-2 bg-superficie text-[9px] font-black
+                className={`shrink-0 h-9 px-0.5 rounded-xl border-2 bg-superficie text-[10px] font-black
                             focus:outline-none focus:ring-2 focus:ring-sky-400/50 transition-colors ${
                   elegidas[f.clave] ? 'border-sky-500/60 text-sky-200' : 'border-dashed border-separador text-texto'}`}>
                 <option value="">Elegir</option>
@@ -292,7 +298,7 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
             </div>
           )}
           {move?.move_name && (
-            <p className="text-center text-[11px] text-texto-2 truncate mb-3">{move.move_name}</p>
+            <p className="text-center text-[12px] text-texto-2 truncate mb-3">{move.move_name}</p>
           )}
 
           {/* ── Bloque Attack: solo si move_attack_scope trae información ── */}
@@ -301,19 +307,19 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
               <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2 font-black">
                 <span className="text-texto text-sm">Attack</span>
                 <span className="text-texto-2 text-sm">=</span>
-                <span className="text-[11px] text-tinte bg-tinte/10 border border-tinte/40 rounded-md px-2 py-1">
+                <span className="text-[12px] text-tinte bg-tinte/10 border border-tinte/40 rounded-md px-2 py-1">
                   1d20
                 </span>
                 <span className="text-texto-2 text-sm">+</span>
-                <span className="text-[11px] text-emerald-300 bg-emerald-500/10 border border-emerald-500/40 rounded-md px-2 py-1">
+                <span className="text-[12px] text-emerald-300 bg-emerald-500/10 border border-emerald-500/40 rounded-md px-2 py-1">
                   PROF
                 </span>
                 <span className="text-texto-2 text-sm">+</span>
-                <span className="text-[11px] text-sky-300 bg-sky-500/10 border border-sky-500/40 rounded-md px-2 py-1">
+                <span className="text-[12px] text-sky-300 bg-sky-500/10 border border-sky-500/40 rounded-md px-2 py-1">
                   Power Mod
                 </span>
                 <span className="text-texto-2 text-sm">+</span>
-                <span className="text-[11px] text-violet-300 bg-violet-500/10 border border-violet-500/40 rounded-md px-2 py-1">
+                <span className="text-[12px] text-violet-300 bg-violet-500/10 border border-violet-500/40 rounded-md px-2 py-1">
                   Bonus
                 </span>
               </div>
@@ -345,25 +351,25 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
               <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2 font-black">
                 <span className="text-texto text-sm">Move DC</span>
                 <span className="text-texto-2 text-sm">=</span>
-                <span className="text-[11px] text-rose-300 bg-rose-500/10 border border-rose-500/40 rounded-md px-2 py-1">
+                <span className="text-[12px] text-rose-300 bg-rose-500/10 border border-rose-500/40 rounded-md px-2 py-1">
                   8
                 </span>
                 <span className="text-texto-2 text-sm">+</span>
-                <span className="text-[11px] text-emerald-300 bg-emerald-500/10 border border-emerald-500/40 rounded-md px-2 py-1">
+                <span className="text-[12px] text-emerald-300 bg-emerald-500/10 border border-emerald-500/40 rounded-md px-2 py-1">
                   PROF
                 </span>
                 <span className="text-texto-2 text-sm">+</span>
-                <span className="text-[11px] text-sky-300 bg-sky-500/10 border border-sky-500/40 rounded-md px-2 py-1">
+                <span className="text-[12px] text-sky-300 bg-sky-500/10 border border-sky-500/40 rounded-md px-2 py-1">
                   Power Mod
                 </span>
                 <span className="text-texto-2 text-sm">+</span>
-                <span className="text-[11px] text-violet-300 bg-violet-500/10 border border-violet-500/40 rounded-md px-2 py-1">
+                <span className="text-[12px] text-violet-300 bg-violet-500/10 border border-violet-500/40 rounded-md px-2 py-1">
                   Bonus
                 </span>
                 {/* Informativo: qué tirada hace el OBJETIVO para resistirla. No
                     entra en la cuenta, es la que ya trae move_save_attribute. */}
                 {move?.move_save_attribute && (
-                  <span className="shrink-0 flex items-center gap-1 text-[10px] font-bold text-texto-2
+                  <span className="shrink-0 flex items-center gap-1 text-[12px] font-bold text-texto-2
                                    bg-superficie border border-separador rounded-full px-2 py-0.5">
                     <Shield size={10} /> Salva {move.move_save_attribute}
                   </span>
@@ -385,16 +391,19 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
             </div>
           )}
 
+          <div className="mt-4 flex items-center gap-2">
+          <BotonAtras onClick={onAtras} className="shrink-0" />
           <button onClick={confirmar}
             disabled={!puedeContinuar}
             title={!puedeContinuar
               ? (faltaElegir ? 'Elige la característica del ataque' : 'Escribe primero el resultado del d20')
               : 'Continuar a los PP'}
-            className="mt-4 w-full flex items-center justify-center gap-1.5 h-10 rounded-xl
+            className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-xl
                        text-xs font-black uppercase tracking-widest text-white transition-colors
                        bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed">
             <Sword size={14} /> Atacar
           </button>
+          </div>
         </div>
       </div>
     </div>

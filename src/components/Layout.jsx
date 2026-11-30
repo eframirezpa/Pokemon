@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
-import { LogOut, User, PanelLeft, X, Home, Gamepad2 } from 'lucide-react'
+import { LogOut, User, PanelLeft, X, Home, Gamepad2, Settings, BookOpenText } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import AvatarSelector from './AvatarSelector'
+import CuentaModal from './CuentaModal'
 import { SECCIONES, enlaceActivo } from '../lib/navegacion'
 
 const ROLES = { master: 'Master', trainer: 'Entrenador', espectador: 'Espectador' }
@@ -45,10 +46,10 @@ function EnlaceNav({ to, label, Icon, activo, onNavegar }) {
 
 /* Barra lateral: marca, secciones de consulta, usuario y créditos. La misma
    sirve fija en escritorio y como cajón en el celular. */
-function BarraLateral({ user, onNavegar, onCerrar = null, onAvatar, onSalir }) {
+function BarraLateral({ user, onNavegar, onCerrar = null, onAvatar, onCuenta, onSalir }) {
   const location = useLocation()
   const grupos = [
-    { titulo: null, enlaces: [{ to: '/', label: 'Inicio', Icon: Home }] },
+    { titulo: null, enlaces: [{ to: '/', label: 'Inicio', Icon: Home }, { to: '/manual', label: 'Manual', Icon: BookOpenText }] },
     ...(user ? [{ titulo: 'Jugar', enlaces: [{ to: `/dashboard/${user.role}`, label: 'Mis partidas', Icon: Gamepad2 }] }] : []),
     ...SECCIONES,
   ]
@@ -70,7 +71,7 @@ function BarraLateral({ user, onNavegar, onCerrar = null, onAvatar, onSalir }) {
 
       {grupos.map((g, i) => (
         <div key={g.titulo ?? i} className="flex flex-col gap-px">
-          {g.titulo && <small className="text-[11px] font-semibold text-texto-2 px-2 pb-1">{g.titulo}</small>}
+          {g.titulo && <small className="text-[12px] font-semibold text-texto-2 px-2 pb-1">{g.titulo}</small>}
           {g.enlaces.map(e => (
             <EnlaceNav key={e.to} {...e} onNavegar={onNavegar}
               activo={e.to === '/' ? location.pathname === '/' : enlaceActivo(e.to, location)} />
@@ -87,8 +88,12 @@ function BarraLateral({ user, onNavegar, onCerrar = null, onAvatar, onSalir }) {
               <Avatar user={user} />
               <span className="min-w-0 leading-tight">
                 <span className="block text-[13px] font-semibold truncate">{user.user_name}</span>
-                <small className="block text-[11px] text-texto-2">{ROLES[user.role] ?? user.role}</small>
+                <small className="block text-[12px] text-texto-2">{ROLES[user.role] ?? user.role}</small>
               </span>
+            </button>
+            <button type="button" onClick={onCuenta} aria-label="Mi cuenta" title="Mi cuenta: correo y contraseña"
+              className="w-[30px] h-[30px] rounded-full grid place-items-center text-texto-2 hover:bg-relleno-2 hover:text-tinte shrink-0">
+              <Settings size={15} />
             </button>
             <button type="button" onClick={onSalir} aria-label="Cerrar sesión" title="Cerrar sesión"
               className="w-[30px] h-[30px] rounded-full grid place-items-center text-texto-2 hover:bg-relleno-2 hover:text-peligro shrink-0">
@@ -96,7 +101,7 @@ function BarraLateral({ user, onNavegar, onCerrar = null, onAvatar, onSalir }) {
             </button>
           </div>
         )}
-        <p className="text-[11px] leading-snug text-texto-2 px-2">
+        <p className="text-[12px] leading-snug text-texto-2 px-2">
           Creado por <span className="text-texto">Efrain Ramirez</span> &amp; <span className="text-texto">Gustavo Quintero</span>
         </p>
       </div>
@@ -109,6 +114,7 @@ export default function Layout() {
   const { user, logout } = useAuth()
   const [showAvatarSelector, setShowAvatarSelector] = useState(false)
   const [cajon, setCajon] = useState(false)
+  const [showCuenta, setShowCuenta] = useState(false)
 
   const handleLogout = () => {
     setCajon(false)
@@ -121,7 +127,8 @@ export default function Layout() {
     setShowAvatarSelector(true)
   }
 
-  const props = { user, onAvatar: abrirAvatar, onSalir: handleLogout }
+  const abrirCuenta = () => { setCajon(false); setShowCuenta(true) }
+  const props = { user, onAvatar: abrirAvatar, onCuenta: abrirCuenta, onSalir: handleLogout }
 
   return (
     <div className="min-h-dvh bg-fondo text-texto lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
@@ -164,6 +171,7 @@ export default function Layout() {
         <Outlet />
       </main>
 
+      {showCuenta && <CuentaModal onClose={() => setShowCuenta(false)} />}
       {showAvatarSelector && (
         <AvatarSelector onClose={() => setShowAvatarSelector(false)} />
       )}

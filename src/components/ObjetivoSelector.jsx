@@ -20,11 +20,11 @@ export default function ObjetivoSelector({ objetivos = [], valor = null, onChang
         const activa = valor?.clave === o.clave
         return (
           <button key={o.clave} type="button" onClick={() => onChange(o)}
-            className={`flex items-center gap-1 rounded-lg pl-1 pr-2 py-0.5 text-[11px] font-bold transition-colors ${
+            className={`flex items-center gap-1 rounded-lg pl-1 pr-2 py-0.5 text-[12px] font-bold transition-colors ${
               activa ? 'bg-red-500/20 ring-1 ring-tinte/50 text-peligro' : 'bg-superficie text-texto hover:bg-relleno-2'}`}>
             {o.sprite ? (
               <img src={o.sprite} alt=""
-                className={`w-5 h-5 ${o.tipo === 'npc' ? 'object-cover rounded-full bg-superficie' : 'object-contain'} ${o.hidden ? 'brightness-0 opacity-70' : ''}`}
+                className={`w-5 h-5 ${o.tipo === 'npc' ? 'object-cover rounded-full bg-superficie' : 'object-contain'}`}
                 onError={e => { e.currentTarget.style.visibility = 'hidden' }} />
             ) : o.tipo !== 'otro' ? (
               <span className="w-5 h-5 rounded-full bg-relleno-2 text-texto text-[10px] font-black flex items-center justify-center">?</span>
@@ -47,7 +47,7 @@ export function ObjetivoModal({ titulo, objetivos = [], onElegir, onClose }) {
           <h4 className="font-bold text-white text-sm flex items-center gap-2">
             <Crosshair size={15} className="text-tinte" /> ¿A quién atacas?
           </h4>
-          {titulo && <p className="text-[11px] text-texto-2 mt-0.5 truncate">{titulo}</p>}
+          {titulo && <p className="text-[12px] text-texto-2 mt-0.5 truncate">{titulo}</p>}
         </div>
         <div className="px-4 py-4">
           <ObjetivoSelector objetivos={objetivos} onChange={onElegir} />

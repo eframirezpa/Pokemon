@@ -82,7 +82,7 @@ export default function ResumenSesion({ partidaId, userId }) {
                     <div key={t} className="rounded-xl border px-3 py-2"
                       style={{ borderColor: `${color}55`, backgroundColor: `${color}14` }}>
                       <p className="text-2xl font-black tabular-nums" style={{ color }}>{sesion.conteos[t]}</p>
-                      <p className="text-[11px] font-bold text-texto">{label}</p>
+                      <p className="text-[12px] font-bold text-texto">{label}</p>
                     </div>
                   ))}
                 </div>

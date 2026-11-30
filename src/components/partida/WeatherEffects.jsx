@@ -1,14 +1,15 @@
-import { useMemo } from 'react'
+import { useState } from 'react'
 
 /* Efecto de brasas (evento fire) sobre toda la vista del trainer */
 export function Embers({ count = 45 }) {
-  const particles = useMemo(() => Array.from({ length: count }, () => ({
+  // Al azar una sola vez, al montar: en el render tienen que salir siempre iguales
+  const [particles] = useState(() => Array.from({ length: count }, () => ({
     left: Math.random() * 100,
     size: 2 + Math.random() * 5,
     duration: 4 + Math.random() * 6,
     delay: Math.random() * 8,
     drift: `${Math.round((Math.random() - 0.5) * 120)}px`,
-  })), [count])
+  })))
   return (
     <div className="pointer-events-none fixed inset-0 overflow-hidden z-[15]">
       {particles.map((p, i) => (
@@ -31,14 +32,15 @@ export function Embers({ count = 45 }) {
 
 /* Efecto de nieve (evento frost) sobre toda la vista del trainer */
 export function Snow({ count = 60 }) {
-  const flakes = useMemo(() => Array.from({ length: count }, () => ({
+  // Al azar una sola vez, al montar: en el render tienen que salir siempre iguales
+  const [flakes] = useState(() => Array.from({ length: count }, () => ({
     left: Math.random() * 100,
     size: 2 + Math.random() * 5,
     duration: 6 + Math.random() * 8,
     delay: Math.random() * 10,
     drift: `${Math.round((Math.random() - 0.5) * 160)}px`,
     blur: Math.random() < 0.5 ? 0.5 : 0,
-  })), [count])
+  })))
   return (
     <div className="pointer-events-none fixed inset-0 overflow-hidden z-[15]">
       {flakes.map((f, i) => (

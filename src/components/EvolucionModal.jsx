@@ -128,7 +128,7 @@ export default function EvolucionModal({ personajeId, pokemon, onClose, onEvolve
             <h3 className="font-bold text-texto truncate flex items-center gap-2">
               <Sparkles size={16} className="text-tinte shrink-0" /> Evolución de {pokemon.pokemon_apodo}
             </h3>
-            {data && <p className="text-[11px] text-texto-2">{data.especie} · Nivel {data.nivel}</p>}
+            {data && <p className="text-[12px] text-texto-2">{data.especie} · Nivel {data.nivel}</p>}
           </div>
           <button onClick={onClose} disabled={busy} className="text-texto-2 hover:text-texto shrink-0 ml-2"><X size={18} /></button>
         </div>
@@ -156,7 +156,7 @@ export default function EvolucionModal({ personajeId, pokemon, onClose, onEvolve
                     onError={e => { e.target.style.opacity = '0.2' }} />
                   <div className="min-w-0 flex-1">
                     <p className="font-bold text-texto">{o.destino.nombre}</p>
-                    <p className="text-[11px] text-texto-2">
+                    <p className="text-[12px] text-texto-2">
                       {[o.destino.tipo_1, o.destino.tipo_2].filter(Boolean).join(' / ')}
                       {o.soportada ? ` · ${o.puntos} puntos de stat` : ''}
                     </p>
@@ -221,7 +221,7 @@ export default function EvolucionModal({ personajeId, pokemon, onClose, onEvolve
                 {sel.pasivas_elegibles.map(a => (
                   <button key={a.id} onClick={() => setPasiva(a.id)}
                     className={`w-full text-left rounded-xl border px-3 py-2 transition-colors ${pasiva === a.id ? 'bg-ok/15 border-ok/40' : 'border-separador hover:border-separador'}`}>
-                    <span className="text-sm font-bold text-texto">{a.nombre}{a.hidden && <span className="text-[10px] text-purple-700 ml-1.5">(oculta)</span>}</span>
+                    <span className="text-sm font-bold text-texto">{a.nombre}{a.hidden && <span className="text-[12px] text-purple-700 ml-1.5">(oculta)</span>}</span>
                     {a.descripcion && <p className="text-xs text-texto-2 leading-relaxed mt-0.5">{a.descripcion}</p>}
                   </button>
                 ))}
@@ -243,9 +243,9 @@ export default function EvolucionModal({ personajeId, pokemon, onClose, onEvolve
                       {on && <Check size={11} className="text-white" strokeWidth={3} />}
                     </span>
                     <span className="text-sm font-semibold text-texto truncate">{m.move_name}</span>
-                    {nuevo && <span className="text-[9px] font-black uppercase text-blue-700 bg-blue-50 border border-blue-200 rounded px-1 shrink-0">Nuevo</span>}
+                    {nuevo && <span className="text-[10px] font-black uppercase text-blue-700 bg-blue-50 border border-blue-200 rounded px-1 shrink-0">Nuevo</span>}
                   </span>
-                  <span className="text-[11px] text-texto-2 shrink-0">{m.move_type}{Number(m.move_pp) > 0 ? ` · ${m.move_pp} PP` : ''}</span>
+                  <span className="text-[12px] text-texto-2 shrink-0">{m.move_type}{Number(m.move_pp) > 0 ? ` · ${m.move_pp} PP` : ''}</span>
                 </button>
               )
             }

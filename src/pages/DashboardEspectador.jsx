@@ -34,7 +34,7 @@ export default function DashboardEspectador() {
     <div className="max-w-2xl mx-auto px-4 py-8">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Mis Partidas</h1>
-        <p className="text-sm text-gray-500 mt-0.5">
+        <p className="text-sm text-texto-2 mt-0.5">
           Bienvenido, <span className="font-medium text-gray-700">{user?.user_name}</span>
         </p>
       </div>
@@ -75,7 +75,7 @@ export default function DashboardEspectador() {
                 <p className="font-semibold text-gray-800 group-hover:text-gray-900 transition-colors">
                   {p.nombre_partida}
                 </p>
-                <p className="text-xs text-gray-500 mt-1 line-clamp-2">{p.descripcion_partida}</p>
+                <p className="text-xs text-texto-2 mt-1 line-clamp-2">{p.descripcion_partida}</p>
               </div>
             </button>
           ))}

@@ -13,6 +13,8 @@ import { acDelTrainer } from '../../lib/trainerCombatShared'
 import { hpValues } from '../../lib/hp'
 import { clavesEstados, cambiarEstados, desventajaAtaque, desventajaSalvacion, danoMenorDeDos, alternarEstado, esVolatil, enGracia, estadosInmunes, etiquetaEstado, leerEstados, ESTADOS } from '../../lib/estados'
 import { estadoDeMovimiento } from '../../lib/estadoMovimiento'
+import { ajusteDanoClima, bonoAcPorClima } from '../../lib/clima'
+import { rondasDeDuracion, clavePokemon, clavePersonaje, claveCampo } from '../../lib/efectos'
 
 const STATS = ['str', 'dex', 'con', 'int', 'wis', 'cha']
 // Id de cada salvación pedida: su respuesta trae el mismo
@@ -31,7 +33,8 @@ const nuevoIdSalvacion = () => `${Date.now()}-${Math.random().toString(36).slice
  *   move:     el movimiento completo (de /master/pokemon/:id)
  */
 export default function AtaqueDm({ partidaId, atacante, move, presentes = [], invocados = {}, onAnunciar, onAplicado, onCerrar,
-                                   sendSalvacionPedida = null, salvacionResultado = null, restarVida = true }) {
+                                   sendSalvacionPedida = null, salvacionResultado = null, restarVida = true,
+                                   clima = null, ponerEfecto = null, onDeshacer = null }) {
   const [paso, setPaso] = useState('objetivo')   // objetivo · formula · salvacion · dano · listo
   const [datosAtacante, setDatosAtacante] = useState(null)
   const [efectividades, setEfectividades] = useState(null)
@@ -92,8 +95,12 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
       } else {
         const d = await apiFetch(`/personaje/${o.id_personaje}/pokemon/${o.id_personaje_pokemon}`).then(r => r.json())
         const tipos = typeNamesByIds(efectividades, d.personaje_pokemon_type_1, d.personaje_pokemon_type_2)
-        setObjetivo({ ...o, ac: Number(d.personaje_pokemon_ac) || null,
-          tipos: tipos.length ? tipos : [d.pokemon_type_1, d.pokemon_type_2].filter(Boolean),
+        const tiposObj = tipos.length ? tipos : [d.pokemon_type_1, d.pokemon_type_2].filter(Boolean)
+        // Roca en tormenta de arena y Hielo en la nieve: +1 AC
+        const porClima = bonoAcPorClima(clima, tiposObj)
+        const acBase = Number(d.personaje_pokemon_ac) || null
+        setObjetivo({ ...o, ac: acBase != null ? acBase + porClima.bono : null, acNota: porClima.motivo,
+          tipos: tiposObj,
           saves: STATS.map(k => ({ key: k.toUpperCase(), mod: statModPokemon(d, k), prof: !!d.stats?.[`pokemon_stats_${k}_prof`] })),
           prof: Number(d.pokemon_proficient) || 2 })
       }
@@ -111,7 +118,12 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
 
   const anunciar = (texto, extra = {}) => onAnunciar?.(texto, {
     pokemonName: atacante.name, moveName: move.move_name, type: move.move_type, hidden: !!atacante.hidden,
-    sprite: atacante.sprite, talla: atacante.talla, objetivo: contra, ...extra,
+    sprite: atacante.sprite, talla: atacante.talla, objetivo: contra,
+    // De quién a quién va (animación con dirección en la sala de los jugadores)
+    origenClave: claveCampo(atacante.uid),
+    objetivoClave: objetivo ? (objetivo.tipo === 'trainer' ? clavePersonaje(objetivo.id_personaje) : clavePokemon(objetivo.id_personaje_pokemon)) : null,
+    relacion: extra.dano > 0 ? relacion : null,
+    ...extra,
   })
 
   // ── Estado que causa el movimiento (lib/estadoMovimiento.js) ──
@@ -149,6 +161,18 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   }
   const [salvEstado, setSalvEstado] = useState(false) // pidiendo la salvación del efecto
 
+  // Movimiento con duración ("1 minute"…): queda un recordatorio sobre el
+  // objetivo con las rondas que le faltan. No cambia números.
+  const recordarEfecto = () => {
+    const rondas = rondasDeDuracion(move.move_duration)
+    if (!rondas || !objetivo || !ponerEfecto) return
+    ponerEfecto({
+      nombre: move.move_name, descripcion: move.move_description || null, rondas,
+      objetivo_clave: objetivo.tipo === 'trainer' ? clavePersonaje(objetivo.id_personaje) : clavePokemon(objetivo.id_personaje_pokemon),
+      objetivo_nombre: objetivo.nombre, origen_nombre: nombreAtacante,
+    })
+  }
+
   // Resta la vida del objetivo y avisa a la mesa. modo: lo que pasa con el estado
   const aplicar = async (dano, detalle, modo = null) => {
     const cur = Number(objetivo.hp) || 0
@@ -157,7 +181,11 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
       ? `/personaje/${objetivo.id_personaje}/combate`
       : `/personaje/${objetivo.id_personaje}/pokemon/${objetivo.id_personaje_pokemon}/combate`
     // Con "Daño automático" apagado se anuncia igual, pero la vida no se toca
-    if (restarVida && dano > 0) await apiFetch(url, { method: 'PATCH', body: JSON.stringify({ current_hp: nuevo }) }).catch(() => {})
+    if (restarVida && dano > 0) {
+      const ok = await apiFetch(url, { method: 'PATCH', body: JSON.stringify({ delta_hp: -dano }) }).then(r => r.ok).catch(() => false)
+      if (ok) onDeshacer?.({ texto: `${dano} de daño de ${move.move_name} a ${contra}`, url, dano })
+    }
+    recordarEfecto()
     // Congelado termina si recibe daño de Fuego
     let deshielo = ''
     if (dano > 0 && move.move_type === 'Fire' && clavesEstados(objetivo.estados).includes('congelado')) {
@@ -185,6 +213,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
       pedirSalvacion(dc); setSalvEstado(true); setPaso('salvEstado'); return
     }
     const estadoTxt = modo === 'directo' ? await ponerEstado() : ''
+    recordarEfecto()
     anunciar(`${texto}${estadoTxt}`, extra)
     if (estadoTxt) onAplicado?.()
     onCerrar()
@@ -265,7 +294,8 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   if (paso === 'dano') {
     return (
       <DanoMoveModal move={move} nivel={atacante.level} stats={stats} critico={!!tirada?.critico} power={tirada?.power}
-        menorDeDos={danoMenorDeDos(atacante.estados)}
+        {...(({ menorDeDos, mayorDeDos, nota }) => ({ menorDeDos, mayorDeDos, notaClima: nota }))(
+          ajusteDanoClima({ clima, tipoMove: move.move_type, quemado: danoMenorDeDos(atacante.estados), curacion: esCuracion(move) }))}
         stab={stab} objetivo={contra} relacion={relacion}
         onOmitir={onCerrar}
         onConfirmar={(r) => {

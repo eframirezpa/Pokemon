@@ -106,7 +106,7 @@ export default function CapturaTirada({ partidaId, personajeId, pokemonInvocado 
             : <Dices size={18} className="text-tinte shrink-0" />}
           <div className="min-w-0 flex-1">
             <h3 className="font-bold text-white text-sm leading-tight">Captura</h3>
-            <p className="text-[11px] text-texto-2 truncate">{ball?.item_name} a {nombre}</p>
+            <p className="text-[12px] text-texto-2 truncate">{ball?.item_name} a {nombre}</p>
           </div>
           <button onClick={onCancelar} disabled={busy} title="Cancelar" className="shrink-0 text-texto-2 hover:text-white disabled:opacity-40">
             <X size={18} />
@@ -119,7 +119,7 @@ export default function CapturaTirada({ partidaId, personajeId, pokemonInvocado 
           </div>
         ) : (
           <div className="px-5 py-4 space-y-3">
-            {NOTA_BOLA[clave] && <p className="text-[11px] text-texto-2">{NOTA_BOLA[clave]}</p>}
+            {NOTA_BOLA[clave] && <p className="text-[12px] text-texto-2">{NOTA_BOLA[clave]}</p>}
 
             {!esMaster && (
               <>
@@ -155,7 +155,7 @@ export default function CapturaTirada({ partidaId, personajeId, pokemonInvocado 
                 )}
 
                 {(skillBola || clave === 'love') && (
-                  <p className="text-[11px] text-texto-2">
+                  <p className="text-[12px] text-texto-2">
                     {clave === 'love'
                       ? (pokemonInvocado == null ? 'No tienes un Pokémon invocado: la Love Ball no descuenta nada.' : `Tu Pokémon descuenta ${fmt(bonoBola)} a la DC.`)
                       : `Tu ${skillBola} descuenta ${fmt(bonoBola)} a la DC.`}
@@ -178,16 +178,16 @@ export default function CapturaTirada({ partidaId, personajeId, pokemonInvocado 
                       </button>
                     )}
                   </div>
-                  {conVentaja && !desvEstado && <p className="mt-1 text-[11px] text-tinte">Con ventaja: tira dos d20 y anota el mayor.</p>}
-                  {desvEstado && !conVentaja && <p className="mt-1 text-[11px] text-amber-300">⬇ Desventaja · {desvEstado}: tira dos d20 y anota el menor.</p>}
-                  {desvEstado && conVentaja && <p className="mt-1 text-[11px] text-texto-2">Ventaja y desventaja ({desvEstado}) se anulan: un solo d20.</p>}
+                  {conVentaja && !desvEstado && <p className="mt-1 text-[12px] text-tinte">Con ventaja: tira dos d20 y anota el mayor.</p>}
+                  {desvEstado && !conVentaja && <p className="mt-1 text-[12px] text-amber-300">⬇ Desventaja · {desvEstado}: tira dos d20 y anota el menor.</p>}
+                  {desvEstado && conVentaja && <p className="mt-1 text-[12px] text-texto-2">Ventaja y desventaja ({desvEstado}) se anulan: un solo d20.</p>}
                 </div>
 
-                <p className="text-[11px] text-texto-2">
+                <p className="text-[12px] text-texto-2">
                   Tu Animal Handling es <span className="font-bold text-tinte">{fmt(animal)}</span>, se suma solo.
                 </p>
                 <div className="flex items-center justify-center gap-2 py-1">
-                  <span className="text-[11px] text-texto-2">Total</span>
+                  <span className="text-[12px] text-texto-2">Total</span>
                   <span className={`text-2xl font-black tabular-nums ${valido ? 'text-tinte' : 'text-texto-2'}`}>
                     {valido ? dado + animal : '—'}
                   </span>

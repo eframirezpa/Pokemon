@@ -57,7 +57,7 @@ export function InspiradoInfoPopup({ onClose }) {
       <div className="bg-gray-900 border border-amber-500/40 rounded-2xl w-full max-w-xs shadow-2xl overflow-hidden">
         <div className="px-5 py-4 border-b border-gray-700 flex items-center justify-between">
           <h3 className="font-bold text-amber-300 text-sm">¡Estás Inspirado!</h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-white"><X size={18} /></button>
+          <button onClick={onClose} className="text-texto-2 hover:text-white"><X size={18} /></button>
         </div>
         <div className="px-5 py-4">
           <p className="text-sm text-gray-200">Habla con el DM para usar tu punto de inspiración.</p>

@@ -24,3 +24,10 @@ createRoot(document.getElementById('root')).render(
 
 // Si la app arrancó bien, el próximo fallo de chunk vuelve a poder recargar.
 setTimeout(() => { try { sessionStorage.removeItem('eb-recarga-por-chunk') } catch { /* noop */ } }, 10000)
+
+// Service worker (public/sw.js): guarda el cascarón y los sprites para que la
+// sala abra rápido con mala señal. Solo en producción: en desarrollo estorba
+// a la recarga en caliente de Vite.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}) })
+}

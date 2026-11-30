@@ -1,5 +1,7 @@
+import { sonar } from '../lib/sonidos'
 import { useEffect, useRef, useState } from 'react'
 import { POKEBALL_SPRITE } from '../lib/partidaShared'
+import { siluetaDe } from '../lib/siluetas'
 import { ladoTalla } from '../lib/tallas'
 
 // Tiempos de la secuencia, en ms
@@ -12,7 +14,7 @@ const FINAL = 2400     // el desenlace en pantalla
 const SACUDIDAS = 3
 
 const SILUETA_BLANCA = { filter: 'brightness(0) invert(1) drop-shadow(0 0 18px rgba(255,255,255,0.9))' }
-const SILUETA_NEGRA  = { filter: 'brightness(0) drop-shadow(0 0 10px rgba(255,255,255,0.35))' }
+const SILUETA_NEGRA  = { filter: 'drop-shadow(0 0 10px rgba(255,255,255,0.35))' }
 const ESTRELLAS = [0, 45, 90, 135, 180, 225, 270, 315]
 
 /**
@@ -36,18 +38,23 @@ export default function CapturaFx({ fx, esMaster = false, onFin }) {
     ts.push(setTimeout(() => setFase('absorber'), t)); t += ABSORBER
     ts.push(setTimeout(() => setFase('caer'), t)); t += CAER
     for (let i = 0; i < n; i++) {
-      ts.push(setTimeout(() => { setFase('sacudir'); setSacudida(i + 1) }, t))
+      ts.push(setTimeout(() => { setFase('sacudir'); setSacudida(i + 1); sonar('sacudida') }, t))
       t += SACUDIDA
     }
     t += 200
-    ts.push(setTimeout(() => setFase('final'), t)); t += FINAL
+    ts.push(setTimeout(() => { setFase('final'); sonar(fx.exito ? 'capturado' : 'escapo') }, t)); t += FINAL
     ts.push(setTimeout(() => finRef.current?.(), t))
     return () => ts.forEach(clearTimeout)
+  // El resultado (fx.exito) no cambia durante la animación: se monta una por captura
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a propósito: la secuencia se programa una vez al montar
   }, [n])
 
   const bola = fx.bola || POKEBALL_SPRITE
-  // Un Pokémon oculto se ve como sombra para los jugadores hasta que se sepa
-  const sombra = fx.oculto && !esMaster && !(fase === 'final' && fx.exito)
+  // Un Pokémon oculto se ve para los jugadores como una silueta genérica (la
+  // del sprite real delataba la especie)
+  const sombra = fx.oculto && !esMaster
+  const sprite = sombra ? siluetaDe(fx.uid) : fx.sprite
+  const lado = ladoTalla(160, sombra ? null : fx.talla)
   const final = fase === 'final'
 
   // Clases de la pokébola en cada fase
@@ -67,10 +74,10 @@ export default function CapturaFx({ fx, esMaster = false, onFin }) {
 
       <div className="relative w-64 h-72">
         {/* El Pokémon: quieto, absorbido o escapando */}
-        {fx.sprite && (fase === 'lanzar' || fase === 'absorber' || (final && !fx.exito)) && (
-          <img src={fx.sprite} alt=""
+        {sprite && (fase === 'lanzar' || fase === 'absorber' || (final && !fx.exito)) && (
+          <img src={sprite} alt=""
             // 160 px es el mediano; centrado a mano porque el ancho cambia con la talla
-            style={{ width: ladoTalla(160, fx.talla), height: ladoTalla(160, fx.talla), marginLeft: -ladoTalla(160, fx.talla) / 2,
+            style={{ width: lado, height: lado, marginLeft: -lado / 2,
               ...(fase === 'absorber' ? SILUETA_BLANCA : (sombra ? SILUETA_NEGRA : {})) }}
             className={`absolute left-1/2 top-6 object-contain
               ${fase === 'absorber' ? 'animate-cap-absorber' : ''} ${final ? (sombra ? 'animate-cap-escapar-sombra' : 'animate-cap-escapar') : ''}`}

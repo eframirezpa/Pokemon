@@ -8,7 +8,7 @@ export default function ItemTypeBadge({ type }) {
   const t = tipoItem(type)
   const bg = t?.bg ?? '#8E8E93'
   return (
-    <span className="inline-block px-2 py-0.5 rounded-full text-[11px] leading-[1.3] font-bold whitespace-nowrap"
+    <span className="inline-block px-2 py-0.5 rounded-full text-[12px] leading-[1.3] font-bold whitespace-nowrap"
       style={{ backgroundColor: bg, color: textoSobreColor(bg) }}>
       {t?.label ?? type}
     </span>

@@ -33,7 +33,7 @@ function PartidaCard({ partida, onEdit, onToggle, onUsers, onEnter }) {
       <div className="flex-1">
         <div className="flex items-start justify-between gap-2">
           <h3 className="font-bold text-texto text-[17px] tracking-[-.02em] leading-tight">{partida.nombre_partida}</h3>
-          <span className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full
+          <span className={`shrink-0 text-[12px] font-semibold px-2 py-0.5 rounded-full
             ${partida.activada_partida ? 'bg-ok/15 text-ok' : 'bg-relleno text-texto-2'}`}>
             {partida.activada_partida ? 'Activa' : 'Cerrada'}
           </span>
@@ -42,7 +42,7 @@ function PartidaCard({ partida, onEdit, onToggle, onUsers, onEnter }) {
       </div>
 
       {/* Secciones */}
-      <div className="grid grid-cols-3 gap-1 text-[10px] text-texto-2">
+      <div className="grid grid-cols-3 gap-1 text-[12px] text-texto-2">
         {[1, 2, 3].map(n => (
           <div key={n} className="bg-fondo rounded-lg p-1.5">
             <p className="font-semibold text-texto truncate">{partida[`titulo${n}_partida`]}</p>

@@ -11,22 +11,24 @@ import { useDados } from './dadosContext'
  * Estados alterados (lib/estados.js):
  *   modo: 'desventaja' | 'ventaja' → con 1d20 se tiran dos y se usa el menor/mayor
  *   menorDeDos: se tira dos veces y se usa la tirada menor (daño con Quemado)
+ *   mayorDeDos: se tira dos veces y se usa la mayor (daño con el clima a favor)
  * Con cualquiera de los dos el botón se ve distinto y el título dice por qué.
  */
-export default function BotonDado({ notacion, etiqueta, onResultado, usar = 'total', className = '', modo = null, menorDeDos = false, motivo = null }) {
+export default function BotonDado({ notacion, etiqueta, onResultado, usar = 'total', className = '', modo = null, menorDeDos = false, mayorDeDos = false, motivo = null }) {
   const dados = useDados()
   if (!dados || !notacion) return null
   const valor = (r) => (usar === 'dado' ? r.usados.reduce((a, v) => a + v, 0) : r.total)
   const tirar = async () => {
-    if (menorDeDos) {
+    if (menorDeDos || mayorDeDos) {
       const a = await dados.tirar(notacion, { etiqueta: etiqueta ? `${etiqueta} (1 de 2)` : '1 de 2' })
       const b = await dados.tirar(notacion, { etiqueta: etiqueta ? `${etiqueta} (2 de 2)` : '2 de 2' })
-      return Math.min(valor(a), valor(b))
+      return menorDeDos ? Math.min(valor(a), valor(b)) : Math.max(valor(a), valor(b))
     }
     return valor(await dados.tirar(notacion, { etiqueta, modo }))
   }
-  const especial = modo || menorDeDos
+  const especial = modo || menorDeDos || mayorDeDos
   const titulo = menorDeDos ? `Tirar ${notacion} dos veces y usar la menor${motivo ? ` (${motivo})` : ''}`
+    : mayorDeDos ? `Tirar ${notacion} dos veces y usar la mayor${motivo ? ` (${motivo})` : ''}`
     : modo ? `Tirar ${notacion} con ${modo}${motivo ? ` (${motivo})` : ''}` : `Tirar ${notacion}`
   return (
     <button type="button" disabled={dados.tirando} title={titulo} aria-label={titulo}
@@ -42,8 +44,18 @@ export default function BotonDado({ notacion, etiqueta, onResultado, usar = 'tot
 export function AvisoDesventaja({ motivo, texto = 'Desventaja', className = '' }) {
   if (!motivo) return null
   return (
-    <p className={`text-center text-[11px] font-bold text-amber-300 ${className}`}>
+    <p className={`text-center text-[12px] font-bold text-amber-300 ${className}`}>
       ⬇ {texto} · {motivo}
+    </p>
+  )
+}
+
+/** Lo mismo para la ventaja: "Tira dos veces y usa la mayor · Sol intenso…". */
+export function AvisoVentaja({ motivo, texto = 'Ventaja', className = '' }) {
+  if (!motivo) return null
+  return (
+    <p className={`text-center text-[12px] font-bold text-emerald-300 ${className}`}>
+      ⬆ {texto} · {motivo}
     </p>
   )
 }

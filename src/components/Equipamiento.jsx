@@ -11,14 +11,14 @@ const FEAT_MEDIUM_ARMOR_MASTER = 33 // sube a +3 el tope del modificador de DEX 
 /* Etiqueta de proficiencia junto al nombre del arma / la armadura */
 function ProfTag({ prof }) {
   return prof
-    ? <span className="text-[10px] font-bold text-white bg-ok rounded px-1.5 py-0.5 shrink-0">prof</span>
-    : <span className="text-[10px] font-bold text-texto-2 bg-relleno-2 rounded px-1.5 py-0.5 shrink-0">no prof</span>
+    ? <span className="text-[12px] font-bold text-white bg-ok rounded px-1.5 py-0.5 shrink-0">prof</span>
+    : <span className="text-[12px] font-bold text-texto-2 bg-relleno-2 rounded px-1.5 py-0.5 shrink-0">no prof</span>
 }
 
 function Bono({ label, value }) {
   if (value === null || value === undefined || value === '') return null
   return (
-    <span className="text-[10px] font-bold text-ok bg-ok/15 rounded px-1.5 py-0.5">
+    <span className="text-[12px] font-bold text-ok bg-ok/15 rounded px-1.5 py-0.5">
       {label}: {value}
     </span>
   )
@@ -147,7 +147,7 @@ export default function Equipamiento({ personajeId, onClose }) {
                         ) : (
                           <p className="font-bold text-texto text-sm truncate">{t.name}</p>
                         )}
-                        {t.source && <p className="text-[11px] text-texto-2 truncate">{t.source}</p>}
+                        {t.source && <p className="text-[12px] text-texto-2 truncate">{t.source}</p>}
                       </div>
                       <ProfTag prof />
                     </div>
@@ -245,7 +245,7 @@ export default function Equipamiento({ personajeId, onClose }) {
                         <Bono label="Uso" value={w.weapon_type_hand_use} />
                         {weaponProps(w).map((p, i) => (
                           <button key={i} onClick={() => setPropDetail(p)}
-                            className="text-[10px] font-bold text-texto-2 bg-relleno-2 rounded px-1.5 py-0.5 hover:bg-elevada transition-colors"
+                            className="text-[12px] font-bold text-texto-2 bg-relleno-2 rounded px-1.5 py-0.5 hover:bg-elevada transition-colors"
                             title="Ver descripción">
                             {p.name}
                           </button>
@@ -287,7 +287,7 @@ export default function Equipamiento({ personajeId, onClose }) {
                           const cap  = base != null && dexCapFeat ? Math.max(base, 3) : base
                           const up   = cap !== base
                           return (
-                            <span className={`text-[10px] font-bold rounded px-1.5 py-0.5 ${
+                            <span className={`text-[12px] font-bold rounded px-1.5 py-0.5 ${
                               up ? 'text-blue-800 bg-blue-100 border border-blue-300' : 'text-ok bg-ok/15'}`}
                               title={up ? 'Medium Armor Master: el tope del modificador de DEX sube de +2 a +3' : undefined}>
                               + DEX{cap != null ? ` (máx +${cap})` : ''}{up ? ' · Medium Armor Master' : ''}
@@ -342,7 +342,7 @@ export default function Equipamiento({ personajeId, onClose }) {
                   <p className="text-[10px] font-black uppercase tracking-widest text-texto-2 mb-1">Propiedades</p>
                   <div className="flex flex-wrap gap-1.5">
                     {weaponProps(weaponInfo).map((p, i) => (
-                      <span key={i} className="text-[10px] font-bold text-texto bg-relleno border border-separador rounded px-1.5 py-0.5">{p.name}</span>
+                      <span key={i} className="text-[12px] font-bold text-texto bg-relleno border border-separador rounded px-1.5 py-0.5">{p.name}</span>
                     ))}
                   </div>
                 </div>

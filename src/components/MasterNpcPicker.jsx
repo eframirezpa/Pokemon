@@ -65,11 +65,11 @@ export default function MasterNpcPicker({ usedIds = [], disabled = false, onPick
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span className="font-bold text-texto text-sm truncate">{n.master_npc_apodo}</span>
-                        <span className="text-[10px] font-bold text-texto-2 bg-relleno-2 rounded px-1.5 py-0.5 shrink-0">Lv.{n.master_npc_level}</span>
+                        <span className="text-[12px] font-bold text-texto-2 bg-relleno-2 rounded px-1.5 py-0.5 shrink-0">Lv.{n.master_npc_level}</span>
                       </div>
                       <p className="text-xs text-texto-2">HP {n.master_npc_current_hp}/{n.master_npc_hp}</p>
                     </div>
-                    {yaEsta && <span className="text-[10px] font-bold text-texto-2 shrink-0">En el campo</span>}
+                    {yaEsta && <span className="text-[12px] font-bold text-texto-2 shrink-0">En el campo</span>}
                   </button>
                 )
               })}

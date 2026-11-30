@@ -69,7 +69,7 @@ export default function IniciativaPanel({ partidaId, iniciativa, presentes, nomb
             <Dices size={18} className="text-tinte shrink-0" />
             <h3 className="font-bold text-white text-sm">Iniciativa</h3>
             {estado === 'activa' && (
-              <span className="text-[10px] font-bold text-tinte bg-tinte/10 border border-tinte/40 rounded px-1.5 py-0.5 shrink-0">
+              <span className="text-[12px] font-bold text-tinte bg-tinte/10 border border-tinte/40 rounded px-1.5 py-0.5 shrink-0">
                 Ronda {iniciativa?.ronda ?? 1}
               </span>
             )}
@@ -108,12 +108,12 @@ export default function IniciativaPanel({ partidaId, iniciativa, presentes, nomb
                     {p.listo ? (
                       <span className="shrink-0 text-xs font-black tabular-nums text-tinte">
                         {p.total}
-                        <span className="text-[10px] font-normal text-texto-2 ml-1">
+                        <span className="text-[12px] font-normal text-texto-2 ml-1">
                           ({p.d20}{p.mod >= 0 ? '+' : ''}{p.mod})
                         </span>
                       </span>
                     ) : (
-                      <span className="shrink-0 text-[10px] font-bold text-texto-2">esperando…</span>
+                      <span className="shrink-0 text-[12px] font-bold text-texto-2">esperando…</span>
                     )}
                   </div>
                 )
@@ -122,7 +122,7 @@ export default function IniciativaPanel({ partidaId, iniciativa, presentes, nomb
           )}
 
           {estado === 'pidiendo' && faltan.length > 0 && (
-            <p className="text-[11px] text-texto-2">
+            <p className="text-[12px] text-texto-2">
               Puedes comenzar sin esperar a {faltan.length === 1 ? 'quien falta' : 'los que faltan'}: quedarán de últimos.
             </p>
           )}

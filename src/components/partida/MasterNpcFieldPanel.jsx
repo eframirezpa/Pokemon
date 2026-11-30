@@ -17,7 +17,7 @@ function MasterNpcCard({ npc, onHp, onRemove, onToggleHidden, onAttack, onEstado
             onError={e => { e.currentTarget.style.opacity = '0.3' }} />
           <div className="min-w-0">
             <p className="text-white font-bold text-sm truncate">{npc.name}</p>
-            <p className="text-[10px] text-texto-2 flex items-center gap-1 mt-0.5">
+            <p className="text-[12px] text-texto-2 flex items-center gap-1 mt-0.5">
               Lv.{npc.level}
               {/* Estado alterado: como en la tarjeta del Pokémon, junto al nombre */}
               {onEstados && <EstadoTrigger size={20} title="Estados del NPC" onClick={() => onEstados(npc)} />}
@@ -47,7 +47,7 @@ function MasterNpcCard({ npc, onHp, onRemove, onToggleHidden, onAttack, onEstado
             <div className="h-full rounded-full transition-all"
               style={{ width: `${hpPct(npc)}%`, backgroundColor: hpColor(hpPct(npc)) }} />
           </div>
-          <p className="text-center text-[11px] font-bold text-white mt-1">HP {npc.hp_current}/{npc.hp_max}</p>
+          <p className="text-center text-[12px] font-bold text-white mt-1">HP {npc.hp_current}/{npc.hp_max}</p>
         </div>
         <button onClick={() => onHp(npc.uid, 1)}
           className="w-8 h-8 shrink-0 rounded-lg bg-elevada hover:bg-ok flex items-center justify-center text-white transition-colors">
@@ -57,7 +57,7 @@ function MasterNpcCard({ npc, onHp, onRemove, onToggleHidden, onAttack, onEstado
 
       {/* Dormido, Congelado o Paralizado con 1: no puede atacar */}
       {incapacitado(npc.estados, npc.estadosMeta) && (
-        <p className="mt-2 text-[11px] font-semibold text-aviso">⛔ {incapacitado(npc.estados, npc.estadosMeta)}</p>
+        <p className="mt-2 text-[12px] font-semibold text-aviso">⛔ {incapacitado(npc.estados, npc.estadosMeta)}</p>
       )}
       <button onClick={() => onAttack(npc)} disabled={!!incapacitado(npc.estados, npc.estadosMeta)}
         className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 bg-elevada hover:bg-acento-hover

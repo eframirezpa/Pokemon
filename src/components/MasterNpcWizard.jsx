@@ -179,7 +179,7 @@ export default function MasterNpcWizard({ mode = 'create', sourceId = null, onCl
                 </button>
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-texto-2">Avatar</p>
-                  <p className="text-[11px] text-texto-2 leading-snug">Pulsa la imagen para elegir otra de las {CARAS}.</p>
+                  <p className="text-[12px] text-texto-2 leading-snug">Pulsa la imagen para elegir otra de las {CARAS}.</p>
                 </div>
               </div>
 

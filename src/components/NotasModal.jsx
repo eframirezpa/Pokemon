@@ -48,7 +48,7 @@ function NotaForm({ nota, busy, error, onCancel, onSave, tipoPorDefecto = 'Perso
             <textarea value={texto} onChange={e => setTexto(e.target.value.slice(0, MAX_LEN))} rows={4} autoFocus
               placeholder="Escribe tu nota..."
               className="w-full px-3 py-2 text-sm text-texto border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50 resize-none" />
-            <p className="text-[10px] text-texto-2 text-right mt-0.5">{texto.length}/{MAX_LEN}</p>
+            <p className="text-[12px] text-texto-2 text-right mt-0.5">{texto.length}/{MAX_LEN}</p>
           </div>
           {error && <p className="text-xs text-peligro font-medium">{error}</p>}
         </div>
@@ -81,7 +81,8 @@ export default function NotasModal({ personajeId, onClose }) {
       .catch(() => setNotas([]))
       .finally(() => setLoading(false))
   }
-  useEffect(() => { load() /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [personajeId])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a propósito: corre al montar o solo con lo listado; añadir el resto lo repetiría en cada render
+  useEffect(() => { load()   }, [personajeId])
 
   const list = filtro ? notas.filter(n => n.tipo_nota === filtro) : notas
 
@@ -133,13 +134,13 @@ export default function NotasModal({ personajeId, onClose }) {
         <div className="px-5 pt-3 shrink-0">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
             <button onClick={() => setFiltro(null)}
-              className={`shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full border transition-colors ${
+              className={`shrink-0 text-[12px] font-bold px-2.5 py-1 rounded-full border transition-colors ${
                 filtro === null ? 'bg-acento border-acento text-white' : 'border-separador text-texto-2 hover:bg-relleno'}`}>
               Todas
             </button>
             {TIPOS.map(t => (
               <button key={t} onClick={() => setFiltro(t)}
-                className={`shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full border transition-colors ${
+                className={`shrink-0 text-[12px] font-bold px-2.5 py-1 rounded-full border transition-colors ${
                   filtro === t ? 'bg-acento border-acento text-white' : 'border-separador text-texto-2 hover:bg-relleno'}`}>
                 {t}
               </button>

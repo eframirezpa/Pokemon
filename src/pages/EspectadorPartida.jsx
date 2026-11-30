@@ -2,9 +2,9 @@ import PartidaRoom from '../components/PartidaRoom'
 
 export default function EspectadorPartida() {
   return (
-    <PartidaRoom roleLabel="Espectador">
+    <PartidaRoom>
       <div className="flex items-center justify-center h-full">
-        <p className="text-gray-600 text-sm">Panel del Espectador — próximamente</p>
+        <p className="text-texto-2 text-sm">Panel del Espectador — próximamente</p>
       </div>
     </PartidaRoom>
   )

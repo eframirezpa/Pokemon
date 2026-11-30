@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useState } from 'react'
 import { ladoTalla } from '../lib/tallas'
 
 /**
@@ -21,7 +21,7 @@ import { ladoTalla } from '../lib/tallas'
 export default function PokemonSummonFx({ sprite, talla = null }) {
   // Fresca en cada montaje: como el componente se re-crea por invocación
   // (el padre le cambia la key), no hace falta más dependencia que la nada.
-  const particulas = useMemo(() => Array.from({ length: 16 }, () => {
+  const [particulas] = useState(() => Array.from({ length: 16 }, () => {
     const angulo = Math.random() * Math.PI * 2
     const radio = 50 + Math.random() * 60
     return {
@@ -31,7 +31,7 @@ export default function PokemonSummonFx({ sprite, talla = null }) {
       dx: `${Math.round(Math.cos(angulo) * radio)}px`,
       dy: `${Math.round(Math.sin(angulo) * radio)}px`,
     }
-  }), [])
+  }))
 
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center pointer-events-none">

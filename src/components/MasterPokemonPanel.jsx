@@ -117,7 +117,7 @@ export default function MasterPokemonPanel({ onClose }) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="font-bold text-texto text-sm truncate">{p.pokemon_apodo || p.pokemon_name}</span>
-                      <span className="text-[10px] font-bold text-texto-2 bg-relleno-2 rounded px-1.5 py-0.5 shrink-0">Lv.{p.pokemon_level}</span>
+                      <span className="text-[12px] font-bold text-texto-2 bg-relleno-2 rounded px-1.5 py-0.5 shrink-0">Lv.{p.pokemon_level}</span>
                     </div>
                     <p className="text-xs text-texto-2 truncate">{p.pokemon_name}</p>
                   </div>

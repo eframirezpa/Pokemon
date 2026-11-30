@@ -20,7 +20,7 @@ export default function BarraTurno({ iniciativa, userId, onTerminar, busy = fals
     // Cápsula de cristal oscuro. En el turno propio el foco va aquí (no en el
     // avatar): anillo morado que late y el texto crece un poco al compás.
     <div className={`modo-oscuro cristal pointer-events-auto flex items-center gap-2.5 rounded-full text-texto
-                    h-11 pl-4 pr-1.5 max-w-full min-w-0 whitespace-nowrap ${esMio ? 'ring-[3px] ring-acento/60 border-[#B45CE6] animate-turno-aura' : ''}`}>
+                    h-11 pl-4 pr-1.5 max-w-full min-w-0 whitespace-nowrap ${esMio ? 'ring-2 ring-acento/45 border-[#B45CE6] animate-turno-aura' : ''}`}>
       <span className="text-[11px] font-bold uppercase tracking-[.06em] text-tinte shrink-0">
         {/* En el celular la barra va entre dos botones: «R1» en vez de «Ronda 1» */}
         <span className="hidden sm:inline">Ronda </span><span className="sm:hidden">R</span>{iniciativa.ronda ?? 1}
@@ -31,7 +31,7 @@ export default function BarraTurno({ iniciativa, userId, onTerminar, busy = fals
         {/* Sin truncate en el turno propio: recortaría el brillo, y el margen deja
             sitio para cuando las letras crecen */}
         <span className={`text-[15px] font-bold ${esMio ? 'inline-block origin-left mr-2 text-white animate-turno-texto' : 'truncate text-white'}`}>
-          {esMio ? '¡Es tu turno!' : (actual?.nombre || '—')}
+          {esMio ? <><span className="sm:hidden">¡Tu turno!</span><span className="hidden sm:inline">¡Es tu turno!</span></> : (actual?.nombre || '—')}
         </span>
       </div>
 

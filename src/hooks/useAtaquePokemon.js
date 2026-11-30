@@ -1,0 +1,232 @@
+// Ataque del Pokémon invocado: objetivo, fórmula, PP, daño y lanzamiento, con «Atrás» en cada paso.
+// Salió de TrainerPartida.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
+import { useEffect, useRef, useState } from 'react'
+import { apiFetch } from '../api'
+import { registrarIntervencion } from '../lib/xpMesa'
+import { estadoDeMovimiento } from '../lib/estadoMovimiento'
+import { rondasDeDuracion, casillaDeTiempo, clavePokemon, claveCampo } from '../lib/efectos'
+import { tieneDano, esFling } from '../lib/danoMove'
+import { getEffectivenessRows, effectivenessByNames, typeNamesByIds } from '../lib/typeEffect'
+import { relacionContra, textoRelacion, aplicaStab } from '../lib/objetivos'
+
+export function useAtaquePokemon({
+  closeControl, id, invocadoSprite, invocadoTalla, partidaApiRef, personajeId, pokeData,
+  pokemonInvocado, setPokeData,
+}) {
+  const [ppMove, setPpMove]           = useState(null)  // movimiento cuyo gasto de PP se está confirmando
+  const [ppCantidad, setPpCantidad]   = useState(1)
+  const [ppError, setPpError]         = useState('')
+  const [castCooldown, setCastCooldown] = useState(false)
+  const castTimerRef = useRef(null)
+  const [gpMove, setGpMove]     = useState(null)  // movimiento en gestión de PP
+  const [gpMax, setGpMax]       = useState(0)
+  const [gpCur, setGpCur]       = useState(0)
+  const [gpBusy, setGpBusy]     = useState(false)
+  const [gpError, setGpError]   = useState('')
+
+  const [formulaMove, setFormulaMove] = useState(null)
+  const [ataqueLanzado, setAtaqueLanzado] = useState(null)
+  const [dificultadLanzada, setDificultadLanzada] = useState(null)
+  const [criticoLanzado, setCriticoLanzado] = useState(false)
+  // Power elegido en la fórmula ({ nombre, mod }): su modificador suma al daño
+  const [powerLanzado, setPowerLanzado] = useState(null)
+  // 1 natural en el d20 del ataque: pifia, no hay ventana de daño
+  const [pifiaLanzada, setPifiaLanzada] = useState(false)
+  // Ventana de daño pendiente, después de los PP: { m, ataque, dificultad, pp, critico, power }
+  const [danoPend, setDanoPend] = useState(null)
+
+  // Objetivo del movimiento: se elige antes de la fórmula (objetivoMove es el
+  // movimiento que espera objetivo) y viaja hasta el anuncio del ataque.
+  const [objetivoMove, setObjetivoMove] = useState(null)
+  const [objetivoLanzado, setObjetivoLanzado] = useState(null)
+  // Objetivos ofrecidos al empezar este lanzamiento: "Atrás" desde la fórmula
+  // vuelve a esa ventana (null si el lanzamiento no la tuvo)
+  const [objetivosLanzamiento, setObjetivosLanzamiento] = useState(null)
+  // Tabla de efectividades (una consulta por sesión): tipos del objetivo y STAB
+  const [efectividades, setEfectividades] = useState(null)
+  useEffect(() => { getEffectivenessRows().then(setEfectividades) }, [])
+  // Tipos del Pokémon invocado: los del ejemplar si se conocen, si no los de la especie
+  const tiposInvocado = (() => {
+    if (!pokeData) return []
+    const porId = typeNamesByIds(efectividades, pokeData.typeId1, pokeData.typeId2)
+    return porId.length ? porId : (pokeData.typeNames || []).filter(Boolean)
+  })()
+  // Vulnerable / resistente / inmune del objetivo al tipo del movimiento
+  const relacionObjetivo = (m, o = objetivoLanzado) => (o?.tipo === 'pokemon' && efectividades)
+    ? relacionContra(effectivenessByNames(efectividades, o.type1, o.type2), m?.move_type)
+    : 'neutral'
+  const stabDe = (m) => (aplicaStab(m?.move_type, tiposInvocado) ? (Number(pokeData?.stab) || 0) : 0)
+
+  // Lanzar movimiento del Pokémon invocado → animación de ataque (como el master)
+  // Al pulsar la flecha se abre el popup para elegir cuántos PP gastar
+  const abrirPP = (m, ataque = null, dificultad = null, critico = false, power = null, pifia = false) => {
+    // Struggle y demás movimientos de PP ilimitado no gastan nada: van directo
+    if ((Number(m.personaje_pokemon_moves_max_pp) || 0) === 0) { trasPP(m, ataque, dificultad, 0, critico, power, pifia); return }
+    setPpMove(m); setPpCantidad(1); setPpError('')
+  }
+
+  // Al lanzar, primero la fórmula (si el movimiento tiene alguna) y solo después
+  // los PP. Un movimiento sin move_attack_scope ni move_save_attribute no tiene
+  // nada que calcular, así que se salta la ventana de fórmula por completo.
+  const abrirFormulaAtaque = (m) => {
+    const tieneFormula = !!String(m?.move_attack_scope || '').trim() || !!String(m?.move_save_attribute || '').trim()
+    if (!tieneFormula) {
+      // Sin fórmula no hay tirada: que no se arrastre la del movimiento anterior
+      setAtaqueLanzado(null); setDificultadLanzada(null); setCriticoLanzado(false); setPowerLanzado(null); setPifiaLanzada(false)
+      abrirPP(m); return
+    }
+    setFormulaMove(m)
+  }
+
+  // Gastados los PP: si el movimiento hace daño, primero la ventana de daño
+  // Con pifia (1 natural) no hay daño que calcular: se lanza directo
+  const trasPP = (m, ataque, dificultad, pp, critico, power, pifia = false) => {
+    if (pifia) { lanzar(m, ataque, dificultad, pp, false, null, true); return }
+    // Fling: su daño sale del held item del Pokémon, así que se leen antes
+    if (esFling(m)) {
+      apiFetch(`/personaje/${personajeId}/pokemon/${pokemonInvocado}/held-items`)
+        .then(r => (r.ok ? r.json() : null))
+        .catch(() => null)
+        // La respuesta es { items, maximo }
+        .then(r => setDanoPend({ m, ataque, dificultad, pp, critico, power, heldItems: Array.isArray(r?.items) ? r.items : [] }))
+      return
+    }
+    if (tieneDano(m)) { setDanoPend({ m, ataque, dificultad, pp, critico, power }); return }
+    lanzar(m, ataque, dificultad, pp, critico)
+  }
+
+  // Dispara el ataque y arranca el cooldown. Antes descuenta los PP: si no se
+  // pueden gastar, vuelve a la ventana de PP con el aviso y no lanza nada.
+  const lanzar = async (m, ataque = null, dificultad = null, pp = 0, critico = false, dano = null, pifia = false) => {
+    const errorPP = await gastarPP(m, pp)
+    if (errorPP) { setPpMove(m); setPpCantidad(pp); setPpError(errorPP); return }
+    setObjetivosLanzamiento(null)
+    const objetivo = objetivoLanzado?.nombreChat || null
+    // Casilla de acción que gasta (acción, adicional o reacción): se marca sola
+    partidaApiRef.current?.gastarCasilla?.(casillaDeTiempo(m.move_time), m.move_name)
+    // Movimiento con duración: recordatorio con las rondas que le quedan. Si
+    // va contra algo del DM lo pone él al resolver (solo si acierta); si no,
+    // queda sobre el propio Pokémon.
+    const rondasEfecto = rondasDeDuracion(m.move_duration)
+    const contraDm = ['pokemon', 'npc'].includes(objetivoLanzado?.tipo)
+    const efectoMov = rondasEfecto ? { nombre: m.move_name, descripcion: m.move_description || null, rondas: rondasEfecto } : null
+    if (efectoMov && !contraDm) {
+      partidaApiRef.current?.ponerEfecto?.({
+        ...efectoMov, objetivo_clave: clavePokemon(pokemonInvocado),
+        objetivo_nombre: pokeData?.name || null, origen_nombre: pokeData?.name || null,
+      })
+    }
+    partidaApiRef.current?.sendAttack?.({
+      // De quién a quién va, para la animación con dirección del escenario
+      origenClave: clavePokemon(pokemonInvocado), objetivoClave: contraDm ? claveCampo(objetivoLanzado.uid) : null,
+      relacion: dano && !dano.curacion && objetivoLanzado ? relacionObjetivo(m) : null,
+      pokemonName: pokeData?.name || 'Pokémon', moveName: m.move_name, type: m.move_type, hidden: false,
+      sprite: invocadoSprite, talla: invocadoTalla,
+      ataque, dificultad, pp, critico,
+      // Daño (o curación) de la ventana de daño; en el crítico es el número que se ve
+      dano: dano?.total ?? null, curacion: !!dano?.curacion, pifia,
+      objetivo, stab: dano?.stab || 0,
+    })
+    // Vulnerable / resistente / inmune: el daño que le correspondería, en el chat
+    if (dano && !dano.curacion && objetivo) {
+      const t = textoRelacion(objetivo, relacionObjetivo(m), m.move_type, dano.total)
+      if (t) partidaApiRef.current?.registrar?.(t, 'ataque')
+    }
+    // Experiencia en mesa: este Pokémon intervino contra el del DM
+    registrarIntervencion(id, objetivoLanzado, { personajeId, pokemonId: pokemonInvocado, tipo: 'ataque' })
+    // Etapa 7: el DM lo resuelve (AC, salvación de su Pokémon, vida)
+    partidaApiRef.current?.enviarAtaque?.({
+      quien: pokeData?.name || 'Tu Pokémon', move: m.move_name, tipoAtaque: 'move', moveType: m.move_type,
+      saveAttr: m.move_save_attribute || null, objetivo: objetivoLanzado ? { tipo: objetivoLanzado.tipo, uid: objetivoLanzado.uid } : null,
+      ataque, dificultad, critico, pifia, dano: dano?.total ?? null, curacion: !!dano?.curacion,
+      // Estado que causa el movimiento (y la proficiencia, para la DC de
+      // Congelado): el DM lo aplica al resolver, igual que con sus ataques
+      estadoMov: estadoDeMovimiento(m), prof: Number(pokeData?.prof) || 2,
+      efecto: contraDm ? efectoMov : null,
+    })
+    setObjetivoLanzado(null)
+    setCastCooldown(true)
+    if (castTimerRef.current) clearTimeout(castTimerRef.current)
+    castTimerRef.current = setTimeout(() => setCastCooldown(false), 3000)
+    // Se cierra el panel para que se vea la animación del ataque
+    closeControl()
+  }
+
+  // Gestión manual de PP: se edita en local y solo se persiste al confirmar
+  const abrirGestionPP = (m) => {
+    setGpMove(m)
+    setGpMax(Number(m.personaje_pokemon_moves_max_pp) || 0)
+    setGpCur(Number(m.personaje_pokemon_moves_current_pp) || 0)
+    setGpError('')
+  }
+
+  const confirmarGestionPP = async () => {
+    const m = gpMove
+    if (!m || gpBusy) return
+    setGpBusy(true); setGpError('')
+    try {
+      const res = await apiFetch(
+        `/personaje/${personajeId}/pokemon/${pokemonInvocado}/moves/${m.personaje_pokemon_moves_id}/pp`,
+        { method: 'PUT', body: JSON.stringify({ current_pp: gpCur, max_pp: gpMax }) })
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}))
+        setGpError(j.error || 'No se pudo guardar'); setGpBusy(false); return
+      }
+      const j = await res.json()
+      setPokeData(prev => prev && ({
+        ...prev,
+        moves: (prev.moves || []).map(x => x.personaje_pokemon_moves_id === m.personaje_pokemon_moves_id
+          ? { ...x, personaje_pokemon_moves_current_pp: j.current_pp, personaje_pokemon_moves_max_pp: j.max_pp } : x),
+      }))
+      setGpMove(null)
+    } catch { setGpError('No se pudo guardar') } finally { setGpBusy(false) }
+  }
+
+  // Elige cuántos PP gasta: no se descuentan aquí sino al lanzar (lanzar()),
+  // así volver atrás desde el daño no gasta nada
+  const confirmarPP = () => {
+    const m = ppMove
+    if (!m) return
+    const maxPP = Number(m.personaje_pokemon_moves_max_pp) || 0
+    setPpMove(null)
+    trasPP(m, ataqueLanzado, dificultadLanzada, maxPP > 0 ? ppCantidad : 0, criticoLanzado, powerLanzado, pifiaLanzada)
+  }
+  // Descuenta los PP en la base de datos. Devuelve el error, o null si fue bien
+  const gastarPP = async (m, pp) => {
+    if (!(pp > 0)) return null
+    try {
+      const res = await apiFetch(
+        `/personaje/${personajeId}/pokemon/${pokemonInvocado}/moves/${m.personaje_pokemon_moves_id}/pp`,
+        { method: 'PATCH', body: JSON.stringify({ cantidad: pp }) })
+      if (!res.ok) return (await res.json().catch(() => ({}))).error || 'No se pudo gastar los PP'
+      const j = await res.json()
+      // Refleja el nuevo saldo sin volver a pedir todo el detalle
+      setPokeData(prev => prev && ({
+        ...prev,
+        moves: (prev.moves || []).map(x => x.personaje_pokemon_moves_id === m.personaje_pokemon_moves_id
+          ? { ...x, personaje_pokemon_moves_current_pp: j.current_pp } : x),
+      }))
+      return null
+    } catch { return 'No se pudo gastar los PP' }
+  }
+
+  // "Atrás" en los pasos del ataque. Cada paso vuelve al anterior que hubo en
+  // este lanzamiento: daño → PP (si gasta) → fórmula (si tiene) → objetivo.
+  const tieneFormulaMov = (m) => !!String(m?.move_attack_scope || '').trim() || !!String(m?.move_save_attribute || '').trim()
+  const gastaPP = (m) => (Number(m?.personaje_pokemon_moves_max_pp) || 0) > 0
+  const volverAObjetivo = objetivosLanzamiento
+    ? (m) => { setObjetivoLanzado(null); setObjetivoMove({ m, objetivos: objetivosLanzamiento }) }
+    : null
+  const volverAFormula = (m) => (tieneFormulaMov(m) ? () => setFormulaMove(m) : volverAObjetivo ? () => volverAObjetivo(m) : null)
+  const volverAPP = (m, pp) => (gastaPP(m) ? () => { setPpMove(m); setPpCantidad(pp || 1); setPpError('') } : volverAFormula(m))
+
+  return {
+    abrirFormulaAtaque, abrirGestionPP, abrirPP, castCooldown, confirmarGestionPP, confirmarPP,
+    danoPend, efectividades, formulaMove, gpBusy, gpCur, gpError, gpMax, gpMove, lanzar,
+    objetivoLanzado, objetivoMove, ppCantidad, ppError, ppMove, relacionObjetivo, setAtaqueLanzado,
+    setCriticoLanzado, setDanoPend, setDificultadLanzada, setFormulaMove, setGpCur, setGpMax,
+    setGpMove, setObjetivoLanzado, setObjetivoMove, setObjetivosLanzamiento, setPifiaLanzada,
+    setPowerLanzado, setPpCantidad, setPpMove, stabDe, tiposInvocado, volverAFormula,
+    volverAObjetivo, volverAPP,
+  }
+}

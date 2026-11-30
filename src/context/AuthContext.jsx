@@ -48,4 +48,5 @@ export function AuthProvider({ children }) {
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- exporta también un helper; solo afecta a la recarga en caliente en desarrollo
 export const useAuth = () => useContext(AuthContext)

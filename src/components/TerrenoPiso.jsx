@@ -19,7 +19,7 @@ function TerrenoPopup({ terreno, onClose }) {
           <h3 className="font-bold text-sm flex items-center gap-2" style={{ color: colorTerreno(terreno) }}>
             <span className="w-3 h-3 rounded-full" style={{ backgroundColor: colorTerreno(terreno) }} /> Terreno: {terreno}
           </h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-white"><X size={16} /></button>
+          <button onClick={onClose} className="text-texto-2 hover:text-white"><X size={16} /></button>
         </div>
         <p className="px-4 py-3 text-xs text-gray-300 leading-relaxed">
           Está en terreno <span className="font-bold text-white">{terreno}</span>. Los bonos y

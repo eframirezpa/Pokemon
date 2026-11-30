@@ -6,8 +6,8 @@ import { TYPE_COLORS, textoSobreColor } from '../../lib/partidaShared'
 //
 // tamano: 'xs' (9 px, tarjetas de la sala), 'sm' (11 px, listas), 'md' (12 px, fichas)
 const TAMANOS = {
-  xs: 'px-1.5 py-0.5 rounded text-[9px] leading-none',
-  sm: 'px-2 py-0.5 rounded-full text-[11px] leading-[1.3]',
+  xs: 'px-1.5 py-0.5 rounded text-[12px] leading-none',
+  sm: 'px-2 py-0.5 rounded-full text-[12px] leading-[1.3]',
   md: 'px-2.5 py-0.5 rounded-full text-xs leading-[1.35]',
 }
 

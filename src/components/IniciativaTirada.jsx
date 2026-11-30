@@ -1,3 +1,4 @@
+import { useAutoConfirmar } from '../hooks/useAutoConfirmar'
 import { useState, useEffect } from 'react'
 import { Dices, Check, User } from 'lucide-react'
 import { apiFetch } from '../api'
@@ -106,6 +107,9 @@ export default function IniciativaTirada({ partidaId, personajeId, esMaster, pok
     }
   }
 
+  // Con el dado de la app se envía sola
+  const auto = useAutoConfirmar(valido && !busy && !cargando && serVivo != null, enviar, 1000)
+
   // ── Pantalla de selección: con qué ser vivo se juega esta iniciativa ──
   if (!esMaster && serVivo == null) {
     return (
@@ -125,7 +129,7 @@ export default function IniciativaTirada({ partidaId, personajeId, esMaster, pok
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold text-white">Entrenador</span>
                 {trainerInfo && (
-                  <span className="block text-[11px] text-texto-2">
+                  <span className="block text-[12px] text-texto-2">
                     Modificador <span className="font-bold text-tinte">{trainerInfo.mod >= 0 ? `+${trainerInfo.mod}` : trainerInfo.mod}</span>
                     {trainerInfo.conAlert && ' (incluye Alert)'}
                   </span>
@@ -146,7 +150,7 @@ export default function IniciativaTirada({ partidaId, personajeId, esMaster, pok
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-bold text-white truncate">{pokeInfo?.nombre || 'Pokémon'}</span>
                   {pokeInfo && (
-                    <span className="block text-[11px] text-texto-2">
+                    <span className="block text-[12px] text-texto-2">
                       Modificador <span className="font-bold text-tinte">{pokeInfo.mod >= 0 ? `+${pokeInfo.mod}` : pokeInfo.mod}</span>
                       {pokeInfo.conAlert && ' (incluye Alert Pokemon)'}
                     </span>
@@ -179,12 +183,12 @@ export default function IniciativaTirada({ partidaId, personajeId, esMaster, pok
               <label className="block text-[11px] font-bold text-texto-2 uppercase tracking-wide mb-1">Resultado del d20</label>
               <div className="flex items-center gap-2">
                 <input type="number" min="1" max="20" value={d20} autoFocus
-                  onChange={e => setD20(e.target.value.replace(/[^0-9]/g, ''))}
+                  onChange={e => { auto.desarmar(); setD20(e.target.value.replace(/[^0-9]/g, '')) }}
                   onKeyDown={e => { if (e.key === 'Enter' && valido) enviar() }}
                   placeholder="1 - 20"
                   className="w-full px-3 py-2 text-lg font-black text-center text-white bg-superficie border border-separador rounded-xl focus:outline-none focus:ring-2 focus:ring-tinte/60" />
                 {/* Solo el d20: el modificador lo suma la iniciativa aparte */}
-                <BotonDado notacion={notacion({ cantidad: 1, caras: 20, mod: Number(bono) || 0 })} etiqueta="iniciativa" usar="dado" onResultado={v => setD20(String(v))} className="w-11 h-11" />
+                <BotonDado notacion={notacion({ cantidad: 1, caras: 20, mod: Number(bono) || 0 })} etiqueta="iniciativa" usar="dado" onResultado={v => { setD20(String(v)); if (!esMaster) auto.armar() }} className="w-11 h-11" />
               </div>
             </div>
 
@@ -196,7 +200,7 @@ export default function IniciativaTirada({ partidaId, personajeId, esMaster, pok
                   className="w-full px-3 py-2 text-sm text-white bg-superficie border border-separador rounded-xl focus:outline-none focus:ring-2 focus:ring-tinte/60" />
               </div>
             ) : (
-              <p className="text-[11px] text-texto-2">
+              <p className="text-[12px] text-texto-2">
                 {serVivo === 'pokemon' ? `El modificador de ${pokeInfo?.nombre || 'tu Pokémon'} es` : 'Tu modificador de iniciativa es'}{' '}
                 <span className="font-bold text-tinte">{bono >= 0 ? `+${bono}` : bono}</span>, se suma solo.
                 {(serVivo === 'pokemon' ? pokeInfo?.conAlert : trainerInfo?.conAlert) && (
@@ -207,7 +211,7 @@ export default function IniciativaTirada({ partidaId, personajeId, esMaster, pok
 
             {/* El total en grande: es lo que se va a comparar con el resto */}
             <div className="flex items-center justify-center gap-2 py-1">
-              <span className="text-[11px] text-texto-2">Total</span>
+              <span className="text-[12px] text-texto-2">Total</span>
               <span className={`text-2xl font-black tabular-nums ${valido ? 'text-tinte' : 'text-texto-2'}`}>
                 {valido ? dado + bono : '—'}
               </span>

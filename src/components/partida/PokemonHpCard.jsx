@@ -99,7 +99,7 @@ function EstadosPlegada({ estados, visible }) {
 
 // Clases de la tarjeta según esté plegada o no
 const claseTarjeta = (plegada) => `relative flex items-center shadow-xl p-2.5 transition-[width,border-radius,gap,transform] duration-300 ease-[cubic-bezier(.32,.72,0,1)] select-none
-  ${plegada ? 'w-[84px] gap-0 rounded-full cursor-pointer' : 'w-64 gap-3 rounded-[20px]'}`
+  ${plegada ? 'w-[84px] gap-0 rounded-full cursor-pointer' : 'w-[var(--ancho-tarjeta,16rem)] gap-3 rounded-[20px]'}`
 const claseTexto = (plegada) => `flex-1 min-w-0 overflow-hidden transition-opacity duration-200 ${plegada ? 'opacity-0 pointer-events-none' : 'opacity-100'}`
 
 /* Tarjeta de vida del Pokémon — vista de trainer/espectador (con imagen) */
@@ -113,7 +113,7 @@ export function PokemonHpCard({ p, onPokeball = null, ballSprite = null, onPoked
   // nombre encima, y no se puede lanzar nada mientras esté dentro.
   if (p.inBall) {
     return (
-      <div className="flex flex-col items-center gap-1 w-64">
+      <div className="flex flex-col items-center gap-1 w-[var(--ancho-tarjeta,16rem)]">
         <span className="font-bold text-texto text-sm truncate max-w-full bg-superficie border border-separador rounded-lg px-2 py-0.5 shadow-sm">
           {hidden ? '???' : p.name}
         </span>
@@ -152,13 +152,14 @@ export function PokemonHpCard({ p, onPokeball = null, ballSprite = null, onPoked
     <div {...handlers}
       style={{ ...handlers.style, transform: dx ? `translateX(${dx}px)` : undefined }}
       title={plegada ? `Abrir la tarjeta de ${hidden ? 'este Pokémon' : p.name}` : onPokedex ? `Ver a ${p.name} en la Pokédex` : undefined}
-      className={`${claseTarjeta(plegada)} ${bleedClass}
+      className={`${claseTarjeta(plegada)} ${bleedClass} ${!hidden && pct <= 0 ? 'tarjeta-caida' : ''}
         ${onPokedex && !plegada ? 'cursor-pointer hover:ring-2 hover:ring-tinte/60' : ''}`}>
       {/* El jugador no ve los HP del Pokémon del máster: solo ▼/▲, y nada
           mientras siga oculto */}
       <NumerosFlotantes valor={hidden ? null : p.hp_current} mostrarNumero={false} />
       {/* Sprite */}
       <span className="relative shrink-0">
+        <span className="tarjeta-sprite block">
         {hidden ? (
           <div className="w-16 h-16 rounded-full shrink-0 bg-relleno flex items-center justify-center">
             <MysteryMark />
@@ -169,6 +170,7 @@ export function PokemonHpCard({ p, onPokeball = null, ballSprite = null, onPoked
               onError={e => { e.target.style.opacity = '0.2' }} />
           </AuraTipo>
         )}
+        </span>
         <AroVida pct={pct} visible={plegada} oculto={hidden} />
         <EstadosPlegada estados={p.estados} visible={plegada && !hidden} />
       </span>
@@ -186,7 +188,7 @@ export function PokemonHpCard({ p, onPokeball = null, ballSprite = null, onPoked
         <div className="flex items-center gap-1.5">
           <span className="text-[10px] font-extrabold tracking-[.04em] text-[#FFD60A]">HP</span>
           {hidden ? (
-            <span className="text-[10px] font-bold text-texto">???</span>
+            <span className="text-[12px] font-bold text-texto">???</span>
           ) : (
             <div className="flex-1 h-1.5 bg-pista rounded-full overflow-hidden">
               <div className="h-full transition-all duration-300" style={{ width: `${pct}%`, backgroundColor: hpColor(pct) }} />
@@ -212,7 +214,7 @@ export function NpcHpCard({ n, plegada = false, onPlegar = null }) {
     <div {...handlers}
       style={{ ...handlers.style, transform: dx ? `translateX(${dx}px)` : undefined }}
       title={plegada ? `Abrir la tarjeta de ${hidden ? 'este NPC' : n.name}` : undefined}
-      className={`${claseTarjeta(plegada)} ${bleedClass}`}>
+      className={`${claseTarjeta(plegada)} ${bleedClass} ${!hidden && pct <= 0 ? 'tarjeta-caida' : ''}`}>
       <NumerosFlotantes valor={hidden ? null : n.hp_current} mostrarNumero={false} />
       <span className="relative shrink-0">
         {hidden ? (
@@ -221,7 +223,7 @@ export function NpcHpCard({ n, plegada = false, onPlegar = null }) {
           </div>
         ) : (
           <img src={`/avatars/${n.avatar}`} alt={n.name} draggable={false}
-            className="w-16 h-16 object-cover bg-relleno rounded-full shrink-0"
+            className="tarjeta-sprite w-16 h-16 object-cover bg-relleno rounded-full shrink-0"
             onError={e => { e.currentTarget.style.opacity = '0.2' }} />
         )}
         <AroVida pct={pct} visible={plegada} oculto={hidden} />
@@ -236,7 +238,7 @@ export function NpcHpCard({ n, plegada = false, onPlegar = null }) {
         <div className="flex items-center gap-1.5 mt-2">
           <span className="text-[10px] font-extrabold tracking-[.04em] text-[#FFD60A]">HP</span>
           {hidden ? (
-            <span className="text-[10px] font-bold text-texto">???</span>
+            <span className="text-[12px] font-bold text-texto">???</span>
           ) : (
             <div className="flex-1 h-1.5 bg-pista rounded-full overflow-hidden">
               <div className="h-full transition-all duration-300" style={{ width: `${pct}%`, backgroundColor: hpColor(pct) }} />

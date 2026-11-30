@@ -44,12 +44,12 @@ export default function PathInfoModal({ path, nivel = 1, otorgados = [], onClose
               <div key={n} className={`border rounded-xl px-3 py-2.5 ${
                 adquirido ? 'border-ok/30 bg-ok/10' : 'border-separador bg-superficie'}`}>
                 <div className="flex items-center gap-2 flex-wrap mb-1">
-                  <span className={`text-[10px] font-bold text-white rounded px-1.5 py-0.5 shrink-0 ${
+                  <span className={`text-[12px] font-bold text-white rounded px-1.5 py-0.5 shrink-0 ${
                     adquirido ? 'bg-ok' : 'bg-texto-2'}`}>Nivel {n}</span>
                   <span className={`text-xs font-bold ${adquirido ? 'text-texto' : 'text-texto-2'}`}>{nombre}</span>
                   {adquirido
-                    ? <span className="flex items-center gap-0.5 text-[10px] font-bold text-ok"><Check size={11} /> Adquirido</span>
-                    : <span className="flex items-center gap-0.5 text-[10px] font-bold text-texto-2"><Lock size={10} /> Pendiente</span>}
+                    ? <span className="flex items-center gap-0.5 text-[12px] font-bold text-ok"><Check size={11} /> Adquirido</span>
+                    : <span className="flex items-center gap-0.5 text-[12px] font-bold text-texto-2"><Lock size={10} /> Pendiente</span>}
                 </div>
                 {descr && (
                   <p className={`text-xs leading-relaxed ${adquirido ? 'text-texto-2' : 'text-texto-2'}`}>{descr}</p>
@@ -60,7 +60,7 @@ export default function PathInfoModal({ path, nivel = 1, otorgados = [], onClose
                   <div className="flex flex-wrap gap-1.5 mt-1.5">
                     {mios.map(b => (
                       <span key={b.id}
-                        className={`text-[10px] font-bold rounded px-1.5 py-0.5 border ${
+                        className={`text-[12px] font-bold rounded px-1.5 py-0.5 border ${
                           (b.value || '').toLowerCase() === 'expert'
                             ? 'text-blue-700 bg-blue-50 border-blue-200'
                             : 'text-ok bg-ok/10 border-ok/30'}`}>
@@ -78,7 +78,7 @@ export default function PathInfoModal({ path, nivel = 1, otorgados = [], onClose
                       const d = describirPathBonus(b)
                       return (
                         <span key={b.id} title={d.detalle || b.notes || undefined}
-                          className={`text-[10px] font-semibold rounded-md px-1.5 py-0.5 border ${
+                          className={`text-[12px] font-semibold rounded-md px-1.5 py-0.5 border ${
                             adquirido ? 'text-texto bg-superficie border-separador' : 'text-texto-2 bg-superficie border-separador'}`}>
                           {d.texto}
                           {d.target && d.target !== 'trainer' && (

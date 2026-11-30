@@ -1,0 +1,148 @@
+// Manual · Combate: iniciativa, ataques, dados, estados, efectos, clima y captura.
+export default [
+  {
+    id: 'iniciativa',
+    titulo: 'Iniciativa y turnos',
+    resumen: 'Tirar iniciativa, el orden, las casillas de acción y terminar el turno.',
+    para: 'trainer',
+    bloques: [
+      { pasos: [
+        'Cuando el DM pide iniciativa, elige **con quién tiras**: tu entrenador o tu Pokémon.',
+        'Tira el d20 con el dado de la app (la tirada se envía sola) o escríbelo y toca **Enviar**. Tu bono se suma solo.',
+        'Arriba aparece el **orden**. En tu turno sale **"¡Es tu turno!"** durante unos segundos, el celular vibra y tu figura lleva la flecha violeta.',
+        'Al acabar toca **Terminar turno** en la barra de arriba.',
+      ] },
+      { h: 'Casillas de acción' },
+      { p: 'Bajo la barra del turno están tus casillas: **Acción, Adicional, Reacción y Movimiento**. Se marcan solas al lanzar un movimiento, atacar con un arma o lanzar una pokébola, y se vacían al empezar tu siguiente turno. También se pueden tocar a mano.' },
+      { nota: 'Si intentas usar algo ya gastado, la app solo avisa: el DM puede concederte acciones de más.' },
+    ],
+    ver: ['atacar', 'dados'],
+  },
+  {
+    id: 'atacar',
+    titulo: 'Atacar con un movimiento',
+    resumen: 'Los pasos: objetivo, fórmula, PP y daño. Con "Atrás" en cada uno.',
+    para: 'trainer',
+    bloques: [
+      { p: 'Toca a tu Pokémon (abajo al centro) para abrir su **panel de combate**: vida con − y +, barra de experiencia, stats, y las pestañas **MOVES, BONUS, SKILLS, STATS, SAVES, ITEMS**.' },
+      { pasos: [
+        '**Lanzar** junto al movimiento → elige el **objetivo**.',
+        '**Fórmula**: tira el d20 con el dado (o escríbelo) y **Atacar**. Si tienes un estado que da desventaja, el dado lo avisa y tira dos veces.',
+        '**PP**: elige cuántos gasta. Todavía no se descuentan.',
+        '**Daño**: tira los dados (o escríbelos). La app suma el STAB y avisa si el objetivo es **vulnerable** (×2), **resistente** (½) o **inmune** (0). **Lanzar** termina el ataque y recién ahí se gastan los PP.',
+      ] },
+      { img: 'paso-dano.webp', celular: true, alt: 'Ventana de daño con el botón Atrás', pie: 'Cada paso tiene "‹ Atrás" para volver al anterior.' },
+      { p: '¿Te equivocaste? **‹ Atrás** vuelve al paso anterior sin perder el ataque ni gastar nada. La **X** cancela el ataque entero.' },
+      { p: 'El DM resuelve si acertaste y el resultado sale arriba y en el [registro](registro). Si el movimiento pone un estado, se aplica solo al acertar.' },
+      { consejo: 'Con el dado de la app cada paso sigue solo, sin pulsar confirmar. Ver [Tirar dados](dados).' },
+    ],
+    ver: ['atacar-arma', 'estados', 'clima'],
+  },
+  {
+    id: 'atacar-arma',
+    titulo: 'Atacar con un arma',
+    resumen: 'El ataque del entrenador, la munición y los proyectiles elementales.',
+    para: 'trainer',
+    bloques: [
+      { p: 'En el panel de tu entrenador, el ataque con arma va en dos pasos, igual que los movimientos: **fórmula** (en el panel) y **daño** (en su ventana, con **‹ Atrás**).' },
+      { lista: [
+        'El stat sale del arma: a distancia DEX, cuerpo a cuerpo STR, Finesse el mayor. Tócalo para cambiarlo.',
+        'Si el arma usa **munición**, eliges el proyectil. Los **elementales** (Fire Arrows, Water Crossbow Bolts…) cambian el tipo del daño y cuentan debilidades y resistencias.',
+        'Otros proyectiles tienen efectos (explosivos, dardos venenosos…): el DM los resuelve con una salvación.',
+      ] },
+    ],
+    ver: ['atacar'],
+  },
+  {
+    id: 'dados',
+    titulo: 'Tirar dados',
+    resumen: 'El dado de la app, los dados físicos y qué pasa al tirar.',
+    para: 'todos',
+    bloques: [
+      { p: 'Junto a cada campo donde va una tirada hay un **dado rojo**: tira los dados en 3D y pone el resultado. Si el dado es **morado con borde dorado**, tira dos veces por ventaja o desventaja (el título dice por qué).' },
+      { p: 'Con el dado de la app la ventana **sigue sola** tras un momento, sin pulsar confirmar: ataque, daño, salvaciones, iniciativa, descanso corto y medicinas.' },
+      { lista: [
+        '**¿Dado físico?** Escribe el número a mano: entonces sí confirmas tú con el botón.',
+        'En la **subida de nivel** el resultado del dado de la app queda fijo (no se repite).',
+        'Los **PP** siempre se confirman a mano: no hay dado.',
+      ] },
+    ],
+    ver: ['atacar', 'iniciativa'],
+  },
+  {
+    id: 'ataques-dm',
+    titulo: 'Cuando el DM te ataca',
+    resumen: 'Vida que baja sola y tiradas de salvación.',
+    para: 'trainer',
+    bloques: [
+      { p: 'Cuando un Pokémon del DM te ataca, la vida se resta sola y el mensaje queda arriba y en el registro.' },
+      { p: 'Si el ataque pide una **salvación**, te sale una ventana: tira el d20 (con el dado de la app se envía sola) y el resultado vuelve al DM, que aplica el efecto.' },
+    ],
+    ver: ['estados'],
+  },
+  {
+    id: 'estados',
+    titulo: 'Estados alterados',
+    resumen: 'Paralizado, dormido, envenenado, quemado, congelado, confuso y retroceso.',
+    para: 'todos',
+    bloques: [
+      { p: 'Los estados se ven como un **aro** alrededor del entrenador o el Pokémon (y como icono en las tarjetas del DM). Algunos movimientos los ponen solos.' },
+      { tabla: { cols: ['Estado', 'Qué hace'], filas: [
+        ['⚡ Paralizado', 'd4 al inicio del turno: con 1 no actúa. Desventaja en salvaciones STR/DEX. Velocidad a la mitad.'],
+        ['💤 Dormido', 'No actúa; desventaja en salvaciones. d20 ≥ 11 al final del turno para despertar (máx. 3 rondas).'],
+        ['☠ Envenenado', 'Pierde su proficiencia de vida al final del turno; desventaja en ataques.'],
+        ['💀 Envenenado grave', 'Igual, pero pierde el doble.'],
+        ['🔥 Quemado', 'Pierde su proficiencia al final del turno; tira el daño dos veces y usa la menor.'],
+        ['❄ Congelado', 'No actúa; salvación de STR al final del turno. El fuego lo descongela.'],
+        ['💫 Confuso', 'd8 al inicio del turno: puede atacarse a sí mismo.'],
+        ['😵 Retroceso', 'Desventaja en ataques, pruebas y salvaciones hasta el final de su turno.'],
+      ] } },
+      { p: 'Al cambiar de turno una ventana muestra lo que toca: daño por estado y las tiradas para librarse. Si tu criatura no puede actuar, sus botones de ataque se apagan con el motivo.' },
+    ],
+    ver: ['efectos'],
+  },
+  {
+    id: 'efectos',
+    titulo: 'Efectos con duración',
+    resumen: 'El reloj morado: movimientos que duran varias rondas.',
+    para: 'todos',
+    bloques: [
+      { p: 'Algunos movimientos duran un tiempo (por ejemplo "1 minuto" = 10 rondas). Mientras duran, sale un **reloj morado** junto a quien lo tiene, con las rondas que le quedan. Tócalo para leer el efecto.' },
+      { nota: 'Es solo un recordatorio: la app no aplica el efecto. Caduca solo al llegar su ronda o al terminar el combate.' },
+    ],
+    ver: ['estados'],
+  },
+  {
+    id: 'clima',
+    titulo: 'El clima',
+    resumen: 'Sol, lluvia, arena, granizo, nieve y niebla, y lo que cambian.',
+    para: 'todos',
+    bloques: [
+      { p: 'El DM pone el clima; se ve arriba al centro y en el fondo del campo. La app aplica sola sus reglas:' },
+      { tabla: { cols: ['Clima', 'Efecto'], filas: [
+        ['☀ Sol', 'El daño de Fuego se tira dos veces y se usa la mayor; el de Agua, la menor.'],
+        ['🌧 Lluvia', 'Al revés: Agua con ventaja, Fuego con desventaja.'],
+        ['🏜 Tormenta de arena', '+1 AC a los Pokémon de Roca. Si la provocó un Pokémon, daña al final de cada turno a los que no comparten tipo con él.'],
+        ['🌨 Granizo', 'Si lo provocó un Pokémon, daña al final de cada turno a los que no comparten tipo con él.'],
+        ['❄ Nieve', '+1 AC a los Pokémon de Hielo.'],
+      ] } },
+      { nota: 'Si el atacante está Quemado, la ventaja del clima y la desventaja de la quemadura se anulan.' },
+    ],
+    ver: ['atacar'],
+  },
+  {
+    id: 'capturar',
+    titulo: 'Capturar un Pokémon',
+    resumen: 'Lanzar la pokébola, la tirada y el apodo.',
+    para: 'trainer',
+    bloques: [
+      { pasos: [
+        'Con pokébolas en la mochila, sale una **pokébola** junto a la tarjeta de cada Pokémon salvaje. Tócala y elige cuál lanzar.',
+        '**Tirada de captura**: d20 + Animal Handling (se suma solo). Si el Pokémon tiene un estado, tiras con ventaja. Algunas pokébolas piden marcar una condición.',
+        'Con la captura automática activa, el servidor compara con la dificultad y toda la mesa ve el resultado.',
+        'Si lo atrapas, le pones **apodo**. Atrapar da 1/5 de la experiencia de derrotarlo.',
+      ] },
+    ],
+    ver: ['experiencia'],
+  },
+]

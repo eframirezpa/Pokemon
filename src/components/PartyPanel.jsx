@@ -1,3 +1,4 @@
+import { tituloDe } from '../lib/glosario'
 import { useState, useEffect } from 'react'
 import { X, Users } from 'lucide-react'
 import { apiFetch } from '../api'
@@ -20,7 +21,7 @@ function MiniStat({ label, value, tone }) {
       ? 'border-acento bg-tinte/15 text-tinte'
       : 'border-texto-2/50 bg-superficie text-texto'
   return (
-    <div className={`border rounded px-1 py-0.5 text-center leading-none ${cls}`}>
+    <div title={tituloDe(label)} className={`border rounded px-1 py-0.5 text-center leading-none ${cls}`}>
       <p className="text-[4px] font-black uppercase">{label}</p>
       <p className="text-[7px] font-black">{value ?? 0}</p>
     </div>
@@ -117,13 +118,13 @@ export function PlayerCard({ char: c, pres, invId, hideHp, onCharClick, onPokemo
             <div className="relative w-[31px] h-[31px] rounded-full overflow-hidden border border-separador bg-relleno-2 flex items-center justify-center">
               {pres?.avatar_face_url
                 ? <img src={pres.avatar_face_url} alt="" className="w-full h-full object-cover" onError={e => { e.target.style.display = 'none' }} />
-                : <span className="text-[9px] font-black text-texto-2">{initials}</span>}
+                : <span className="text-[10px] font-black text-texto-2">{initials}</span>}
             </div>
           </div>
           <TerrenoPiso terreno={c.personaje_terreno} width={31} />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-bold text-texto text-[9px] truncate">{c.nombre_personaje || 'Sin nombre'}</p>
+            <p className="font-bold text-texto text-[12px] truncate">{c.nombre_personaje || 'Sin nombre'}</p>
             <HpBar cur={c.personaje_current_hp} max={c.personaje_hp} showNumbers={!hideHp} />
             {/* Debajo de la barra: junto al nombre no cabía más con el avatar
                 y los MiniStat al lado. */}

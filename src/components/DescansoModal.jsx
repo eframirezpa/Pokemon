@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useAutoConfirmar } from '../hooks/useAutoConfirmar'
 import { X, BedDouble } from 'lucide-react'
 import { apiFetch } from '../api'
 import PokeballSpinner from './PokeballSpinner'
@@ -104,6 +105,9 @@ export default function DescansoModal({ personajeId, onClose, onDone }) {
     finally { setEnviando(false) }
   }
 
+  // Con el dado de la app la tirada ya está decidida: se aplica sola
+  const auto = useAutoConfirmar(paso === 'tirada' && tirada !== '' && !enviando, enviarCorto, 1000)
+
   const titulo = paso === 'dados' || paso === 'tirada' ? 'Short rest'
     : paso === 'listo' ? 'Descanso aplicado'
     : 'Tomar un descanso'
@@ -193,7 +197,7 @@ export default function DescansoModal({ personajeId, onClose, onDone }) {
                       className="shrink-0 accent-indigo-600 disabled:cursor-not-allowed" />
                     <span className="min-w-0">
                       <span className="block text-sm text-texto truncate">{f.nombre}</span>
-                      <span className={`block text-[11px] ${f.caido ? 'text-peligro font-semibold' : 'text-texto-2'}`}>{f.sub}</span>
+                      <span className={`block text-[12px] ${f.caido ? 'text-peligro font-semibold' : 'text-texto-2'}`}>{f.sub}</span>
                     </span>
                   </label>
                 ))}
@@ -212,7 +216,7 @@ export default function DescansoModal({ personajeId, onClose, onDone }) {
                 onChange={e => setDados(e.target.value.replace(/[^0-9]/g, ''))}
                 onBlur={() => setDados(String(nDados))}
                 className="w-full px-3 py-2 text-sm text-center text-texto border border-separador rounded-lg bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
-              <p className="text-[11px] text-texto-2">Disponibles: {elegido.dados}</p>
+              <p className="text-[12px] text-texto-2">Disponibles: {elegido.dados}</p>
             </div>
           )}
 
@@ -225,14 +229,14 @@ export default function DescansoModal({ personajeId, onClose, onDone }) {
               </p>
               <div className="flex items-center gap-2">
                 <input type="number" min={nDados} max={maxTirada} value={tirada} autoFocus
-                  onChange={e => setTirada(e.target.value)}
+                  onChange={e => { auto.desarmar(); setTirada(e.target.value) }}
                   placeholder={`Entre ${nDados} y ${maxTirada}`}
                   className="w-full px-3 py-2 text-sm text-center text-texto border border-separador rounded-lg bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
                 {/* Solo los dados: el modificador de CON lo suma el servidor */}
                 <BotonDado notacion={`${nDados}d${elegido.cara || 6}`} usar="dado" etiqueta="Descanso corto"
-                  onResultado={v => setTirada(String(v))} className="w-9 h-9" />
+                  onResultado={v => { setTirada(String(v)); auto.armar() }} className="w-9 h-9" />
               </div>
-              <p className="text-[11px] text-texto-2">
+              <p className="text-[12px] text-texto-2">
                 Al resultado se le suma el modificador de CON por cada dado gastado.
                 Todo va a los puntos de golpe, sin pasar del máximo.
               </p>

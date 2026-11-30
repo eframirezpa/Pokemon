@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { useAutoConfirmar } from '../../hooks/useAutoConfirmar'
 import { X, Swords } from 'lucide-react'
 import BotonDado, { AvisoDesventaja } from '../dados/BotonDado'
+import BotonAtras from '../ui/BotonAtras'
 import { tiradaArma, danoArma } from '../../lib/armaDano'
 
 const signo = m => (m >= 0 ? `+${m}` : `${m}`)
@@ -12,12 +14,15 @@ const signo = m => (m >= 0 ? `+${m}` : `${m}`)
 // stat con el que se atacó. En un crítico se tiran el doble de dados; el daño
 // fijo (sin arma, cerbatana) no se duplica.
 // menorDeDos: motivo (Quemado) → los dados se tiran dos veces y se usa el menor.
-export default function DanoArmaModal({ arma, dados, tipo = null, elemental = false, mod = 0, statKey = null, critico = false, onConfirmar, onOmitir, menorDeDos = null }) {
+export default function DanoArmaModal({ arma, dados, tipo = null, elemental = false, mod = 0, statKey = null, critico = false, onConfirmar, onOmitir, onAtras = null, menorDeDos = null }) {
   const [valor, setValor] = useState('')
   const t = tiradaArma(dados, critico)
   const dano = danoArma(dados, { valor, mod, critico })
   const fuera = !!t && valor !== '' && !dano
   const nombre = arma ? arma.weapon_type_name : 'Sin arma'
+  const confirmar = () => { if (dano) onConfirmar({ ...dano, tipo: tipo || null }) }
+  // Con el dado de la app se sigue solo
+  const auto = useAutoConfirmar(!!dano, confirmar)
 
   return (
     <div className="fixed inset-0 z-[125] flex items-end sm:items-center justify-center sm:p-4 bg-black/50 animate-velo">
@@ -41,13 +46,13 @@ export default function DanoArmaModal({ arma, dados, tipo = null, elemental = fa
           <div className="flex items-center justify-center gap-1.5 font-black">
             {t ? (
               <>
-                <input type="number" value={valor} onChange={e => setValor(e.target.value)} placeholder={t.notacion}
+                <input type="number" value={valor} onChange={e => { auto.desarmar(); setValor(e.target.value) }} placeholder={t.notacion}
                   className={`w-16 h-10 text-center rounded-xl border-2 bg-superficie tabular-nums text-white
                               placeholder:text-texto-2 placeholder:text-xs focus:outline-none focus:ring-2 focus:ring-sky-400/60 ${
                     fuera ? 'border-acento' : critico ? 'border-tinte/60' : 'border-separador'}`} />
                 <BotonDado notacion={t.notacion} usar="dado" className="w-10 h-10 rounded-xl"
                   menorDeDos={!!menorDeDos} motivo={menorDeDos}
-                  etiqueta={`Daño de ${nombre}`} onResultado={v => setValor(String(v))} />
+                  etiqueta={`Daño de ${nombre}`} onResultado={v => { setValor(String(v)); auto.armar() }} />
               </>
             ) : (
               <span className="h-10 px-3 rounded-xl border-2 border-separador flex items-center text-white tabular-nums">{dados.valor}</span>
@@ -63,21 +68,22 @@ export default function DanoArmaModal({ arma, dados, tipo = null, elemental = fa
             </span>
           </div>
 
-          <p className="text-center text-[11px] text-texto-2 leading-relaxed">
+          <p className="text-center text-[12px] text-texto-2 leading-relaxed">
             {t ? `Tira ${t.notacion}${critico ? ' (doble por crítico)' : ''}: entre ${t.min} y ${t.max}` : 'Daño fijo'}
             {statKey && ` · más ${statKey}`}{tipo && ` · ${tipo}`}
           </p>
           {elemental && (
-            <p className="text-center text-[11px] text-texto-2">
+            <p className="text-center text-[12px] text-texto-2">
               Proyectil elemental: el daño es de tipo <b className="text-texto">{tipo}</b> y contra un Pokémon cuentan sus debilidades, resistencias e inmunidades.
             </p>
           )}
-          {fuera && <p className="text-center text-[11px] text-tinte font-medium">Con {t.notacion} sale entre {t.min} y {t.max}.</p>}
+          {fuera && <p className="text-center text-[12px] text-tinte font-medium">Con {t.notacion} sale entre {t.min} y {t.max}.</p>}
         </div>
 
         <div className="px-4 py-3 border-t border-separador flex items-center justify-end gap-2">
+          <BotonAtras onClick={onAtras} className="mr-auto" />
           <button onClick={onOmitir} className="text-xs font-bold text-texto hover:text-white px-3 py-2">Sin daño</button>
-          <button disabled={!dano} onClick={() => onConfirmar({ ...dano, tipo: tipo || null })}
+          <button disabled={!dano} onClick={confirmar}
             className="text-xs font-black uppercase tracking-wide text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-4 py-2 rounded-lg transition-colors">
             Lanzar daño
           </button>

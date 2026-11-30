@@ -102,7 +102,7 @@ export default function DadosProvider({ children, nombre, puedeOcultar = false, 
             {resultado.etiqueta && <p className="text-[11px] font-black uppercase tracking-widest text-tinte">{resultado.etiqueta}</p>}
             <p className="text-4xl font-bold tracking-[-.03em] text-white tabular-nums leading-tight">{resultado.r.total}</p>
             <p className="text-xs text-texto">{detalle(resultado.r)}</p>
-            {resultado.oculta && <p className="text-[10px] font-bold text-tinte mt-0.5">Tirada oculta: solo tú la ves</p>}
+            {resultado.oculta && <p className="text-[12px] font-bold text-tinte mt-0.5">Tirada oculta: solo tú la ves</p>}
           </div>
         </div>
       )}

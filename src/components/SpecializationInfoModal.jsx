@@ -40,7 +40,7 @@ export default function SpecializationInfoModal({ spec, bonos, onClose, theme = 
           <div className="flex items-center gap-2 min-w-0">
             <h3 className={`font-bold text-sm truncate ${t.title}`}>{spec.specialization_name}</h3>
             {has(spec.specialization_pokemon_type_name) && (
-              <span className={`text-[10px] font-bold rounded-full px-1.5 py-0.5 shrink-0 ${t.chip}`}>{spec.specialization_pokemon_type_name}</span>
+              <span className={`text-[12px] font-bold rounded-full px-1.5 py-0.5 shrink-0 ${t.chip}`}>{spec.specialization_pokemon_type_name}</span>
             )}
           </div>
           <button onClick={onClose} className={`shrink-0 ml-2 ${t.close}`}><X size={18} /></button>

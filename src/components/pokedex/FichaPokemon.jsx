@@ -77,7 +77,7 @@ function FichasCombate({ pk, compacta, className }) {
           <span className="block space-y-0.5 pt-0.5">
             {velocidades.map((v, i) => (
               <span key={i} className="block text-[13px] leading-tight tracking-normal truncate">
-                {v.valor}{v.nombre && <span className="ml-1 text-[11px] font-medium text-[#4A4A50]">{v.nombre}</span>}
+                {v.valor}{v.nombre && <span className="ml-1 text-[12px] font-medium text-[#4A4A50]">{v.nombre}</span>}
               </span>
             ))}
           </span>} />
@@ -154,7 +154,7 @@ export function Habilidades({ entradas, abilities, compacta = false }) {
             <div key={aid} className="bg-superficie rounded-grupo px-4 py-2.5">
               <p className="flex items-center gap-2 text-[15px] font-semibold text-texto">
                 {ab ? ab.ability_name : `Habilidad #${aid}`}
-                {hidden && <span className="text-[11px] font-semibold px-1.5 py-px rounded-md bg-relleno text-texto-2">Oculta</span>}
+                {hidden && <span className="text-[12px] font-semibold px-1.5 py-px rounded-md bg-relleno text-texto-2">Oculta</span>}
               </p>
               {ab?.ability_description && <p className="text-[13px] text-texto-2 leading-snug mt-0.5">{ab.ability_description}</p>}
             </div>
@@ -186,7 +186,7 @@ export function Evoluciones({ evoluciones, onNavigate = null }) {
       {evoluciones.map(ev => (
         <div key={ev.evolution_id} className="px-2 py-2 flex items-center justify-center gap-1">
           <Especie onNavigate={onNavigate} id={ev.evolution_from_pokemon_id} sprite={ev.from_sprite} nombre={ev.from_name} />
-          <span className="flex flex-col items-center text-[11px] text-texto-2 px-1 min-w-0">
+          <span className="flex flex-col items-center text-[12px] text-texto-2 px-1 min-w-0">
             <ChevronRight size={16} className="text-tinte" aria-hidden />
             <span className="capitalize">{ev.evolution_condition_1_type}</span>
             <span className="font-semibold text-texto">{ev.evolution_condition_1_value}</span>
