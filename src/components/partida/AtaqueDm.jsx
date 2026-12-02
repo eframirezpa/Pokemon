@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Crosshair, Megaphone, Shield, Heart, Check, X as Equis } from 'lucide-react'
+import { Crosshair, Megaphone, Shield, Check, X as Equis } from 'lucide-react'
 import { apiFetch } from '../../api'
 import Hoja from '../ui/Hoja'
 import Boton from '../ui/Boton'
@@ -7,13 +7,13 @@ import FormulaAtaqueModal from '../FormulaAtaqueModal'
 import DanoMoveModal from '../DanoMoveModal'
 import { tieneDano, esCuracion } from '../../lib/danoMove'
 import { relacionContra, danoTrasRelacion, etiquetaRelacion, cuentaRelacion, aplicaStab } from '../../lib/objetivos'
-import { getEffectivenessRows, effectivenessByNames, typeNamesByIds } from '../../lib/typeEffect'
-import { construirSkillsTrainer, statModPokemon } from '../../lib/trainerStats'
-import { acDelTrainer } from '../../lib/trainerCombatShared'
-import { hpValues } from '../../lib/hp'
+import { effectivenessByNames } from '../../lib/typeEffect'
+import { statModPokemon } from '../../lib/trainerStats'
+import { useObjetivosDm } from '../../hooks/useObjetivosDm'
+import ListaObjetivosDm from './ListaObjetivosDm'
 import { clavesEstados, cambiarEstados, desventajaAtaque, desventajaSalvacion, danoMenorDeDos, alternarEstado, esVolatil, enGracia, estadosInmunes, etiquetaEstado, leerEstados, ESTADOS } from '../../lib/estados'
 import { estadoDeMovimiento } from '../../lib/estadoMovimiento'
-import { ajusteDanoClima, bonoAcPorClima } from '../../lib/clima'
+import { ajusteDanoClima } from '../../lib/clima'
 import { rondasDeDuracion, clavePokemon, clavePersonaje, claveCampo } from '../../lib/efectos'
 
 const STATS = ['str', 'dex', 'con', 'int', 'wis', 'cha']
@@ -37,8 +37,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
                                    clima = null, ponerEfecto = null, onDeshacer = null }) {
   const [paso, setPaso] = useState('objetivo')   // objetivo · formula · salvacion · dano · listo
   const [datosAtacante, setDatosAtacante] = useState(null)
-  const [efectividades, setEfectividades] = useState(null)
-  const [party, setParty] = useState(null)
+  const { listo, efectividades, objetivos, cargarObjetivo } = useObjetivosDm({ partidaId, presentes, invocados, clima })
   const [objetivo, setObjetivo] = useState(null) // { tipo, nombre, ac, hp, hpMax, tipos, saves, ruta, ... }
   const [cargando, setCargando] = useState(false)
   const [tirada, setTirada] = useState(null)     // { ataque, dificultad, critico, power, pifia }
@@ -48,10 +47,8 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   useEffect(() => {
     let vigente = true
     apiFetch(`/master/pokemon/${atacante.master_pokemon_id}`).then(r => r.json()).then(d => { if (vigente) setDatosAtacante(d) }).catch(() => {})
-    apiFetch(`/personaje/party?id_partida=${partidaId}`).then(r => r.json()).then(d => { if (vigente) setParty(Array.isArray(d) ? d : []) }).catch(() => {})
-    getEffectivenessRows().then(e => { if (vigente) setEfectividades(e) })
     return () => { vigente = false }
-  }, [partidaId, atacante.master_pokemon_id])
+  }, [atacante.master_pokemon_id])
 
   const nombreAtacante = atacante.hidden ? 'El Pokémon' : atacante.name
   const stats = datosAtacante ? STATS.map(k => ({
@@ -60,50 +57,11 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   const prof = Number(datosAtacante?.pokemon_proficient) || 2
   const stab = aplicaStab(move.move_type, [atacante.type1, atacante.type2].filter(Boolean)) ? (Number(datosAtacante?.personaje_pokemon_stab) || 0) : 0
 
-  // Objetivos: los entrenadores conectados y su Pokémon invocado
-  const objetivos = []
-  const vistos = new Set()
-  for (const p of presentes) {
-    if (p.role === 'master' || p.personaje_id == null) continue
-    const k = String(p.personaje_id)
-    if (vistos.has(k)) continue
-    vistos.add(k)
-    const c = (party || []).find(x => String(x.id_personaje) === k)
-    if (!c) continue
-    objetivos.push({ clave: `t-${k}`, tipo: 'trainer', id_personaje: c.id_personaje, nombre: c.nombre_personaje,
-      sprite: p.avatar_face_url || null, hp: c.personaje_current_hp ?? c.personaje_hp, hpMax: c.personaje_hp,
-      estados: c.personaje_estados || null, estadosMeta: c.personaje_estados_meta || null })
-    const inv = k in invocados ? invocados[k] : p.pokemon_invocado
-    const pk = inv != null ? (c.pokemons || []).find(x => String(x.id_personaje_pokemon) === String(inv)) : null
-    if (pk) objetivos.push({ clave: `p-${pk.id_personaje_pokemon}`, tipo: 'pokemon', id_personaje: c.id_personaje,
-      id_personaje_pokemon: pk.id_personaje_pokemon, nombre: pk.pokemon_apodo, dueno: c.nombre_personaje,
-      sprite: (pk.pokemon_is_shiny && pk.pokemon_media_sprite_shiny) || pk.pokemon_media_sprite || pk.pokemon_media_main,
-      hp: pk.pokemon_current_hp ?? pk.pokemon_hp, hpMax: pk.pokemon_hp,
-      estados: pk.personaje_pokemon_estados || null, estadosMeta: pk.personaje_pokemon_estados_meta || null })
-  }
-
-  // AC, tipos y salvaciones del objetivo elegido: de su ficha, con las mismas
-  // reglas que usa la pantalla del jugador
+  // AC, tipos y salvaciones del objetivo elegido: de su ficha (useObjetivosDm)
   const elegir = async (o) => {
     setCargando(true)
     try {
-      if (o.tipo === 'trainer') {
-        const d = await apiFetch(`/personaje/${o.id_personaje}/full`).then(r => r.json())
-        const { dexMod, stats: st } = construirSkillsTrainer(d)
-        const { max } = hpValues(d)
-        setObjetivo({ ...o, ac: acDelTrainer(d, dexMod), tipos: [], hpMax: max ?? o.hpMax, saves: st, prof: Number(d.personaje_prof) || 2 })
-      } else {
-        const d = await apiFetch(`/personaje/${o.id_personaje}/pokemon/${o.id_personaje_pokemon}`).then(r => r.json())
-        const tipos = typeNamesByIds(efectividades, d.personaje_pokemon_type_1, d.personaje_pokemon_type_2)
-        const tiposObj = tipos.length ? tipos : [d.pokemon_type_1, d.pokemon_type_2].filter(Boolean)
-        // Roca en tormenta de arena y Hielo en la nieve: +1 AC
-        const porClima = bonoAcPorClima(clima, tiposObj)
-        const acBase = Number(d.personaje_pokemon_ac) || null
-        setObjetivo({ ...o, ac: acBase != null ? acBase + porClima.bono : null, acNota: porClima.motivo,
-          tipos: tiposObj,
-          saves: STATS.map(k => ({ key: k.toUpperCase(), mod: statModPokemon(d, k), prof: !!d.stats?.[`pokemon_stats_${k}_prof`] })),
-          prof: Number(d.pokemon_proficient) || 2 })
-      }
+      setObjetivo(await cargarObjetivo(o))
       setPaso('formula')
     } catch { /* sin ficha no se puede seguir: queda en el selector */ } finally { setCargando(false) }
   }
@@ -392,30 +350,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
     <Hoja z="z-[126]" ancho="sm:max-w-md" onClose={onCerrar}
       titulo={<span className="flex items-center gap-2"><Crosshair size={18} className="text-tinte" /> {move.move_name}</span>}>
       <p className="text-[13px] text-texto-2 -mt-1 mb-3">{atacante.name}{atacante.hidden ? ' (oculto)' : ''} · ¿a quién ataca?</p>
-      {!party || !efectividades ? (
-        <p className="text-[13px] text-texto-2">Cargando la party…</p>
-      ) : (
-        <ul className="rounded-xl bg-superficie divide-y divide-separador overflow-hidden">
-          {objetivos.length === 0 && <li className="px-3 py-3 text-[13px] text-texto-2">No hay entrenadores conectados.</li>}
-          {objetivos.map(o => (
-            <li key={o.clave}>
-              <button type="button" disabled={cargando || !datosAtacante} onClick={() => elegir(o)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-relleno disabled:opacity-50 ${o.tipo === 'pokemon' ? 'pl-8' : ''}`}>
-                {o.sprite
-                  ? <img src={o.sprite} alt="" className={`w-9 h-9 shrink-0 ${o.tipo === 'trainer' ? 'rounded-full object-cover bg-relleno' : 'object-contain'}`} onError={e => { e.currentTarget.style.visibility = 'hidden' }} />
-                  : <span className="w-9 h-9 rounded-full bg-relleno shrink-0" />}
-                <span className="flex-1 min-w-0">
-                  <span className="block text-[15px] font-semibold truncate">{o.nombre}</span>
-                  <span className="block text-[12px] text-texto-2">{o.tipo === 'pokemon' ? `Pokémon de ${o.dueno}` : 'Entrenador'}</span>
-                </span>
-                <span className="flex items-center gap-1 text-[12px] text-texto-2 tabular-nums shrink-0">
-                  <Heart size={12} className="text-peligro" /> {o.hp}/{o.hpMax}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ListaObjetivosDm objetivos={objetivos} listo={listo} deshabilitado={cargando || !datosAtacante} onElegir={elegir} />
       <div className="mt-3 flex items-center justify-between gap-2">
         <span className="flex items-center gap-1 text-[12px] text-texto-2"><Shield size={12} /> La AC se lee de su ficha al elegirlo</span>
         <Boton variante="tintado" tamano="sm" onClick={() => { anunciar(`${nombreAtacante} ha usado el movimiento ${move.move_name}`, { objetivo: null }); onCerrar() }}>

@@ -9,6 +9,9 @@ import { BotonParche } from '../NotasParche'
 import { apiFetch } from '../../api'
 import RepartoXpDm from '../partida/RepartoXpDm'
 import AtaqueDm from '../partida/AtaqueDm'
+import AtaqueNpc from '../partida/AtaqueNpc'
+import NpcFichaModal from '../NpcFichaModal'
+import { incapacitado } from '../../lib/estados'
 import TiradaSalvacion from '../partida/TiradaSalvacion'
 import ResolverAtaques from '../partida/ResolverAtaques'
 import { EstadosPopup } from '../EstadosControl'
@@ -19,7 +22,7 @@ import BotonIcono from '../partida/BotonIcono'
 import AyudaSala from '../partida/AyudaSala'
 import RegistroActividad from '../partida/RegistroActividad'
 
-export default function VentanasCombate({ abrirCerrarLog, alternarIconos, anotarDeshacer, aplicarEstadosTurno, ataqueDm, avisoBloqueo, cambiarEtiquetas, colaEstadosTurno, confirmarSalir, danoAuto, entEstadosCampo, estadosCampo, etiquetas, handleHpChange, handleNpcHp, inmunesEstadosCampo, isPhoneLandscape, logEndRef, logOpen, navigate, nuevasLog, ocultarIconos, ponerEfecto, setAtaqueDm, setAvisoBloqueo, setColaEstadosTurno, setConfirmarSalir, setEstadoCampo, setEstadosCampo, setShowAyuda, setShowPendientes, showAyuda, showPendientes, totalPendientes, xpPendientes, xpRevisar }) {
+export default function VentanasCombate({ anunciarAtaqueNpc, ataqueNpc, fichaNpc, handleNpcAttack, setAtaqueNpc, setFichaNpc, abrirCerrarLog, alternarIconos, anotarDeshacer, aplicarEstadosTurno, ataqueDm, avisoBloqueo, cambiarEtiquetas, colaEstadosTurno, confirmarSalir, danoAuto, entEstadosCampo, estadosCampo, etiquetas, handleHpChange, handleNpcHp, inmunesEstadosCampo, isPhoneLandscape, logEndRef, logOpen, navigate, nuevasLog, ocultarIconos, ponerEfecto, setAtaqueDm, setAvisoBloqueo, setColaEstadosTurno, setConfirmarSalir, setEstadoCampo, setEstadosCampo, setShowAyuda, setShowPendientes, showAyuda, showPendientes, totalPendientes, xpPendientes, xpRevisar }) {
   const { activeNpcs, activePokemons, ataquesJugador, capturaFx, clima, consumirAtaqueJugador, id, iniciativa, invocados, isMaster, log, presentes, resultadoAtaque, salvacionPedida, salvacionResultado, sendActivity, sendAtaqueResultado, sendAttack, sendMasterMessage, sendPartyUpdate, sendSalvacionPedida, sendSalvacionResultado, setResultadoAtaque, setSalvacionPedida, user } = useSala()
   return (
     <>
@@ -54,6 +57,42 @@ export default function VentanasCombate({ abrirCerrarLog, alternarIconos, anotar
             },
           })}
           onCerrar={() => setAtaqueDm(null)} />
+      )}
+
+      {/* Ficha del NPC invocado: solo la ve el DM; desde ella se lanza cada acción */}
+      {isMaster && fichaNpc && (() => {
+        const n = activeNpcs.find(x => x.uid === fichaNpc.uid)
+        if (!n || n.master_npc_id == null) return null
+        return (
+          <NpcFichaModal idNpc={n.master_npc_id} hpActual={n.hp_current} bloqueo={incapacitado(n.estados, n.estadosMeta) || null}
+            pestanaInicial="acciones" onClose={() => setFichaNpc(null)}
+            onAccion={(accion, detalle) => { setFichaNpc(null); handleNpcAttack(n, accion, detalle) }} />
+        )
+      })()}
+
+      {/* Ataque de un NPC del DM contra un jugador, con las acciones de su ficha */}
+      {isMaster && ataqueNpc && (
+        <AtaqueNpc key={`npc-${ataqueNpc.npc.uid}-${ataqueNpc.accion?.titulo ?? 'elige'}`} partidaId={id}
+          npc={activeNpcs.find(x => x.uid === ataqueNpc.npc.uid) || ataqueNpc.npc}
+          accionInicial={ataqueNpc.accion} detalle={ataqueNpc.detalle} presentes={presentes} invocados={invocados}
+          onAnunciar={(texto, ataque) => {
+            sendMasterMessage(texto)
+            sendActivity(texto, 'master', 'ataque')
+            // soloFx: la línea del registro ya la escribe AtaqueNpc, más completa
+            if (ataque?.moveName) sendAttack({ ...ataque, soloFx: true })
+          }}
+          onSoloAnunciar={() => anunciarAtaqueNpc(ataqueNpc.npc)}
+          onAplicado={sendPartyUpdate}
+          sendSalvacionPedida={sendSalvacionPedida} salvacionResultado={salvacionResultado}
+          restarVida={danoAuto} clima={clima}
+          onDeshacer={({ texto, url, dano }) => anotarDeshacer({
+            clave: `ataque-${Date.now()}`, texto,
+            revertir: async () => {
+              await apiFetch(url, { method: 'PATCH', body: JSON.stringify({ delta_hp: dano }) })
+              sendPartyUpdate()
+            },
+          })}
+          onCerrar={() => setAtaqueNpc(null)} />
       )}
 
       {/* Etapa 7: ataques de los jugadores contra lo del DM */}

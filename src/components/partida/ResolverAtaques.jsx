@@ -10,6 +10,7 @@ import { getEffectivenessRows, effectivenessByNames } from '../../lib/typeEffect
 import { statModPokemon } from '../../lib/trainerStats'
 import { bonoAcPorClima } from '../../lib/clima'
 import { claveCampo } from '../../lib/efectos'
+import { fichaDeDetalle, fichaEfectiva } from '../../lib/npcFicha'
 import { leerEstados, estadosInmunes, clavesEstados, esVolatil, enGracia, etiquetaEstado, desventajaSalvacion, alternarEstado } from '../../lib/estados'
 
 const signo = (n) => (n >= 0 ? `+${n}` : `${n}`)
@@ -21,7 +22,9 @@ const signo = (n) => (n >= 0 ? `+${n}` : `${n}`)
  *
  * - Pokémon con tirada de ataque: se resuelve solo contra su AC.
  * - Pokémon y movimiento con salvación: el DM tira la salvación de su Pokémon.
- * - NPC (sin AC): el DM confirma si acertó.
+ * - NPC: igual que un Pokémon, con la AC y las salvaciones de su ficha
+ *   (lib/npcFicha.js). No tiene tipos, así que no hay efectividad. Si su ficha
+ *   no se pudo leer, el DM confirma a mano si acertó.
  * Si acierta, el daño (con la efectividad de tipo en los movimientos) se resta
  * con el mismo camino que los botones −/+ del DM —salvo con "Daño automático"
  * apagado—, queda la línea en el registro y el jugador recibe un aviso breve.
@@ -38,6 +41,8 @@ const signo = (n) => (n >= 0 ? `+${n}` : `${n}`)
 export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAuto, onHpPokemon, onHpNpc, anunciar, responder, onEstado = null, clima = null, ponerEfecto = null }) {
   const [efect, setEfect] = useState(null)
   const [detalles, setDetalles] = useState({})   // id_master_pokemon → detalle (AC, stats)
+  // id_master_npc → { ac, saves: { STR: n… } } de su ficha, o { error: true } si no se pudo leer
+  const [fichasNpc, setFichasNpc] = useState({})
   const procesando = useRef(null)
   // Ataque acertado que espera el efecto de su proyectil: { a, dano, extra }
   const [efectoPend, setEfectoPend] = useState(null)
@@ -47,6 +52,8 @@ export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAu
   const pk = actual?.objetivo?.tipo === 'pokemon' ? pokemons.find(p => String(p.uid) === String(actual.objetivo.uid)) : null
   const npc = actual?.objetivo?.tipo === 'npc' ? npcs.find(n => String(n.uid) === String(actual.objetivo.uid)) : null
   const det = pk ? detalles[pk.master_pokemon_id] : null
+  const fichaNpc = npc ? fichasNpc[npc.master_npc_id] : null
+  const npcListo = !!fichaNpc && !fichaNpc.error
   const nombreObj = pk ? (pk.hidden ? 'el Pokémon' : pk.name) : npc ? (npc.hidden ? 'alguien' : npc.name) : 'el objetivo'
 
   // Acertó con un proyectil con efecto: antes de cerrar, el paso del efecto.
@@ -65,6 +72,14 @@ export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAu
 
   // Ataque contra un Pokémon que se resuelve solo (sin salvación): null si no aplica
   const resolucionAuto = (a) => {
+    // NPC con ficha: su AC decide, sin efectividad de tipo
+    if (a && npc && npcListo) {
+      if (a.ataque == null && a.dificultad != null) return null   // salvación: la tira el DM
+      const { dano } = danoContra(a)
+      if (a.ataque == null) return { acierto: true, dano, extra: '' }
+      const acierto = !!a.critico || (!a.pifia && a.ataque >= fichaNpc.ac)
+      return { acierto, dano, extra: acierto ? (a.critico ? ' ¡crítico!' : '') : (a.pifia ? ' (¡pifia!)' : '') }
+    }
     if (!a || !pk || !det || !efect) return null
     if (a.ataque == null && a.dificultad != null) return null   // salvación: la tira el DM
     if (a.ataque == null) return { acierto: true, dano: danoContra(a).dano, extra: '' }
@@ -152,7 +167,22 @@ export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAu
     return () => { vigente = false }
   }, [pk, detalles])
 
-  // Lo que se resuelve solo: objetivo que ya no está, y ataque contra un Pokémon
+  // Ficha del NPC del DM (AC y salvaciones), una vez por NPC
+  useEffect(() => {
+    if (!npc || npc.master_npc_id == null || fichasNpc[npc.master_npc_id]) return
+    let vigente = true
+    const id = npc.master_npc_id
+    apiFetch(`/master/npc/${id}`).then(r => (r.ok ? r.json() : Promise.reject(new Error('sin ficha'))))
+      .then(d => {
+        if (!vigente) return
+        const ef = fichaEfectiva(fichaDeDetalle(d))
+        setFichasNpc(x => ({ ...x, [id]: { ac: ef.ac, saves: Object.fromEntries(Object.entries(ef.stats).map(([k, v]) => [k.toUpperCase(), v.save])) } }))
+      })
+      .catch(() => { if (vigente) setFichasNpc(x => ({ ...x, [id]: { error: true } })) })
+    return () => { vigente = false }
+  }, [npc, fichasNpc])
+
+  // Lo que se resuelve solo: objetivo que ya no está, y ataque contra un Pokémon o un NPC
   useEffect(() => {
     if (!actual || procesando.current === actual.id) return
     if (!pk && !npc) {
@@ -177,12 +207,21 @@ export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAu
   const pend = efectoPend && efectoPend.a.id === actual.id ? efectoPend
     : (auto?.acierto && conEfecto(actual) ? { a: actual, dano: auto.dano, extra: auto.extra } : null)
   if (pend) {
-    return <EfectoProyectil key={actual.id} pend={pend} pk={pk} npc={npc} det={det} efect={efect}
+    return <EfectoProyectil key={actual.id} pend={pend} pk={pk} npc={npc} det={det} efect={efect} fichaNpc={npcListo ? fichaNpc : null}
       nombreObj={nombreObj} danoAuto={danoAuto} onEstado={onEstado} finalizar={finalizar} />
   }
 
-  // NPC: no tiene AC, decide el DM
-  if (npc) {
+  // NPC con ficha y movimiento con salvación: la tira el DM con el bono del NPC
+  if (npc && npcListo && actual.ataque == null && actual.dificultad != null) {
+    const attr = String(actual.saveAttr || '').trim().toUpperCase()
+    return <SalvacionDm key={actual.id} a={actual} nombre={npc.name} estados={npc.estados} bono={fichaNpc.saves[attr] ?? 0} nombreObj={nombreObj}
+      dano={danoContra(actual)} danoAuto={danoAuto} terminar={terminar} />
+  }
+  // NPC con ficha: lo demás se resuelve solo (arriba); mientras llega su ficha, se espera
+  if (npc && !fichaNpc) return null
+
+  // NPC sin ficha legible: decide el DM
+  if (npc && !npcListo) {
     const { dano } = danoContra(actual)
     return (
       <Hoja z="z-[124]" ancho="sm:max-w-sm"
@@ -194,7 +233,7 @@ export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAu
           {actual.critico && ' · ¡crítico!'}
         </p>
         <p className="text-[13px] text-texto-2 mt-1">
-          Los NPC no tienen AC en la app: decide tú.{dano > 0 && ` Si acertó, ${danoAuto ? 'se le restan' : 'se anuncian'} ${dano} de daño.`}
+          No se pudo leer la ficha de este NPC: decide tú.{dano > 0 && ` Si acertó, ${danoAuto ? 'se le restan' : 'se anuncian'} ${dano} de daño.`}
         </p>
         <div className="mt-4 grid grid-cols-2 gap-2">
           <Boton variante="tintado" onClick={() => terminar(actual, false, 0)}><Equis size={16} /> Falló</Boton>
@@ -206,17 +245,18 @@ export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAu
 
   // Pokémon con salvación: la tira el DM
   if (pk && det && actual.ataque == null && actual.dificultad != null) {
-    return <SalvacionDm key={actual.id} a={actual} pk={pk} det={det} nombreObj={nombreObj}
+    const k = String(actual.saveAttr || '').trim().toLowerCase()
+    const bono = statModPokemon(det, k) + (det.stats?.[`pokemon_stats_${k}_prof`] ? (Number(det.pokemon_proficient) || 2) : 0)
+    return <SalvacionDm key={actual.id} a={actual} nombre={pk.name} estados={pk.estados} bono={bono} nombreObj={nombreObj}
       dano={danoContra(actual)} danoAuto={danoAuto} terminar={terminar} />
   }
   return null
 }
 
-function SalvacionDm({ a, pk, det, nombreObj, dano, danoAuto, terminar }) {
+// nombre, estados y bono: los del Pokémon o el NPC del DM que tira la salvación
+function SalvacionDm({ a, nombre, estados, bono, nombreObj, dano, danoAuto, terminar }) {
   const attr = String(a.saveAttr || '').trim().toUpperCase()
-  const k = attr.toLowerCase()
-  const desv = desventajaSalvacion(pk.estados, attr)
-  const bono = statModPokemon(det, k) + (det.stats?.[`pokemon_stats_${k}_prof`] ? (Number(det.pokemon_proficient) || 2) : 0)
+  const desv = desventajaSalvacion(estados, attr)
   const [d20, setD20] = useState('')
   const n = Number(d20)
   const valido = Number.isInteger(n) && n >= 1 && n <= 20
@@ -228,9 +268,9 @@ function SalvacionDm({ a, pk, det, nombreObj, dano, danoAuto, terminar }) {
   const auto = useAutoConfirmar(supera === false, aplicarFallo, 1100)
   return (
     <Hoja z="z-[124]" ancho="sm:max-w-sm"
-      titulo={<span className="flex items-center gap-2"><ShieldAlert size={18} className="text-aviso" /> Salvación de {pk.name}</span>}>
+      titulo={<span className="flex items-center gap-2"><ShieldAlert size={18} className="text-aviso" /> Salvación de {nombre}</span>}>
       <p className="text-[15px]">
-        <b>{a.quien}</b> usó <b>{a.move}</b>: {pk.name} tira salvación de <b>{attr}</b> contra <b>DC {a.dificultad}</b>.
+        <b>{a.quien}</b> usó <b>{a.move}</b>: {nombre} tira salvación de <b>{attr}</b> contra <b>DC {a.dificultad}</b>.
       </p>
       <AvisoDesventaja motivo={desv} className="mt-3" />
       <div className="mt-4 flex items-center justify-center gap-2">
@@ -278,13 +318,14 @@ function SalvacionDm({ a, pk, det, nombreObj, dano, danoAuto, terminar }) {
  *   - texto para el registro (somnoliento, velocidad −10…)
  * Lo de área (las criaturas cerca) lo resuelve el DM a mano: se recuerda.
  */
-function EfectoProyectil({ pend, pk, npc, det, efect, nombreObj, danoAuto, onEstado, finalizar }) {
+function EfectoProyectil({ pend, pk, npc, det, efect, fichaNpc = null, nombreObj, danoAuto, onEstado, finalizar }) {
   const { a, dano: danoBase, extra: extraBase } = pend
   const ef = a.proyectil.efecto
   const attr = ef.salvacion
   const k = attr.toLowerCase()
-  // El Pokémon tiene stats; el NPC no: el DM escribe su bono si lo tiene
-  const bonoPk = pk && det ? statModPokemon(det, k) + (det.stats?.[`pokemon_stats_${k}_prof`] ? (Number(det.pokemon_proficient) || 2) : 0) : null
+  // El bono sale de la ficha (Pokémon o NPC); solo si la del NPC no se pudo leer lo escribe el DM
+  const bonoPk = pk && det ? statModPokemon(det, k) + (det.stats?.[`pokemon_stats_${k}_prof`] ? (Number(det.pokemon_proficient) || 2) : 0)
+    : fichaNpc ? (fichaNpc.saves[String(attr).toUpperCase()] ?? 0) : null
   const [bonoNpc, setBonoNpc] = useState('0')
   const bono = bonoPk ?? (Number(bonoNpc) || 0)
   const [d20, setD20] = useState('')

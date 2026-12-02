@@ -48,6 +48,9 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
   const [xpRevisar, setXpRevisar] = useState(0)
   // Ataque de un Pokémon del DM contra un jugador: { atacante, move }
   const [ataqueDm, setAtaqueDm] = useState(null)
+  // NPC del DM: su ataque en curso ({ npc, accion?, detalle? }) y la ficha abierta ({ uid })
+  const [ataqueNpc, setAtaqueNpc] = useState(null)
+  const [fichaNpc, setFichaNpc] = useState(null)
   // Check del DM para apagar el daño automático (situación especial o bug).
   // Solo cambia su propia pantalla, así que se guarda en su navegador por partida.
   const claveDanoAuto = `dano-auto-${id}`
@@ -427,8 +430,14 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
     apiFetch(`/partida/${id}/campo/${uid}`, { method: 'DELETE' }).catch(() => {})
   }
 
-  // Mientras siga oculto no se delata quién atacó, solo que alguien lo hizo
-  const handleNpcAttack = (npc) => {
+  // El NPC ataca con las acciones de su ficha: objetivo, tirada contra su AC
+  // y daño aplicado (AtaqueNpc). accion/detalle llegan cuando se elige desde la ficha.
+  const handleNpcAttack = (npc, accion = null, detalle = null) => {
+    if (!npc) return
+    setAtaqueNpc({ npc, accion, detalle })
+  }
+  // "Solo anunciar": mientras siga oculto no se delata quién atacó, solo que alguien lo hizo
+  const anunciarAtaqueNpc = (npc) => {
     if (!npc) return
     sendActivity(npc.hidden ? 'Un jugador ha atacado' : `El jugador ${npc.name} ha atacado`, 'master', 'ataque')
   }
@@ -484,7 +493,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
           colores del rediseño salen en el gris del panel de combate. */}
       <BarraSuperior cambiarCasillas={cambiarCasillas} counterCfg={counterCfg} deshacerUltimo={deshacerUltimo} eventFlash={eventFlash} fireActive={fireActive} miClaveTurno={miClaveTurno} pilaDeshacer={pilaDeshacer} setConfirmarSalir={setConfirmarSalir} setShowPendientes={setShowPendientes} terminarTurno={terminarTurno} totalPendientes={totalPendientes} turnoActual={turnoActual} turnoBusy={turnoBusy} />
 
-      <VentanasCombate abrirCerrarLog={abrirCerrarLog} alternarIconos={alternarIconos} anotarDeshacer={anotarDeshacer} aplicarEstadosTurno={aplicarEstadosTurno} ataqueDm={ataqueDm} avisoBloqueo={avisoBloqueo} cambiarEtiquetas={cambiarEtiquetas} colaEstadosTurno={colaEstadosTurno} confirmarSalir={confirmarSalir} danoAuto={danoAuto} entEstadosCampo={entEstadosCampo} estadosCampo={estadosCampo} etiquetas={etiquetas} handleHpChange={handleHpChange} handleNpcHp={handleNpcHp} inmunesEstadosCampo={inmunesEstadosCampo} isPhoneLandscape={isPhoneLandscape} logEndRef={logEndRef} logOpen={logOpen} navigate={navigate} nuevasLog={nuevasLog} ocultarIconos={ocultarIconos} ponerEfecto={ponerEfecto} setAtaqueDm={setAtaqueDm} setAvisoBloqueo={setAvisoBloqueo} setColaEstadosTurno={setColaEstadosTurno} setConfirmarSalir={setConfirmarSalir} setEstadoCampo={setEstadoCampo} setEstadosCampo={setEstadosCampo} setShowAyuda={setShowAyuda} setShowPendientes={setShowPendientes} showAyuda={showAyuda} showPendientes={showPendientes} totalPendientes={totalPendientes} xpPendientes={xpPendientes} xpRevisar={xpRevisar} />
+      <VentanasCombate anunciarAtaqueNpc={anunciarAtaqueNpc} ataqueNpc={ataqueNpc} fichaNpc={fichaNpc} handleNpcAttack={handleNpcAttack} setAtaqueNpc={setAtaqueNpc} setFichaNpc={setFichaNpc} abrirCerrarLog={abrirCerrarLog} alternarIconos={alternarIconos} anotarDeshacer={anotarDeshacer} aplicarEstadosTurno={aplicarEstadosTurno} ataqueDm={ataqueDm} avisoBloqueo={avisoBloqueo} cambiarEtiquetas={cambiarEtiquetas} colaEstadosTurno={colaEstadosTurno} confirmarSalir={confirmarSalir} danoAuto={danoAuto} entEstadosCampo={entEstadosCampo} estadosCampo={estadosCampo} etiquetas={etiquetas} handleHpChange={handleHpChange} handleNpcHp={handleNpcHp} inmunesEstadosCampo={inmunesEstadosCampo} isPhoneLandscape={isPhoneLandscape} logEndRef={logEndRef} logOpen={logOpen} navigate={navigate} nuevasLog={nuevasLog} ocultarIconos={ocultarIconos} ponerEfecto={ponerEfecto} setAtaqueDm={setAtaqueDm} setAvisoBloqueo={setAvisoBloqueo} setColaEstadosTurno={setColaEstadosTurno} setConfirmarSalir={setConfirmarSalir} setEstadoCampo={setEstadoCampo} setEstadosCampo={setEstadosCampo} setShowAyuda={setShowAyuda} setShowPendientes={setShowPendientes} showAyuda={showAyuda} showPendientes={showPendientes} totalPendientes={totalPendientes} xpPendientes={xpPendientes} xpRevisar={xpRevisar} />
 
       <AvisosEvento fightChars={fightChars} fightMsg={fightMsg} introPhase={introPhase} isPhone={isPhone} isPhoneLandscape={isPhoneLandscape} onClima={onClima} onIniciativa={onIniciativa} showHeal={showHeal} showHit={showHit} showPrize={showPrize} terminarTurno={terminarTurno} turnoBusy={turnoBusy} />
 
@@ -493,7 +502,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
 
         <BotonesLaterales onPokedexJugador={onPokedex} setNombresPersonaje={setNombresPersonaje} setPokedexInspectId={setPokedexInspectId} setPokedexInspectLevel={setPokedexInspectLevel} setPokedexInspectListo={setPokedexInspectListo} setPokedexLibre={setPokedexLibre} setShowInfo={setShowInfo} setShowIniciativa={setShowIniciativa} setShowItems={setShowItems} setShowMapa={setShowMapa} setShowNotas={setShowNotas} setShowParty={setShowParty} />
 
-        <CentroSala actor={actor} abrirTransferencia={abrirTransferencia} aliados={aliados} attackFx={attackFx} ballIcon={ballIcon} cambiarCapturaAuto={cambiarCapturaAuto} cambiarDanoAuto={cambiarDanoAuto} counterCfg={counterCfg} danoAuto={danoAuto} efectosPorClave={efectosPorClave} golpeados={golpeados} guardarPlegadas={guardarPlegadas} handleCast={handleCast} handleHpChange={handleHpChange} handleNpcAttack={handleNpcAttack} handleNpcHp={handleNpcHp} handleNpcRemove={handleNpcRemove} handleNpcToggleHidden={handleNpcToggleHidden} handleRemove={handleRemove} handleToggleBall={handleToggleBall} handleToggleHidden={handleToggleHidden} hasPokeballs={hasPokeballs} isPhone={isPhone} liveThrowTarget={liveThrowTarget} onHeal={onHeal} onHit={onHit} openThrowPanel={openThrowPanel} partyOculta={partyOculta} partyVista={partyVista} plegadas={plegadas} pokeballs={pokeballs} rondaActual={rondaActual} sacarEfecto={sacarEfecto} setEstadosCampo={setEstadosCampo} setInspectMasterPoke={setInspectMasterPoke} setMasterMoveInfo={setMasterMoveInfo} setPokedexInspectId={setPokedexInspectId} setPokedexInspectLevel={setPokedexInspectLevel} setPokedexInspectListo={setPokedexInspectListo} setShowNpcPicker={setShowNpcPicker} setShowPokedex={setShowPokedex} setTerrenoTick={setTerrenoTick} setThrowTarget={setThrowTarget} startEvent={startEvent} terrenoTick={terrenoTick} throwBall={throwBall} throwFx={throwFx} throwing={throwing} turnoActual={turnoActual}>
+        <CentroSala setFichaNpc={setFichaNpc} actor={actor} abrirTransferencia={abrirTransferencia} aliados={aliados} attackFx={attackFx} ballIcon={ballIcon} cambiarCapturaAuto={cambiarCapturaAuto} cambiarDanoAuto={cambiarDanoAuto} counterCfg={counterCfg} danoAuto={danoAuto} efectosPorClave={efectosPorClave} golpeados={golpeados} guardarPlegadas={guardarPlegadas} handleCast={handleCast} handleHpChange={handleHpChange} handleNpcAttack={handleNpcAttack} handleNpcHp={handleNpcHp} handleNpcRemove={handleNpcRemove} handleNpcToggleHidden={handleNpcToggleHidden} handleRemove={handleRemove} handleToggleBall={handleToggleBall} handleToggleHidden={handleToggleHidden} hasPokeballs={hasPokeballs} isPhone={isPhone} liveThrowTarget={liveThrowTarget} onHeal={onHeal} onHit={onHit} openThrowPanel={openThrowPanel} partyOculta={partyOculta} partyVista={partyVista} plegadas={plegadas} pokeballs={pokeballs} rondaActual={rondaActual} sacarEfecto={sacarEfecto} setEstadosCampo={setEstadosCampo} setInspectMasterPoke={setInspectMasterPoke} setMasterMoveInfo={setMasterMoveInfo} setPokedexInspectId={setPokedexInspectId} setPokedexInspectLevel={setPokedexInspectLevel} setPokedexInspectListo={setPokedexInspectListo} setShowNpcPicker={setShowNpcPicker} setShowPokedex={setShowPokedex} setTerrenoTick={setTerrenoTick} setThrowTarget={setThrowTarget} startEvent={startEvent} terrenoTick={terrenoTick} throwBall={throwBall} throwFx={throwFx} throwing={throwing} turnoActual={turnoActual}>
 
           {children}
 

@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { ChevronDown, Eye, EyeOff, Minus, Plus, Swords, X } from 'lucide-react'
+import { ChevronDown, Eye, EyeOff, Minus, Plus, ScrollText, Swords, X } from 'lucide-react'
 import { hpPct, hpColor } from '../../lib/partidaShared'
 import NumerosFlotantes from '../NumerosFlotantes'
 import { EstadoTrigger, EstadosChips } from '../EstadosControl'
 import { incapacitado } from '../../lib/estados'
 
-/* Tarjeta de un NPC en el panel del master: vida, ojo para revelarlo y ataque */
-function MasterNpcCard({ npc, onHp, onRemove, onToggleHidden, onAttack, onEstados }) {
+/* Tarjeta de un NPC en el panel del master: vida, ojo para revelarlo, ficha y ataque */
+function MasterNpcCard({ npc, onHp, onRemove, onToggleHidden, onAttack, onEstados, onFicha }) {
   return (
     <div className="relative bg-superficie border border-separador rounded-xl p-3 shadow-lg self-start">
       <NumerosFlotantes valor={npc.hp_current} />
@@ -59,18 +59,28 @@ function MasterNpcCard({ npc, onHp, onRemove, onToggleHidden, onAttack, onEstado
       {incapacitado(npc.estados, npc.estadosMeta) && (
         <p className="mt-2 text-[12px] font-semibold text-aviso">⛔ {incapacitado(npc.estados, npc.estadosMeta)}</p>
       )}
-      <button onClick={() => onAttack(npc)} disabled={!!incapacitado(npc.estados, npc.estadosMeta)}
-        className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 bg-elevada hover:bg-acento-hover
-                   disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-elevada
-                   text-texto hover:text-white text-xs font-bold rounded-lg transition-colors">
-        <Swords size={14} /> Atacar
-      </button>
+      <div className="mt-2 flex items-stretch gap-1.5">
+        {/* La ficha completa (stats, salvaciones, acciones, rasgos): solo la ve el DM */}
+        {onFicha && (
+          <button onClick={() => onFicha(npc)} title="Ver su ficha"
+            className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-elevada hover:bg-relleno-2
+                       text-texto hover:text-white text-xs font-bold rounded-lg transition-colors">
+            <ScrollText size={14} /> Ficha
+          </button>
+        )}
+        <button onClick={() => onAttack(npc)} disabled={!!incapacitado(npc.estados, npc.estadosMeta)}
+          className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-elevada hover:bg-acento-hover
+                     disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-elevada
+                     text-texto hover:text-white text-xs font-bold rounded-lg transition-colors">
+          <Swords size={14} /> Atacar
+        </button>
+      </div>
     </div>
   )
 }
 
 /* Sección de NPC invocados, debajo de la de Pokémon */
-export function MasterNpcFieldPanel({ npcs, max, onAdd, onHp, onRemove, onToggleHidden, onAttack, onEstados = null }) {
+export function MasterNpcFieldPanel({ npcs, max, onAdd, onHp, onRemove, onToggleHidden, onAttack, onEstados = null, onFicha = null }) {
   const full = npcs.length >= max
   const [collapsed, setCollapsed] = useState(false)
   return (
@@ -94,7 +104,7 @@ export function MasterNpcFieldPanel({ npcs, max, onAdd, onHp, onRemove, onToggle
         <div className="mt-2 grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-2 overflow-auto resize-y content-start max-h-[75vh]">
           {npcs.map(n => (
             <MasterNpcCard key={n.uid} npc={n} onHp={onHp} onRemove={onRemove}
-              onToggleHidden={onToggleHidden} onAttack={onAttack} onEstados={onEstados} />
+              onToggleHidden={onToggleHidden} onAttack={onAttack} onEstados={onEstados} onFicha={onFicha} />
           ))}
         </div>
       )}

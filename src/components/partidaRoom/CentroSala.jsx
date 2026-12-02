@@ -21,7 +21,7 @@ import { ladoTalla } from '../../lib/tallas'
 import Escenario from '../partida/Escenario'
 import TarjetasDm from './TarjetasDm'
 
-export default function CentroSala({ actor, abrirTransferencia, aliados, attackFx, ballIcon, cambiarCapturaAuto, cambiarDanoAuto, children, counterCfg, danoAuto, efectosPorClave, golpeados, guardarPlegadas, handleCast, handleHpChange, handleNpcAttack, handleNpcHp, handleNpcRemove, handleNpcToggleHidden, handleRemove, handleToggleBall, handleToggleHidden, hasPokeballs, isPhone, liveThrowTarget, onHeal, onHit, openThrowPanel, partyOculta, partyVista, plegadas, pokeballs, rondaActual, sacarEfecto, setEstadosCampo, setInspectMasterPoke, setMasterMoveInfo, setPokedexInspectId, setPokedexInspectLevel, setPokedexInspectListo, setShowNpcPicker, setShowPokedex, setTerrenoTick, setThrowTarget, startEvent, terrenoTick, throwBall, throwFx, throwing, turnoActual }) {
+export default function CentroSala({ setFichaNpc, actor, abrirTransferencia, aliados, attackFx, ballIcon, cambiarCapturaAuto, cambiarDanoAuto, children, counterCfg, danoAuto, efectosPorClave, golpeados, guardarPlegadas, handleCast, handleHpChange, handleNpcAttack, handleNpcHp, handleNpcRemove, handleNpcToggleHidden, handleRemove, handleToggleBall, handleToggleHidden, hasPokeballs, isPhone, liveThrowTarget, onHeal, onHit, openThrowPanel, partyOculta, partyVista, plegadas, pokeballs, rondaActual, sacarEfecto, setEstadosCampo, setInspectMasterPoke, setMasterMoveInfo, setPokedexInspectId, setPokedexInspectLevel, setPokedexInspectListo, setShowNpcPicker, setShowPokedex, setTerrenoTick, setThrowTarget, startEvent, terrenoTick, throwBall, throwFx, throwing, turnoActual }) {
   const { activeNpcs, activePokemons, background, capturaAuto, capturaFx, changeCounter, clearFight, clima, climaMeta, counters, fight, id, invocados, isMaster, personajeId, presentes, sendActivity, sendBackground, sendClima, sendFight, sendPartyUpdate, sendPrize } = useSala()
   return (
     <>
@@ -61,6 +61,7 @@ export default function CentroSala({ actor, abrirTransferencia, aliados, attackF
               onRemove={handleNpcRemove}
               onToggleHidden={handleNpcToggleHidden}
               onAttack={handleNpcAttack}
+              onFicha={n => setFichaNpc({ uid: n.uid })}
               onEstados={n => setEstadosCampo({ tipo: 'npc', uid: n.uid })}
             />
             <TerrenosMasivoPanel partidaId={id} onAfterChange={() => { sendPartyUpdate(); setTerrenoTick(t => t + 1) }} />

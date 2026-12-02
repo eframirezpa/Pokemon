@@ -14,6 +14,10 @@ export const PARCHES = [
     version: '2.0.0',
     fecha: '2026-11-29',
     cambios: [
+      'NPC con ficha: el DM los crea eligiendo tipo y nivel; traen stats, salvaciones, habilidades y acciones, y se les puede editar todo y agregar feats.',
+      'Los NPC atacan como un entrenador: eligen acción y objetivo, comparan con la AC y restan la vida; sus acciones con salvación las tira el jugador.',
+      'Los ataques de los jugadores a un NPC se resuelven solos con su AC y sus salvaciones.',
+      'El DM ve la ficha completa de sus NPC, por pestañas, desde su lista y desde la tarjeta en la sala.',
       'Manual de juego dentro de la app: en el inicio y en la ayuda de la sala, con buscador y un tema por pantalla.',
       'Escenario nuevo: tus compañeros de pie en el campo, a la izquierda del tuyo (en el celular, en una columna); quien tiene el turno lleva una flecha violeta. Se puede ocultar la party.',
       'Entrada de turno: quien juega sale a un óvalo con su entrenador (cada jugador con su color) y su Pokémon; en el turno del DM sale uno de sus NPC, de negro.',

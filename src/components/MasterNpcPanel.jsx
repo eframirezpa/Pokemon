@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import { X, Plus, Pencil, Copy, Trash2, AlertTriangle } from 'lucide-react'
+import { X, Plus, Pencil, Copy, Trash2, AlertTriangle, ScrollText } from 'lucide-react'
 import { apiFetch } from '../api'
 import MasterNpcWizard from './MasterNpcWizard'
+import NpcFichaModal from './NpcFichaModal'
 import PokeballSpinner from './PokeballSpinner'
 
 /* Confirmación de borrado de un NPC */
@@ -35,7 +36,7 @@ function ConfirmDelete({ npc, busy, error, onCancel, onConfirm }) {
   )
 }
 
-/* Lista de NPC del máster: crear, editar, clonar y eliminar */
+/* Lista de NPC del máster: ver su ficha, crear, editar, clonar y eliminar */
 export default function MasterNpcPanel({ onClose }) {
   const [npcs, setNpcs]     = useState([])
   const [loading, setLoading] = useState(true)
@@ -43,6 +44,7 @@ export default function MasterNpcPanel({ onClose }) {
   const [busyDel, setBusyDel] = useState(false)
   const [errorDel, setErrorDel] = useState('')
   const [wizard, setWizard] = useState(null) // { mode, sourceId } | null
+  const [fichaDe, setFichaDe] = useState(null) // id del NPC cuya ficha se está viendo
 
   const load = () => {
     setLoading(true)
@@ -109,11 +111,17 @@ export default function MasterNpcPanel({ onClose }) {
                       <span className="font-bold text-texto text-sm truncate">{n.master_npc_apodo}</span>
                       <span className="text-[12px] font-bold text-texto-2 bg-relleno-2 rounded px-1.5 py-0.5 shrink-0">Lv.{n.master_npc_level}</span>
                     </div>
-                    <p className="text-xs text-texto-2">
-                      HP {n.master_npc_current_hp}/{n.master_npc_hp}
+                    <p className="text-xs text-texto-2 truncate">
+                      {n.npc_monster_name} · HP {n.master_npc_current_hp}/{n.master_npc_hp} · AC {n.master_npc_ac}
                     </p>
+                    <button onClick={() => setFichaDe(n.id_master_npc)}
+                      className="text-xs font-semibold text-tinte hover:underline">Ver ficha</button>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
+                    <button onClick={() => setFichaDe(n.id_master_npc)} title="Ver ficha"
+                      className="p-1.5 rounded-lg text-texto-2 hover:text-tinte hover:bg-tinte/10 transition-colors">
+                      <ScrollText size={15} />
+                    </button>
                     <button onClick={() => setWizard({ mode: 'edit', sourceId: n.id_master_npc })} title="Editar"
                       className="p-1.5 rounded-lg text-texto-2 hover:text-tinte hover:bg-tinte/10 transition-colors">
                       <Pencil size={15} />
@@ -138,6 +146,11 @@ export default function MasterNpcPanel({ onClose }) {
         <ConfirmDelete npc={confirmDel} busy={busyDel} error={errorDel}
           onCancel={() => { if (!busyDel) { setConfirmDel(null); setErrorDel('') } }}
           onConfirm={() => doDelete(confirmDel)} />
+      )}
+
+      {fichaDe != null && (
+        <NpcFichaModal idNpc={fichaDe} onClose={() => setFichaDe(null)}
+          onEditar={() => { setWizard({ mode: 'edit', sourceId: fichaDe }); setFichaDe(null) }} />
       )}
 
       {wizard && (
