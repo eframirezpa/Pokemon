@@ -1,3 +1,4 @@
+import i18next from 'i18next'
 // Piezas pequeñas de la ficha: filas, cajas de dato, casillas y feats.
 // Salió de CharacterSheet.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 
@@ -20,7 +21,7 @@ export function Row({ label, value, prof = false }) {
     <div className="flex justify-between gap-3 py-1 border-b border-separador">
       <span className="flex items-center gap-1.5 shrink-0">
         <span className="text-xs font-semibold text-tinte uppercase tracking-wide">{label}</span>
-        {prof && <span className="text-[12px] font-bold text-white bg-ok rounded px-1.5 py-0.5">prof</span>}
+        {prof && <span className="text-[12px] font-bold text-white bg-ok rounded px-1.5 py-0.5">{i18next.t('ficha:FilasFicha.prof')}</span>}
       </span>
       <span className="text-sm text-texto text-right">{(value ?? '') === '' ? '—' : value}</span>
     </div>
@@ -33,7 +34,7 @@ export function FeatRow({ label, feat, onClick }) {
   return (
     <div className="flex justify-between gap-3 py-1 border-b border-separador">
       <span className="text-xs font-semibold text-tinte uppercase tracking-wide shrink-0">{label}</span>
-      <button onClick={onClick} title="Ver detalle del rasgo"
+      <button onClick={onClick} title={i18next.t('ficha:FilasFicha.verDetalleDelRasgo')}
         className="text-sm text-right text-texto underline decoration-dotted decoration-texto-2/50 underline-offset-2 hover:text-tinte transition-colors">
         {feat.feat_name}
       </button>

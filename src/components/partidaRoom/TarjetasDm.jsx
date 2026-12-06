@@ -2,6 +2,7 @@
 // en una columna se abre otra, y solo con las dos llenas aparece el scroll, que
 // es de esta lista y no de la pantalla.
 import { useEffect, useState } from 'react'
+import i18next from 'i18next'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { PokemonHpCard, NpcHpCard } from '../partida/PokemonHpCard'
 import EfectosChips from '../partida/EfectosChips'
@@ -72,8 +73,8 @@ export default function TarjetasDm({ pokemons, npcs, isPhone, plegadas, guardarP
     <div ref={zonaRef} style={{ top: arriba }} className="absolute bottom-0 right-0 z-10 flex flex-col items-end gap-1.5 pointer-events-none">
       {isPhone && plegables.length > 0 && (
         <button type="button" onClick={alternarTodas}
-          aria-label={todasPlegadas ? 'Mostrar todas las tarjetas' : 'Ocultar todas las tarjetas'}
-          title={todasPlegadas ? 'Mostrar todas' : 'Ocultar todas'}
+          aria-label={todasPlegadas ? i18next.t('sala:TarjetasDm.mostrarTodasLasTarjetas') : i18next.t('sala:TarjetasDm.ocultarTodasLasTarjetas')}
+          title={todasPlegadas ? i18next.t('sala:TarjetasDm.mostrarTodas') : i18next.t('sala:TarjetasDm.ocultarTodas')}
           className="pointer-events-auto mr-4 cristal shadow-md rounded-full h-6 w-20 shrink-0 flex items-center justify-center text-texto-2 active:scale-95 transition-transform">
           {[0, 1, 2].map(k => (
             <Flecha key={k} size={14} strokeWidth={2.5} aria-hidden

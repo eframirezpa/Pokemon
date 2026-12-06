@@ -1,3 +1,4 @@
+import i18next from 'i18next'
 // Experiencia que otorga un Pokémon (reglas de Pokémon 5e, poke5e.app):
 //   derrotarlo → 200 x nivel x SR
 //   atraparlo  → 1/5 de eso ("Catching a Pokémon also gives experience, but
@@ -30,10 +31,10 @@ export const xpAlAtrapar = (level, sr) => {
 
 // Línea de experiencia para el chat. El reparto lo hace el DM a mano; esto solo
 // deja anotado cuánto da. Sin SR calculable ("Varies") queda a criterio del DM.
-const formatoXp = (xp) => (xp != null ? `${xp.toLocaleString('es')} XP` : 'a criterio del DM')
+const formatoXp = (xp) => (xp != null ? `${xp.toLocaleString(i18next.language)} XP` : i18next.t('reglas:xpAtrapar.aCriterioDelDm'))
 
 export const textoXpDerrota = (nombre, xp) =>
-  `¡${nombre} fue derrotado! Experiencia otorgada: ${formatoXp(xp)}`
+  i18next.t('reglas:xpAtrapar.fueDerrotadoExperienciaOtorgada', { nombre, v: formatoXp(xp) })
 
 export const textoXpCaptura = (nombre, xp) =>
-  `Experiencia otorgada por atrapar ${nombre ? `a ${nombre}` : 'un Pokémon'}: ${formatoXp(xp)}`
+  nombre ? i18next.t('reglas:xpAtrapar.porAtraparA', { nombre, xp: formatoXp(xp) }) : i18next.t('reglas:xpAtrapar.porAtraparUno', { xp: formatoXp(xp) })

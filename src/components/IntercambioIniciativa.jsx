@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import i18next from 'i18next'
 import { ArrowLeftRight, Check, X } from 'lucide-react'
 import { apiFetch } from '../api'
 import PokeballSpinner from './PokeballSpinner'
@@ -35,8 +36,8 @@ export default function IntercambioIniciativa({
   useEffect(() => {
     if (!swapRespuesta || !propuestaEnviada) return
     setAviso(swapRespuesta.aceptado
-      ? `${propuestaEnviada.aNombre} aceptó el intercambio.`
-      : `${propuestaEnviada.aNombre} rechazó el intercambio.`)
+      ? i18next.t('sala:IntercambioIniciativa.aceptoElIntercambio', { aNombre: propuestaEnviada.aNombre })
+      : i18next.t('sala:IntercambioIniciativa.rechazoElIntercambio', { aNombre: propuestaEnviada.aNombre }))
     setPropuestaEnviada(null)
     const t = setTimeout(() => setAviso(''), 4000)
     return () => clearTimeout(t)
@@ -63,7 +64,7 @@ export default function IntercambioIniciativa({
           body: JSON.stringify({ con_clave: swapPropuesta.deClave }),
         })
         const data = await res.json().catch(() => ({}))
-        if (!res.ok) throw new Error(data.error || 'No se pudo intercambiar')
+        if (!res.ok) throw new Error(data.error || i18next.t('sala:IntercambioIniciativa.noSePudoIntercambiar'))
         onCambio?.(data.iniciativa)
       }
       sendSwapRespuesta({ paraClave: swapPropuesta.deClave, deClave: miClave, aceptado })
@@ -83,10 +84,10 @@ export default function IntercambioIniciativa({
       {puedoProponer && !propuestaEnviada && (
         <div className="fixed bottom-20 right-4 z-[90]">
           <button onClick={() => setEligiendo(true)}
-            title="Intercambiar iniciativa (Alert)"
+            title={i18next.t('sala:IntercambioIniciativa.intercambiarIniciativaAlert')}
             className="flex items-center gap-1.5 bg-acento hover:bg-acento-hover text-white text-xs font-bold
                        px-3 py-2 rounded-full shadow-2xl transition-colors">
-            <ArrowLeftRight size={14} /> Intercambiar iniciativa
+            <ArrowLeftRight size={14} /> {' '}{i18next.t('sala:IntercambioIniciativa.intercambiarIniciativa')}
           </button>
         </div>
       )}
@@ -94,7 +95,7 @@ export default function IntercambioIniciativa({
       {propuestaEnviada && (
         <div className="fixed bottom-20 right-4 z-[90] flex items-center gap-2 bg-superficie border border-tinte/40
                          text-tinte text-xs font-semibold px-3 py-2 rounded-full shadow-2xl">
-          <PokeballSpinner size={13} /> Esperando a {propuestaEnviada.aNombre}...
+          <PokeballSpinner size={13} /> {' '}{i18next.t('sala:IntercambioIniciativa.esperandoA', { aNombre: propuestaEnviada.aNombre })}
         </div>
       )}
 
@@ -111,12 +112,12 @@ export default function IntercambioIniciativa({
           onClick={e => { if (e.target === e.currentTarget) setEligiendo(false) }}>
           <div className="bg-fondo text-texto border border-tinte/40 animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-xs shadow-hoja overflow-hidden">
             <div className="px-5 py-4 border-b border-separador flex items-center justify-between">
-              <h3 className="font-bold text-white text-sm">¿Con quién intercambias?</h3>
+              <h3 className="font-bold text-white text-sm">{i18next.t('sala:IntercambioIniciativa.conQuienIntercambias')}</h3>
               <button onClick={() => setEligiendo(false)} className="text-texto-2 hover:text-white"><X size={18} /></button>
             </div>
             <div className="px-5 py-4 space-y-1.5">
               {candidatos.length === 0 && (
-                <p className="text-xs text-texto-2 italic">Nadie más ha tirado todavía.</p>
+                <p className="text-xs text-texto-2 italic">{i18next.t('sala:IntercambioIniciativa.nadieMasHaTirado')}</p>
               )}
               {candidatos.map(c => (
                 <button key={c.clave} onClick={() => proponer(c)}
@@ -137,12 +138,12 @@ export default function IntercambioIniciativa({
           <div className="bg-fondo text-texto border border-tinte/40 animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-xs shadow-hoja overflow-hidden">
             <div className="px-5 py-4 border-b border-separador flex items-center gap-2">
               <ArrowLeftRight size={18} className="text-tinte shrink-0" />
-              <h3 className="font-bold text-white text-sm">Propuesta de intercambio</h3>
+              <h3 className="font-bold text-white text-sm">{i18next.t('sala:IntercambioIniciativa.propuestaDeIntercambio')}</h3>
             </div>
             <div className="px-5 py-4">
               <p className="text-sm text-texto">
-                <span className="font-bold text-tinte">{swapPropuesta.deNombre}</span> quiere darte su{' '}
-                <span className="font-black tabular-nums">{swapPropuesta.deTotal}</span> a cambio de tu{' '}
+                <span className="font-bold text-tinte">{swapPropuesta.deNombre}</span> {' '}{i18next.t('sala:IntercambioIniciativa.quiereDarteSu', { v: ' ' })}
+                <span className="font-black tabular-nums">{swapPropuesta.deTotal}</span> {' '}{i18next.t('sala:IntercambioIniciativa.aCambioDeTu', { v: ' ' })}
                 <span className="font-black tabular-nums">{swapPropuesta.aTotal}</span>.
               </p>
             </div>
@@ -150,12 +151,12 @@ export default function IntercambioIniciativa({
               <button onClick={() => responder(false)} disabled={busy}
                 className="flex-1 text-sm font-semibold text-texto hover:text-white bg-superficie hover:bg-relleno-2
                            disabled:opacity-40 px-3 py-2 rounded-xl transition-colors">
-                Rechazar
+                {i18next.t('sala:IntercambioIniciativa.rechazar')}
               </button>
               <button onClick={() => responder(true)} disabled={busy}
                 className="flex-1 flex items-center justify-center gap-1.5 text-sm font-bold text-white bg-acento hover:bg-acento-hover
                            disabled:opacity-40 px-3 py-2 rounded-xl transition-colors">
-                {busy ? <PokeballSpinner size={14} /> : <Check size={14} />} Aceptar
+                {busy ? <PokeballSpinner size={14} /> : <Check size={14} />} {' '}{i18next.t('sala:IntercambioIniciativa.aceptar')}
               </button>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import i18next from 'i18next'
 // Texto del registro para un ataque difundido por el canal.
 // Salió de usePartidaPresence.js (2026-11-29) para que ningún archivo pase de ~500 líneas.
 
@@ -7,14 +8,14 @@
 // no la que le tocó ver a quien lo originó.
 export const formatAttackText = (payload, displayName) => {
   const detalle = []
-  if (payload.ataque != null) detalle.push(`Ataque ${payload.ataque}${payload.critico ? ' ¡crítico!' : ''}${payload.pifia ? ' ¡pifia!' : ''}`)
-  if (payload.dificultad != null) detalle.push(`Dificultad ${payload.dificultad}`)
+  if (payload.ataque != null) detalle.push(`${i18next.t('reglas:textoAtaque.ataque', { v: payload.ataque })}${payload.critico ? i18next.t('reglas:textoAtaque.critico') : ''}${payload.pifia ? i18next.t('reglas:textoAtaque.pifia') : ''}`)
+  if (payload.dificultad != null) detalle.push(i18next.t('reglas:textoAtaque.dificultad', { v: payload.dificultad }))
   if (payload.dano != null) {
     // El STAB ya va sumado en el daño: se dice después del total
-    const stab = Number(payload.stab) > 0 ? ` (ya incluye STAB +${payload.stab})` : ''
-    detalle.push(`${payload.curacion ? 'Curación' : 'Daño'} ${payload.dano}${stab}`)
+    const stab = Number(payload.stab) > 0 ? i18next.t('reglas:textoAtaque.yaIncluyeStab', { stab: payload.stab }) : ''
+    detalle.push(`${i18next.t(payload.curacion ? 'reglas:textoAtaque.curacion' : 'reglas:textoAtaque.dano', { v: payload.dano })}${stab}`)
   }
   if (Number(payload.pp) > 0) detalle.push(`${payload.pp} PP`)
-  const contra = payload.objetivo ? ` contra ${payload.objetivo}` : ''
-  return `${displayName} usó ${payload.moveName}${contra}${detalle.length ? ` · ${detalle.join(' · ')}` : ''}`
+  const contra = payload.objetivo ? i18next.t('reglas:textoAtaque.contra', { objetivo: payload.objetivo }) : ''
+  return `${i18next.t('reglas:textoAtaque.uso', { quien: displayName, move: payload.moveName })}${contra}${detalle.length ? ` · ${detalle.join(' · ')}` : ''}`
 }

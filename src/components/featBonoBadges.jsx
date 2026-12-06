@@ -1,3 +1,4 @@
+import i18next from 'i18next'
 // Badges de los bonos ya resueltos de un feat (personaje_feat_bonus) + proficiencias de armadura.
 // Se usan en el editor (lápiz), en la ficha del personaje y en el panel del master.
 
@@ -12,7 +13,7 @@ export function ResolvedBonusBadges({ bonos }) {
       // 'exp' (especializaciones) tiene la misma semántica que 'expert' (feats)
       const isExpert = ['expert', 'exp'].includes(lower(b.value))
       const cls = isExpert ? 'text-blue-800 bg-blue-100 border-blue-300' : 'text-green-800 bg-green-100 border-green-300'
-      return <span key={i} className={`text-[12px] font-bold rounded px-1 shrink-0 border ${cls}`}>{isExpert ? 'expert' : 'prof'}: {b.llave}</span>
+      return <span key={i} className={`text-[12px] font-bold rounded px-1 shrink-0 border ${cls}`}>{isExpert ? i18next.t('modales:featBonoBadges.expert') : i18next.t('modales:featBonoBadges.prof')}: {b.llave}</span>
     }
     if (lower(b.type) === 'text') {
       const vals = (b.value ?? '').split(TEXT_SEP)
@@ -35,6 +36,6 @@ export function ResolvedBonusBadges({ bonos }) {
 /* Proficiencias de armadura otorgadas (personaje_armor_prof) */
 export function ArmorProfBadges({ profs }) {
   return (profs || []).map((a, i) => (
-    <span key={i} className="text-[12px] font-bold text-slate-700 bg-slate-100 border border-slate-300 rounded px-1 shrink-0">armadura: {a}</span>
+    <span key={i} className="text-[12px] font-bold text-slate-700 bg-slate-100 border border-slate-300 rounded px-1 shrink-0">{i18next.t('modales:featBonoBadges.armadura', { a })}</span>
   ))
 }

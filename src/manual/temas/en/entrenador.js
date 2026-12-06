@@ -1,0 +1,90 @@
+// Manual (English) · Your trainer: character, Pokémon, sheet, experience and rests.
+export default [
+  {
+    id: 'crear-personaje',
+    titulo: 'Create your character',
+    resumen: 'The 8-step wizard: name, origin, background, stats and more.',
+    para: 'trainer',
+    bloques: [
+      { p: 'In the waiting room tap **Create character**. The stats and skills you gain add up at the top; **Next** turns on when the step is complete.' },
+      { tabla: { cols: ['Step', 'What you do'], filas: [
+        ['1 · Name', 'Your trainer\'s name.'],
+        ['2 · Origin', 'Where they were born: a stat bonus and a skill (some ask you to choose).'],
+        ['3 · Background', 'Their trade: spend the bonus points and choose the armor and weapon it gives you.'],
+        ['4 · Stats', 'Random or with the default values (15, 14, 13, 12, 10, 8).'],
+        ['5 · Starting', 'HP, hit die, saving throw and 2 skills of your choice.'],
+        ['6 · Specialization', 'A Pokémon type: a bonus or expertise, and +1 to your Pokémon of that type.'],
+        ['7 · Equipment', 'Starting pack and your Pokédollars (4d4).'],
+        ['8 · Details', 'Ideals, flaws, bonds and at least 3 physical traits.'],
+      ] } },
+      { p: 'At the end, **Create character** opens the **"Review your character"** summary. Check it and tap **Confirm and create**.' },
+    ],
+    ver: ['pokemon-inicial'],
+  },
+  {
+    id: 'pokemon-inicial',
+    titulo: 'Your starter Pokémon',
+    resumen: 'Choosing the species and completing its 6-step wizard.',
+    para: 'trainer',
+    bloques: [
+      { pasos: [
+        'In the waiting room tap **Starter Pokémon** next to your trainer. Only the ones that can be starters show up (SR ½ or lower, level 1, first form).',
+        'Tap one to see its sheet and **Select**.',
+        'Complete the wizard: nickname, gender and **nature** (required); stats; HP and saves; up to **4 moves** (Struggle is always included); one **ability**; and the confirmation with its type effectiveness.',
+        'With their Pokémon the character is ready: tap it and **Enter the game**.',
+      ] },
+    ],
+    ver: ['sala'],
+  },
+  {
+    id: 'ficha',
+    titulo: 'Sheet, bag and equipment',
+    resumen: 'Where to see your character, your items, your weapons and your Pokémon.',
+    para: 'trainer',
+    bloques: [
+      { p: 'In the room, the **Player** icon in the left column opens everything about your character:' },
+      { tabla: { cols: ['Icon', 'What it opens'], filas: [
+        ['My character', 'Your sheet: origin, background, path, story, stats and skills. Long descriptions open with **Show more**.'],
+        ['Bag', 'Gear, armor, weapons and wallet. Search by name and filter by type.'],
+        ['Equipment', 'The armor and weapons you are wearing and your proficiencies.'],
+        ['Belt', 'The Pokémon you carry: from here you send one out to the field.'],
+        ['PC', 'Your stored Pokémon.'],
+        ['Edit character', 'Only if the DM enabled it.'],
+        ['Rest', 'Short or long rest; see [Rests](descansos).'],
+      ] } },
+      { img: 'ficha.webp', celular: true, alt: 'Character sheet on a phone', pie: 'The sheet: long texts stay folded under "Show more".' },
+      { img: 'mochila.webp', celular: true, alt: 'Bag with search and filters', pie: 'The bag.' },
+      { consejo: 'If you don\'t know what an icon does, press and hold it (or hover the mouse): its name shows up. See [Help and settings](ayuda).' },
+    ],
+    ver: ['iconos', 'experiencia'],
+  },
+  {
+    id: 'experiencia',
+    titulo: 'Experience and leveling up',
+    resumen: 'Sharing out experience, the EXP bar and the upgrades on level up.',
+    para: 'trainer',
+    bloques: [
+      { p: 'When the DM hands out experience after a fight, each player **shares out their part** among their Pokémon (or keeps it for later). Each gain raises a Pokémon one level at most.' },
+      { p: 'In your Pokémon\'s combat panel, under its HP, the blue **EXP bar** shows how far it is into its level and how much is left for the next one. It also shows on its belt sheet.' },
+      { img: 'panel-pokemon.webp', celular: true, alt: 'Pokémon combat panel with the HP and EXP bars', pie: 'HP bar (green) and EXP bar (blue).' },
+      { p: 'Your **trainer level** comes from your Pokémon\'s levels. On level up, the **pending upgrades** show up for you to choose (stats, feats, moves and the HP gained).' },
+      { nota: 'The HP gained on level up is rolled with a die. If you roll it with the app\'s die, that result is locked in: it can\'t be rerolled.' },
+    ],
+    ver: ['dados'],
+  },
+  {
+    id: 'descansos',
+    titulo: 'Rests',
+    resumen: 'Short rest with hit dice and long rest.',
+    para: 'trainer',
+    bloques: [
+      { p: 'The **Rest** icon in the left column opens the window. The DM approves the rest at the table: the app asks you to confirm they gave the go-ahead.' },
+      { lista: [
+        '**Long rest**: choose who rests (trainer and Pokémon) and they recover HP and resources.',
+        '**Short rest**: choose one, how many **hit dice** they spend, and roll. Your CON modifier is added per die.',
+      ] },
+      { nota: 'If you roll the hit dice with the app\'s die, the rest applies by itself. If you type them in, you confirm it yourself.' },
+    ],
+    ver: ['dados'],
+  },
+]

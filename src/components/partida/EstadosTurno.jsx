@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import i18next from 'i18next'
 import { Hourglass } from 'lucide-react'
 import Hoja from '../ui/Hoja'
 import Boton from '../ui/Boton'
@@ -66,10 +67,10 @@ export default function EstadosTurno({ fase, criaturas, esDm = false, onConfirma
   return (
     <Hoja z="z-[88]" ancho="sm:max-w-md"
       titulo={<span className="flex items-center gap-2"><Hourglass size={18} className="text-tinte" />
-        {fase === 'fin' ? 'Estados · final del turno' : 'Estados · inicio del turno'}</span>}
+        {fase === 'fin' ? i18next.t('sala:EstadosTurno.estadosFinalDelTurno') : i18next.t('sala:EstadosTurno.estadosInicioDelTurno')}</span>}
       pie={<div className="flex items-center justify-between gap-2">
-        <p className="text-[12px] text-texto-2">{listo ? 'Se aplica a la vida y a los estados.' : 'Faltan tiradas.'}</p>
-        <Boton disabled={!listo} onClick={confirmar}>Confirmar</Boton>
+        <p className="text-[12px] text-texto-2">{listo ? i18next.t('sala:EstadosTurno.seAplicaALa') : i18next.t('sala:EstadosTurno.faltanTiradas')}</p>
+        <Boton disabled={!listo} onClick={confirmar}>{i18next.t('sala:EstadosTurno.confirmar')}</Boton>
       </div>}>
       <div className="space-y-4">
         {filas.map(({ c, t, bono, v, confuso1, struggleDef }) => (
@@ -77,13 +78,13 @@ export default function EstadosTurno({ fase, criaturas, esDm = false, onConfirma
             <div className="flex items-center gap-2 flex-wrap">
               <p className="text-[15px] font-semibold">{c.nombre}</p>
               <EstadosChips estados={c.claves.join(',')} size="chico" />
-              <span className="ml-auto text-[12px] text-texto-2 tabular-nums">vida {c.hp}</span>
+              <span className="ml-auto text-[12px] text-texto-2 tabular-nums">{i18next.t('sala:EstadosTurno.vida', { hp: c.hp })}</span>
             </div>
 
             {t.danos.map(d => (
               <p key={d.estado} className="text-[14px] text-peligro font-semibold">
-                Pierde {d.cantidad} de vida por {etiquetaEstado(d.estado)}
-                <span className="text-texto-2 font-normal text-[12px]"> ({d.estado === 'envenenado_grave' ? `2 × proficiencia ${c.prof}` : `proficiencia ${c.prof}`})</span>
+                {i18next.t('sala:EstadosTurno.pierdeDeVidaPor', { cantidad: d.cantidad, v: etiquetaEstado(d.estado) })}
+                <span className="text-texto-2 font-normal text-[12px]"> ({d.estado === 'envenenado_grave' ? i18next.t('sala:EstadosTurno.t2Proficiencia', { prof: c.prof }) : i18next.t('sala:EstadosTurno.proficiencia', { prof: c.prof })})</span>
               </p>
             ))}
 
@@ -101,21 +102,21 @@ export default function EstadosTurno({ fase, criaturas, esDm = false, onConfirma
                       onChange={e => set(c.clave, ti.estado, e.target.value)} aria-label={`${ti.dado} de ${etiquetaEstado(ti.estado)} de ${c.nombre}`}
                       className="w-16 h-10 rounded-xl bg-relleno text-center text-[18px] font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-tinte/50" />
                     <BotonDado notacion={ti.dado} usar="dado" etiqueta={`${etiquetaEstado(ti.estado)} de ${c.nombre}`}
-                      modo={desv ? 'desventaja' : null} motivo={desv}
+                      modo={desv ? 'desventaja' : null} motivo={desv || ti.motivo || null} mayorDeDos={!!ti.mayorDeDos}
                       onResultado={r => set(c.clave, ti.estado, String(r))} className="!w-10 !h-10 !rounded-xl" />
                     {ti.salvacion && (c.bonoStr != null
                       ? <span className="text-[16px] font-bold tabular-nums text-texto-2">{signo(bono)}</span>
                       : <input type="number" value={bonos[c.clave] ?? '0'} onChange={e => setBonos(x => ({ ...x, [c.clave]: e.target.value }))}
-                          aria-label={`Bono de STR de ${c.nombre}`} title="Bono de salvación de STR"
+                          aria-label={i18next.t('sala:EstadosTurno.bonoDeStrDe', { nombre: c.nombre })} title={i18next.t('sala:EstadosTurno.bonoDeSalvacionDe')}
                           className="w-14 h-10 rounded-xl bg-relleno text-center text-[16px] font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-tinte/50" />)}
                     {ti.estado === 'confuso' && val !== '' && (
                       <span className="text-[12px] text-texto-2">{CONFUSO_D8[Number(val)] || ''}</span>
                     )}
                     {ti.estado === 'paralizado' && val !== '' && (
-                      <span className="text-[12px] text-texto-2">{Number(val) === 1 ? 'No puede actuar este turno' : 'Puede actuar'}</span>
+                      <span className="text-[12px] text-texto-2">{Number(val) === 1 ? i18next.t('sala:EstadosTurno.noPuedeActuarEste') : i18next.t('sala:EstadosTurno.puedeActuar')}</span>
                     )}
                     {ti.estado === 'dormido' && val !== '' && (
-                      <span className="text-[12px] text-texto-2">{Number(val) >= 11 ? 'Se despierta' : 'Sigue dormido'}</span>
+                      <span className="text-[12px] text-texto-2">{Number(val) >= 11 ? i18next.t('sala:EstadosTurno.seDespierta') : i18next.t('sala:EstadosTurno.sigueDormido')}</span>
                     )}
                     {ti.estado === 'congelado' && val !== '' && (
                       <span className="text-[12px] text-texto-2">{Number(val) + bono >= ti.meta ? `${Number(val) + bono}: se libera` : `${Number(val) + bono}: sigue congelado`}</span>
@@ -123,9 +124,9 @@ export default function EstadosTurno({ fase, criaturas, esDm = false, onConfirma
                   </div>
                   {ti.estado === 'confuso' && confuso1 && (
                     <label className="flex items-center gap-2 text-[13px] text-peligro">
-                      Struggle contra sí mismo (2 + STR o DEX):
+                      {i18next.t('sala:EstadosTurno.struggleContraSiMismo')}
                       <input type="number" min={0} value={struggle[c.clave] ?? String(struggleDef)}
-                        onChange={e => setStruggle(x => ({ ...x, [c.clave]: e.target.value }))} aria-label={`Daño de Struggle a ${c.nombre}`}
+                        onChange={e => setStruggle(x => ({ ...x, [c.clave]: e.target.value }))} aria-label={i18next.t('sala:EstadosTurno.danoDeStruggleA', { nombre: c.nombre })}
                         className="w-14 h-8 rounded-lg bg-relleno text-center font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-tinte/50" />
                     </label>
                   )}
@@ -134,7 +135,7 @@ export default function EstadosTurno({ fase, criaturas, esDm = false, onConfirma
             })}
           </section>
         ))}
-        {esDm && <p className="text-[12px] text-texto-2">Turno del DM: aplica a todos tus Pokémon y NPC en el campo.</p>}
+        {esDm && <p className="text-[12px] text-texto-2">{i18next.t('sala:EstadosTurno.turnoDelDmAplica')}</p>}
       </div>
     </Hoja>
   )

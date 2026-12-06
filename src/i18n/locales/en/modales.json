@@ -1,0 +1,162 @@
+{
+  "App": {
+    "cargando": "Loading",
+    "pokedex": "Pokédex"
+  },
+  "PathInfoModal": {
+    "resistenciaElegida": "Chosen resistance: {{elegido}}",
+    "paraTusPokemonDe": "· for your Pokémon of your specialized types",
+    "necesitasUnaEspecializacionPara": "You need a specialization to choose the resistance.",
+    "resistenciaANoSe": "Resistance to {{valor}}? It cannot be changed later.",
+    "noSePudoGuardar": "Could not save",
+    "eligeLaResistencia": "Choose the resistance:",
+    "elegir": "Choose",
+    "trainerPath": "Trainer Path",
+    "cerrar": "Close",
+    "nivel": "Level {{n}}",
+    "adquirido": "Acquired",
+    "pendiente": "Pending",
+    "exp": " exp",
+    "pokemon": "(Pokémon)",
+    "notas": "Notes:"
+  },
+  "PokeballSpinner": {
+    "cargando": "Loading"
+  },
+  "SpecializationInfoModal": {
+    "descripcion": "Description",
+    "bonos": "Bonuses",
+    "aumentoDeAtributo": "Ability increase:",
+    "proficiencia": "Proficiency:",
+    "otorgaExpertiseSiYa": "✓ Grants expertise if already proficient",
+    "notas": "Notes:"
+  },
+  "CrearItemModal": {
+    "noSePudoCrear": "Could not create the item",
+    "itemCreado": "Item created",
+    "seAgregoCorrectamente": "{{item_name}} was added successfully.",
+    "aceptar": "OK",
+    "crearItem": "Create item",
+    "nombreDelItem": "Item name",
+    "ejOranBerry": "E.g. Oran Berry",
+    "tipoDeItem": "Item type",
+    "precio": "Price",
+    "descripcion": "Description",
+    "queHaceEsteItem": "What this item does...",
+    "cancelar": "Cancel",
+    "crear": "Create"
+  },
+  "MoveInfoModal": {
+    "atk": "Atk+{{valor}}"
+  },
+  "TerrenoPiso": {
+    "terreno": "Terrain: {{terreno}}",
+    "estaEnTerreno": "Is on terrain",
+    "losBonosYDebilidades": ". The bonuses and weaknesses the terrain applies are set by the DM in the narrative."
+  },
+  "PokemonWizard": {
+    "hitDice": "Hit Dice",
+    "hitPoints": "Hit Points",
+    "armorClass": "Armor Class",
+    "savingThrows": "Saving Throws"
+  },
+  "FeatInfoModal": {
+    "prerrequisito": "Prerequisite:",
+    "beneficios": "Benefits",
+    "bonos": "Bonuses",
+    "aumentoDeAtributo": "Ability increase:",
+    "repetible": "✓ Repeatable",
+    "notas": "Notes:"
+  },
+  "ErrorBoundary": {
+    "algoSalioMalAl": "Something went wrong loading the screen",
+    "recargar": "Reload"
+  },
+  "TypeEffectivenessView": {
+    "efectividadDeTipo": "Type effectiveness",
+    "tipo": "Type",
+    "resiste": "Resists",
+    "vulnerable": "Vulnerable",
+    "inmune": "Immune"
+  },
+  "FeatEnlace": {
+    "verDetalleDelRasgo": "View feat details"
+  },
+  "EditarItemModal": {
+    "noSePudoEditar": "Could not edit the item",
+    "noSePudoBorrar": "Could not delete the item",
+    "editarItem": "Edit item",
+    "nombre": "Name",
+    "tipoDeItem": "Item type",
+    "precio": "Price",
+    "descripcion": "Description",
+    "borrar": "Delete “{{item_name}}”?",
+    "cancelar": "Cancel",
+    "siBorrar": "Yes, delete",
+    "borrarItem": "Delete item",
+    "borrar2": "Delete",
+    "guardar": "Save"
+  },
+  "ObjetivoSelector": {
+    "objetivo": "Target",
+    "aQuienAtacas": "Who are you attacking?"
+  },
+  "CharacterWizard": {
+    "profIn": "prof in"
+  },
+  "IntroVideos": {
+    "activarSonido": "Turn sound on",
+    "silenciar": "Mute",
+    "sonido": "Sound",
+    "silencio": "Muted",
+    "skip": "Skip"
+  },
+  "Pasos": {
+    "pokedollars": "Pokédollars"
+  },
+  "PasosOrigen": {
+    "profIn": "prof in"
+  },
+  "VerificarPersonaje": {
+    "skilled": "Skilled",
+    "hitPoints": "Hit Points",
+    "savingThrow": "Saving Throw",
+    "pokeBall": "Poké Ball",
+    "potion": "Potion",
+    "trainerSLicense": "Trainer's License",
+    "pokedex": "Pokédex",
+    "pokedollars": "Pokédollars"
+  },
+  "featBonoBadges": {
+    "expert": "expert",
+    "prof": "prof",
+    "armadura": "armor: {{a}}"
+  },
+  "EditorFichaNpc": {
+    "proficient": "Proficient",
+    "expert": "Expert"
+  },
+  "FichaNpcVista": {
+    "prof": "({{v}} + prof)",
+    "feats": "Feats"
+  },
+  "HeldItemDm": {
+    "heldItem": "Held Item"
+  },
+  "MovimientosDm": {
+    "struggle": "Struggle"
+  },
+  "StatsYSkills": {
+    "stats": "Stats",
+    "proficient": "Proficient",
+    "expert": "Expert"
+  },
+  "PasoConfirmacion": {
+    "shiny": "Shiny",
+    "armorClass": "Armor Class",
+    "hitPoints": "Hit Points"
+  },
+  "BotonAtras": {
+    "atras": "Back"
+  }
+}

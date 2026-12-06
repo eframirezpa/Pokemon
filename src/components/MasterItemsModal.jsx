@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import i18next from 'i18next'
 import { X } from 'lucide-react'
 import ItemsList from '../pages/ItemsList'
 import CrearItemModal from './CrearItemModal'
@@ -23,12 +24,12 @@ export default function MasterItemsModal({ onClose }) {
     <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center sm:p-4 bg-black/50 animate-velo"
       onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="relative bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja overflow-hidden w-full max-w-4xl h-[85vh] flex flex-col shadow-hoja">
-        <button onClick={onClose} title="Cerrar"
+        <button onClick={onClose} title={i18next.t('sala:MasterItemsModal.cerrar')}
           className="absolute top-3 right-3 z-20 w-8 h-8 flex items-center justify-center rounded-full bg-relleno hover:bg-relleno-2 text-texto-2">
           <X size={18} />
         </button>
         <ItemsList
-          title="Items"
+          title={i18next.t('sala:MasterItemsModal.items')}
           onAdd={() => setCreando(true)}
           onEdit={setEditando}
           refreshKey={refresco}

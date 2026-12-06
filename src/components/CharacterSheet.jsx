@@ -1,4 +1,6 @@
 import Sigla from './ui/Sigla'
+import { txt } from '../lib/txt'
+import i18next from 'i18next'
 import { useState, useEffect } from 'react'
 import { X, ChevronDown } from 'lucide-react'
 import { apiFetch } from '../api'
@@ -24,6 +26,9 @@ export default function CharacterSheet({ id, onClose, partyVersion = 0, onChange
   const [pathInfo, setPathInfo] = useState(null)   // ruta cuyo detalle se muestra
   const [specInfo, setSpecInfo]         = useState(null) // especialidad cuyo detalle se muestra
 
+  // Sube para volver a leer la ficha tras un cambio hecho desde una ventana suya
+  const [recarga, setRecarga] = useState(0)
+
   // Carga inicial + re-carga cuando cambia la party (para reflejar cambios en vivo del otro panel)
   useEffect(() => {
     apiFetch(`/personaje/${id}/full`)
@@ -31,7 +36,7 @@ export default function CharacterSheet({ id, onClose, partyVersion = 0, onChange
       .then(setData)
       .catch(() => setData(prev => prev || null))
       .finally(() => setLoading(false))
-  }, [id, partyVersion])
+  }, [id, partyVersion, recarga])
 
   // Alterna la disponibilidad de un rasgo extra (optimista + persiste + difunde a la party)
   const toggleFeat = async (feat) => {
@@ -178,7 +183,7 @@ export default function CharacterSheet({ id, onClose, partyVersion = 0, onChange
   // Mientras llega la ficha se ve solo la pokébola, no la ventana a medio
   // llenar. `loading` solo sube en la primera carga, así que las re-consultas
   // por partyVersion no la hacen desaparecer.
-  if (loading) return <LoadingOverlay label="Personaje" onClose={onClose} z="z-[70]" />
+  if (loading) return <LoadingOverlay label={i18next.t('ficha:CharacterSheet.personaje')} onClose={onClose} z="z-[70]" />
 
   return (
     <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-4 bg-black/40 animate-velo"
@@ -187,24 +192,24 @@ export default function CharacterSheet({ id, onClose, partyVersion = 0, onChange
         <div className="sm:hidden flex justify-center pt-2 shrink-0" aria-hidden><span className="w-9 h-[5px] rounded-full bg-texto-2/40" /></div>
         <div className="px-5 pt-2 pb-3 sm:pt-4 border-b border-separador flex items-center justify-between shrink-0">
           <div className="flex items-baseline gap-2 min-w-0">
-            <h3 className="text-[17px] font-bold tracking-[-.02em] text-texto truncate">{data?.nombre_personaje || 'Personaje'}</h3>
-            {data && <span className="text-sm font-semibold text-texto-2 shrink-0">Nivel {data.personaje_level ?? 1}</span>}
+            <h3 className="text-[17px] font-bold tracking-[-.02em] text-texto truncate">{data?.nombre_personaje || i18next.t('ficha:CharacterSheet.personaje')}</h3>
+            {data && <span className="text-sm font-semibold text-texto-2 shrink-0">{i18next.t('ficha:CharacterSheet.nivel', { v: data.personaje_level ?? 1 })}</span>}
             {/* Los pokelvls solo se ven en la ficha: el panel de combate no los
                 lleva, así que en la vista narrativa suben a la cabecera. */}
             {data && narrativo && (
-              <span className="text-xs font-semibold text-texto-2 shrink-0">{data.personaje_pokelvls ?? 0} <Sigla de="POKE LVS">poke lvs</Sigla></span>
+              <span className="text-xs font-semibold text-texto-2 shrink-0">{data.personaje_pokelvls ?? 0} <Sigla de="POKE LVS">{i18next.t('ficha:CharacterSheet.pokeLvs')}</Sigla></span>
             )}
             {data && <span className="text-sm font-bold text-ok shrink-0">{(data.pokedollars_personaje || 0).toLocaleString()} ₽</span>}
           </div>
-          <button onClick={onClose} aria-label="Cerrar" className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 shrink-0 ml-2"><X size={16} strokeWidth={2.4} /></button>
+          <button onClick={onClose} aria-label={i18next.t('ficha:CharacterSheet.cerrar')} className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 shrink-0 ml-2"><X size={16} strokeWidth={2.4} /></button>
         </div>
 
         {loading ? (
           <div className="flex items-center justify-center py-20 text-texto-2">
-            <PokeballSpinner size={18} className="mr-2" /> Cargando...
+            <PokeballSpinner size={18} className="mr-2" /> {' '}{i18next.t('ficha:CharacterSheet.cargando')}
           </div>
         ) : !data ? (
-          <div className="py-20 text-center text-texto-2 text-sm">No se pudo cargar el personaje.</div>
+          <div className="py-20 text-center text-texto-2 text-sm">{i18next.t('ficha:CharacterSheet.noSePudoCargar')}</div>
         ) : narrativo ? (
           <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
             <FichaNarrativa data={data} profs={profs} feats={extraFeatsVisibles} featMet={featMet}
@@ -244,7 +249,7 @@ export default function CharacterSheet({ id, onClose, partyVersion = 0, onChange
                   <div className="flex items-end gap-2">
                     <div className="flex-1">
                       <div className="flex justify-between text-[12px] font-semibold text-texto-2 mb-1">
-                        <span className="uppercase tracking-wide">Hit Points</span>
+                        <span className="uppercase tracking-wide">{i18next.t('ficha:CharacterSheet.hitPoints')}</span>
                         <span className="text-texto tabular-nums">{cur} / {max}</span>
                       </div>
                       <BarraHP valor={cur} max={max} />
@@ -253,10 +258,10 @@ export default function CharacterSheet({ id, onClose, partyVersion = 0, onChange
                     {/* SR: el rango que puede llevar. Mismo orden que el panel
                         de combate, donde va con PROF y AC. */}
                     <InfoBox label="SR"   value={data.personaje_sr} />
-                    <InfoBox label="Prof"
+                    <InfoBox label={i18next.t('ficha:CharacterSheet.prof')}
                       value={data.personaje_prof != null ? fmtMod(data.personaje_prof) : '—'}
                       danger={(data.personaje_prof ?? 0) < 0} />
-                    <InfoBox label="Init" value={fmtMod(abilMod('dex'))} />
+                    <InfoBox label={i18next.t('ficha:CharacterSheet.init')} value={fmtMod(abilMod('dex'))} />
                   </div>
 
                   {/* EXH / DSTS / DSTF */}
@@ -268,17 +273,19 @@ export default function CharacterSheet({ id, onClose, partyVersion = 0, onChange
 
                   {/* Hit dice / Hit dice pool / Speed / Poke lvs */}
                   <div className="grid grid-cols-4 gap-2">
-                    <InfoBox label="Hit Dice"      value={data.personaje_hit_dice} />
+                    <InfoBox label={i18next.t('ficha:CharacterSheet.hitDice')}      value={data.personaje_hit_dice} />
                     {/* Los disponibles sobre el total, cada uno en su columna */}
-                    <InfoBox label="Hit Dice Pool" value={`${data.personaje_hit_dice_left ?? 0}/${data.hit_dice_pool ?? 0}`} />
-                    <InfoBox label="Speed"         value={data.personaje_speed != null ? `${data.personaje_speed} ft` : ''} />
-                    <InfoBox label="Poke lvs"      value={data.personaje_pokelvls} />
+                    <InfoBox label={i18next.t('ficha:CharacterSheet.hitDicePool')} value={`${data.personaje_hit_dice_left ?? 0}/${data.hit_dice_pool ?? 0}`} />
+                    <InfoBox label={i18next.t('ficha:CharacterSheet.speed')}         value={data.velocidades_ruta
+                      ? [`${data.velocidades_ruta.caminar} ft`, ...data.velocidades_ruta.extra.map(([n, v]) => `${n} ${v}`)].join(' · ')
+                      : (data.personaje_speed != null ? `${data.personaje_speed} ft` : '')} />
+                    <InfoBox label={i18next.t('ficha:CharacterSheet.pokeLvs2')}      value={data.personaje_pokelvls} />
                   </div>
 
                   {/* Armor Prof: las de los feats (con prereq cumplido) más las que
                       otorga el background. buildProfs ya combina ambas fuentes. */}
                   {profs.armors.size > 0 && (
-                    <Row label="Armor Prof" value={[...profs.armors].sort().map(titleCase).join(', ')} />
+                    <Row label={i18next.t('ficha:CharacterSheet.armorProf')} value={[...profs.armors].sort().map(titleCase).join(', ')} />
                   )}
                 </div>
               )
@@ -293,7 +300,7 @@ export default function CharacterSheet({ id, onClose, partyVersion = 0, onChange
               <div className="pt-1 border-t border-separador">
                 <div className="flex justify-between gap-3 py-1">
                   <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                    <span className="text-xs font-semibold text-tinte uppercase tracking-wide shrink-0">Trainer Path</span>
+                    <span className="text-xs font-semibold text-tinte uppercase tracking-wide shrink-0">{i18next.t('ficha:CharacterSheet.trainerPath')}</span>
                     {(data.path_bonos || []).map(b => (
                       <span key={b.id}
                         className={`text-[12px] font-bold rounded px-1.5 py-0.5 border ${
@@ -301,8 +308,8 @@ export default function CharacterSheet({ id, onClose, partyVersion = 0, onChange
                             ? 'text-blue-700 bg-blue-50 border-blue-200'
                             : 'text-ok bg-ok/10 border-ok/30'}`}
                         title={`Nivel ${b.level}${(b.target || '') !== 'trainer' ? ` · ${b.target}` : ''}`}>
-                        {b.llave}{(b.value || '').toLowerCase() === 'expert' ? ' exp' : ''}
-                        {(b.target || '') === 'all_pokemon' && <span className="font-normal"> (pkmn)</span>}
+                        {b.llave}{(b.value || '').toLowerCase() === 'expert' ? i18next.t('ficha:CharacterSheet.exp') : ''}
+                        {(b.target || '') === 'all_pokemon' && <span className="font-normal"> {' '}{i18next.t('ficha:CharacterSheet.pkmn')}</span>}
                       </span>
                     ))}
                   </div>
@@ -323,12 +330,12 @@ export default function CharacterSheet({ id, onClose, partyVersion = 0, onChange
                 className="flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-tinte hover:text-tinte transition-colors"
               >
                 <ChevronDown size={14} className={`transition-transform ${showMochila ? 'rotate-180' : ''}`} />
-                Mochila
+                {i18next.t('ficha:CharacterSheet.mochila')}
               </button>
               {showMochila && (
                 <div className="mt-1.5">
                   {(data.equipo || []).map((e, i) => (
-                    <Row key={i} label={e.item_name} value={`x${e.cantidad}`} />
+                    <Row key={i} label={txt(e, 'item_name')} value={`x${e.cantidad}`} />
                   ))}
                 </div>
               )}
@@ -341,13 +348,13 @@ export default function CharacterSheet({ id, onClose, partyVersion = 0, onChange
                 className="flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-tinte hover:text-tinte transition-colors"
               >
                 <ChevronDown size={14} className={`transition-transform ${showDetalles ? 'rotate-180' : ''}`} />
-                Detalles Narrativos
+                {i18next.t('ficha:CharacterSheet.detallesNarrativos')}
               </button>
               {showDetalles && (
                 <div className="mt-1.5">
-                  {data.personaje_ideales    && <Row label="Ideales"    value={data.personaje_ideales} />}
-                  {data.personaje_falencias  && <Row label="Falencias"  value={data.personaje_falencias} />}
-                  {data.personaje_conexiones && <Row label="Conexiones" value={data.personaje_conexiones} />}
+                  {data.personaje_ideales    && <Row label={i18next.t('ficha:CharacterSheet.ideales')}    value={data.personaje_ideales} />}
+                  {data.personaje_falencias  && <Row label={i18next.t('ficha:CharacterSheet.falencias')}  value={data.personaje_falencias} />}
+                  {data.personaje_conexiones && <Row label={i18next.t('ficha:CharacterSheet.conexiones')} value={data.personaje_conexiones} />}
                   {(data.details || []).map((d, i) => (
                     <Row key={i} label={d.nombre_personaje_detail} value={d.descripcion_personaje_detail} />
                   ))}
@@ -358,7 +365,7 @@ export default function CharacterSheet({ id, onClose, partyVersion = 0, onChange
         )}
       </div>
 
-      <DetallesFicha data={data} featInfo={featInfo} pathInfo={pathInfo} setFeatInfo={setFeatInfo} setPathInfo={setPathInfo} setSpecInfo={setSpecInfo} specInfo={specInfo} />
+      <DetallesFicha data={data} featInfo={featInfo} pathInfo={pathInfo} setFeatInfo={setFeatInfo} setPathInfo={setPathInfo} setSpecInfo={setSpecInfo} specInfo={specInfo} onRecargar={() => setRecarga(n => n + 1)} />
     </div>
   )
 }

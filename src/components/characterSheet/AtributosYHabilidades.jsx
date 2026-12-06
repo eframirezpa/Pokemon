@@ -1,6 +1,8 @@
 // Atributos y habilidades de la ficha del entrenador.
 // Salió de CharacterSheet.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { CasillaProficiencia } from '../ui/CasillaLectura'
+import i18next from 'i18next'
+import { bonoProfSkill } from '../../lib/skillBono'
 import { STATS, fmtMod } from '../../lib/characterSheet'
 
 export default function AtributosYHabilidades({ abilMod, data, featFx, skillFlags, specFx, stats }) {
@@ -10,8 +12,8 @@ export default function AtributosYHabilidades({ abilMod, data, featFx, skillFlag
       {stats && (
         <div>
           <div className="flex items-center gap-2 flex-wrap mb-1.5">
-            <p className="text-xs font-black uppercase tracking-widest text-texto-2">Atributos</p>
-            <span className="text-[12px] font-bold text-white bg-ok rounded px-1.5 py-0.5">Proficient</span>
+            <p className="text-xs font-black uppercase tracking-widest text-texto-2">{i18next.t('ficha:AtributosYHabilidades.atributos')}</p>
+            <span className="text-[12px] font-bold text-white bg-ok rounded px-1.5 py-0.5">{i18next.t('ficha:AtributosYHabilidades.proficient')}</span>
           </div>
           <div className="grid grid-cols-3 gap-x-2 sm:gap-x-4 gap-y-3">
             {[STATS.slice(0, 2), STATS.slice(2, 4), STATS.slice(4)].map((col, ci) => (
@@ -49,19 +51,18 @@ export default function AtributosYHabilidades({ abilMod, data, featFx, skillFlag
           const key = (s.skill_related_ability || '').toLowerCase()
           if (!stats || stats[`personaje_${key}`] === undefined) return null
           const { pref, expert } = skillFlags(s)
-          let v = abilMod(key)                      // modificador del ability
-          if (pref)   v += prof                     // proficiente
-          if (expert) v += prof                     // experto (suma prof otra vez)
-          return v
+          // modificador del ability + proficiencia (doble si es experto; la
+          // mitad sin proficiencia con Generalist)
+          return abilMod(key) + bonoProfSkill({ pref, expert, prof, mediaProf: !!data.media_proficiencia })
         }
         const half = Math.ceil(data.skills.length / 2)
         const cols = [data.skills.slice(0, half), data.skills.slice(half)]
         return (
           <div>
             <div className="flex items-center gap-2 flex-wrap mb-1.5">
-              <p className="text-xs font-black uppercase tracking-widest text-texto-2">Habilidades</p>
-              <span className="text-[12px] font-bold text-white bg-ok rounded px-1.5 py-0.5">Proficient</span>
-              <span className="text-[12px] font-bold text-white bg-blue-700 rounded px-1.5 py-0.5">Expert</span>
+              <p className="text-xs font-black uppercase tracking-widest text-texto-2">{i18next.t('ficha:AtributosYHabilidades.habilidades')}</p>
+              <span className="text-[12px] font-bold text-white bg-ok rounded px-1.5 py-0.5">{i18next.t('ficha:AtributosYHabilidades.proficient')}</span>
+              <span className="text-[12px] font-bold text-white bg-blue-700 rounded px-1.5 py-0.5">{i18next.t('ficha:AtributosYHabilidades.expert')}</span>
             </div>
             <div className="grid grid-cols-2 gap-x-3 sm:gap-x-5 gap-y-3">
               {cols.map((col, ci) => (

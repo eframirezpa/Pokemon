@@ -1,3 +1,4 @@
+import i18next from 'i18next'
 // Proyectiles del entrenador (items de tipo "Proyectil", db/Csv/Proyectiles_Pokemon_DnD.csv).
 //
 // - Elemental: el nombre empieza por un tipo Pokémon ("Fire Arrows",
@@ -81,13 +82,13 @@ export const esCompatible = (item, arma) => {
 export const efectoDeProyectil = (item) => {
   const n = nombreDe(item).toLowerCase()
   if (/^explosive /.test(n)) {
-    return { salvacion: 'DEX', dc: 13, dano: '2d8', tipoDano: 'Fire', mitad: true, area: 'las criaturas a 5 pies del objetivo' }
+    return { salvacion: 'DEX', dc: 13, dano: '2d8', tipoDano: 'Fire', mitad: true, area: i18next.t('reglas:proyectiles.lasCriaturasA5') }
   }
-  if (n === 'poison darts') return { salvacion: 'CON', dc: 13, estado: 'envenenado', falla: 'queda Envenenado (repite la salvación al final de cada turno)' }
-  if (n === 'antidote darts') return { salvacion: 'CON', dc: 13, curaEstado: 'envenenado', supera: 'termina su envenenamiento', soloVoluntario: true }
-  if (n === 'tranquilizer darts') return { salvacion: 'CON', dc: 13, falla: 'queda somnoliento 1 minuto: desventaja en Percepción y salvaciones de DEX (repite la salvación al final de cada turno)' }
-  if (n === 'sticky pellets') return { salvacion: 'DEX', dc: 13, falla: 'su velocidad baja 10 pies hasta el final de su siguiente turno' }
-  if (n === 'flash pellets') return { salvacion: 'CON', dc: 13, falla: 'tiene desventaja en su próxima tirada de ataque o de Percepción', area: 'las criaturas a 5 pies del impacto' }
+  if (n === 'poison darts') return { salvacion: 'CON', dc: 13, estado: 'envenenado', falla: i18next.t('reglas:proyectiles.quedaEnvenenadoRepiteLa') }
+  if (n === 'antidote darts') return { salvacion: 'CON', dc: 13, curaEstado: 'envenenado', supera: i18next.t('reglas:proyectiles.terminaSuEnvenenamiento'), soloVoluntario: true }
+  if (n === 'tranquilizer darts') return { salvacion: 'CON', dc: 13, falla: i18next.t('reglas:proyectiles.quedaSomnoliento1Minuto') }
+  if (n === 'sticky pellets') return { salvacion: 'DEX', dc: 13, falla: i18next.t('reglas:proyectiles.suVelocidadBaja10') }
+  if (n === 'flash pellets') return { salvacion: 'CON', dc: 13, falla: i18next.t('reglas:proyectiles.tieneDesventajaEnSu'), area: i18next.t('reglas:proyectiles.lasCriaturasA52') }
   if (/^(marking|tracking|noise|smoke|scent|chalk) /.test(n)) return { nota: true }
   return null
 }

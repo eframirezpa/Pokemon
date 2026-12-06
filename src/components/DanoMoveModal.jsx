@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { txt } from '../lib/txt'
+import i18next from 'i18next'
 import { useAutoConfirmar } from '../hooks/useAutoConfirmar'
 import { X, Swords, HeartPulse } from 'lucide-react'
 import BotonDado, { AvisoDesventaja, AvisoVentaja } from './dados/BotonDado'
@@ -22,15 +24,22 @@ import { danoTrasRelacion, etiquetaRelacion, cuentaRelacion } from '../lib/objet
 const CARACTERISTICAS = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA']
 const signo = m => (m >= 0 ? `+${m}` : `${m}`)
 
+// bonoRuta: { total, detalle } del daño que da la ruta del entrenador (Ace
+// Trainer +1). Como el STAB, no se suma a una curación.
 // stab: lo que suma el STAB si el movimiento es de un tipo del Pokémon (0 si no).
 // objetivo + relacion: a quién se ataca y si es vulnerable/resistente/inmune al
 // tipo del movimiento; solo informa, el daño anunciado es el de la tirada.
 // menorDeDos: motivo (Quemado, clima en contra) → el daño se tira dos veces y se usa el menor.
 // mayorDeDos: motivo (clima a favor) → dos veces y el mayor. notaClima: texto si se anulan.
-export default function DanoMoveModal({ move, nivel, stats = [], critico = false, power = null, heldItems = [], stab = 0, objetivo = null, relacion = 'neutral', onConfirmar, onOmitir, onAtras = null, menorDeDos = null, mayorDeDos = null, notaClima = null }) {
+export default function DanoMoveModal({ move, nivel, stats = [], critico = false, power = null, heldItems = [], stab = 0, bonoRuta = null, objetivo = null, relacion = 'neutral', onConfirmar, onOmitir, onAtras = null, menorDeDos = null, mayorDeDos = null, notaClima = null, noLetalRuta = false }) {
   const curacion = esCuracion(move)
+  // Collector nv 9 (Disciplined Strikes): puede dejarlo en 1 HP en vez de debilitarlo
+  const [noLetal, setNoLetal] = useState(false)
   // El STAB es del daño: una curación no lo lleva
   const stabN = curacion ? 0 : (Number(stab) || 0)
+  const rutaN = curacion ? 0 : (Number(bonoRuta?.total) || 0)
+  const rutaTitulo = (bonoRuta?.detalle || [])
+    .map(d => `Nv ${d.nivel} ${d.nombre}: ${d.valor >= 0 ? '+' : ''}${d.valor}`).join(' · ') || i18next.t('sala:DanoMoveModal.bonoDeRuta')
   // El crítico duplica los dados del daño; una curación no tiene crítico
   const crit = critico && !curacion
   const texto = dadosPorNivel(move, nivel)
@@ -71,7 +80,7 @@ export default function DanoMoveModal({ move, nivel, stats = [], critico = false
   const fueraDeRango = t && n != null && (n < t.min || n > t.max)
   const base = dados.tipo === 'fijo' ? dados.valor : n
   const listo = base != null && !fueraDeRango && (!hayQueElegir || powerUsado)
-  const total = listo ? Math.max(0, base + mod.valor + stabN) : null
+  const total = listo ? Math.max(0, base + mod.valor + stabN + rutaN) : null
   // Lo que le haría al objetivo según su tipo (solo daño, no curación)
   const rel = curacion ? 'neutral' : relacion
   const totalObjetivo = total != null && etiquetaRelacion(rel) ? danoTrasRelacion(total, rel) : null
@@ -79,7 +88,8 @@ export default function DanoMoveModal({ move, nivel, stats = [], critico = false
   const confirmar = () => {
     if (!listo) return
     onConfirmar({
-      total, dados: base, modificador: mod.valor, stab: stabN, curacion, critico: crit,
+      total, dados: base, modificador: mod.valor, stab: stabN, ruta: rutaN, curacion, critico: crit,
+      noLetal: noLetalRuta && !curacion && noLetal,
       notacion: t?.notacion || (dados.tipo === 'fijo' ? String(dados.valor) : texto),
     })
   }
@@ -100,16 +110,16 @@ export default function DanoMoveModal({ move, nivel, stats = [], critico = false
         <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-xs shadow-hoja overflow-hidden">
           <div className="px-4 py-3 border-b border-separador flex items-center justify-between gap-2">
             <h3 className="font-bold text-white text-sm flex items-center gap-2 min-w-0">
-              <Swords size={15} className="text-tinte shrink-0" /> <span className="truncate">Daño · {move.move_name}</span>
+              <Swords size={15} className="text-tinte shrink-0" /> <span className="truncate">{i18next.t('sala:DanoMoveModal.dano', { move_name: move.move_name })}</span>
             </h3>
-            <button onClick={onOmitir} title="Lanzar sin daño" className="text-texto-2 hover:text-white shrink-0"><X size={16} /></button>
+            <button onClick={onOmitir} title={i18next.t('sala:DanoMoveModal.lanzarSinDano')} className="text-texto-2 hover:text-white shrink-0"><X size={16} /></button>
           </div>
           <div className="px-4 py-4 space-y-3">
             {heldItems.length === 0 ? (
-              <p className="text-center text-xs text-texto-2">El Pokémon no tiene un held item equipado: no hay nada que lanzar.</p>
+              <p className="text-center text-xs text-texto-2">{i18next.t('sala:DanoMoveModal.elPokemonNoTiene')}</p>
             ) : (
               <>
-                <p className="text-center text-xs text-texto">Lanza su held item:</p>
+                <p className="text-center text-xs text-texto">{i18next.t('sala:DanoMoveModal.lanzaSuHeldItem')}</p>
                 <div className="space-y-1.5">
                   {heldItems.map(h => {
                     const activo = h.personaje_pokemon_held_item_id === heldSel
@@ -118,7 +128,7 @@ export default function DanoMoveModal({ move, nivel, stats = [], critico = false
                         className={`w-full flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors ${
                           activo ? 'bg-sky-500/15 ring-1 ring-sky-400' : 'bg-superficie hover:bg-relleno-2'}`}>
                         {h.item_media_sprite && <img src={h.item_media_sprite} alt="" className="w-6 h-6 object-contain shrink-0" />}
-                        <span className="flex-1 min-w-0 text-sm font-bold text-white truncate">{h.item_name}</span>
+                        <span className="flex-1 min-w-0 text-sm font-bold text-white truncate">{txt(h, 'item_name')}</span>
                         <span className="text-[12px] text-texto-2 tabular-nums shrink-0">{h.item_cost != null ? `${Number(h.item_cost).toLocaleString()} po` : '—'}</span>
                       </button>
                     )
@@ -127,17 +137,17 @@ export default function DanoMoveModal({ move, nivel, stats = [], critico = false
               </>
             )}
             <div className="flex items-center justify-center gap-1.5 font-black">
-              <span className="text-xs text-texto-2">{item?.item_cost != null ? `${Number(item.item_cost).toLocaleString()} ÷ 100 =` : 'Daño'}</span>
+              <span className="text-xs text-texto-2">{item?.item_cost != null ? `${Number(item.item_cost).toLocaleString()} ÷ 100 =` : i18next.t('sala:DanoMoveModal.dano2')}</span>
               <span className="h-10 min-w-12 px-2.5 rounded-xl border-2 border-peligro/70 text-peligro flex items-center justify-center tabular-nums text-lg">{dano}</span>
             </div>
-            <p className="text-center text-[12px] text-texto-2">Daño informativo: el precio del held item entre 100.{item && ' El item se pierde al lanzarlo.'}</p>
+            <p className="text-center text-[12px] text-texto-2">{i18next.t('sala:DanoMoveModal.danoInformativoElPrecio')}{item && i18next.t('sala:DanoMoveModal.elItemSePierde')}</p>
           </div>
           <div className="px-4 py-3 border-t border-separador flex items-center justify-end gap-2">
             <BotonAtras onClick={onAtras} className="mr-auto" />
-            <button onClick={onOmitir} className="text-xs font-bold text-texto hover:text-white px-3 py-2">Sin daño</button>
+            <button onClick={onOmitir} className="text-xs font-bold text-texto hover:text-white px-3 py-2">{i18next.t('sala:DanoMoveModal.sinDano')}</button>
             <button onClick={() => onConfirmar({ total: dano, dados: null, modificador: 0, curacion: false, critico: crit, notacion: item?.item_name || 'Fling', heldItem: item })}
               className="text-xs font-black uppercase tracking-wide text-white bg-acento hover:bg-acento-hover px-4 py-2 rounded-lg transition-colors">
-              Lanzar
+              {i18next.t('sala:DanoMoveModal.lanzar')}
             </button>
           </div>
         </div>
@@ -151,51 +161,51 @@ export default function DanoMoveModal({ move, nivel, stats = [], critico = false
         <div className="px-4 py-3 border-b border-separador flex items-center justify-between gap-2">
           <h3 className="font-bold text-white text-sm flex items-center gap-2 min-w-0">
             <Icono size={15} className={`${curacion ? 'text-emerald-400' : 'text-tinte'} shrink-0`} />
-            <span className="truncate">{curacion ? 'Curación' : 'Daño'} · {move.move_name}</span>
+            <span className="truncate">{curacion ? i18next.t('sala:DanoMoveModal.curacion') : i18next.t('sala:DanoMoveModal.dano2')} · {move.move_name}</span>
           </h3>
-          <button onClick={onOmitir} title="Lanzar sin daño" className="text-texto-2 hover:text-white shrink-0"><X size={16} /></button>
+          <button onClick={onOmitir} title={i18next.t('sala:DanoMoveModal.lanzarSinDano')} className="text-texto-2 hover:text-white shrink-0"><X size={16} /></button>
         </div>
 
         {paso === 'd100' ? (
         <div className="px-4 py-4 space-y-3">
-          <p className="text-center text-xs text-texto">Tira <b className="text-white">1d100</b> para saber la magnitud del temblor.</p>
+          <p className="text-center text-xs text-texto">{i18next.t('sala:DanoMoveModal.tira')}{' '} <b className="text-white">1d100</b> {' '}{i18next.t('sala:DanoMoveModal.paraSaberLaMagnitud')}</p>
           <div className="flex items-center justify-center gap-1.5 font-black">
             <input type="number" min={1} max={100} value={d100} onChange={e => { autoD100.desarmar(); setD100(e.target.value) }} placeholder="1d100"
               className={`w-20 h-10 text-center rounded-xl border-2 bg-superficie tabular-nums text-white placeholder:text-texto-2 placeholder:text-xs
                           focus:outline-none focus:ring-2 focus:ring-tinte/60 ${d100 !== '' && !mg ? 'border-acento' : 'border-separador'}`} />
             <BotonDado notacion="1d100" usar="dado" className="w-10 h-10 rounded-xl"
-              etiqueta={`Magnitud de ${move.move_name}`} onResultado={v => { setD100(String(v)); autoD100.armar() }} />
+              etiqueta={i18next.t('sala:DanoMoveModal.magnitudDe', { move_name: move.move_name })} onResultado={v => { setD100(String(v)); autoD100.armar() }} />
           </div>
           {mg ? (
             <p className="text-center text-sm font-black text-tinte">
-              Magnitud {mg.magnitud} · {t?.notacion}{crit ? ' (doble por crítico)' : ''}
+              {i18next.t('sala:DanoMoveModal.magnitud', { magnitud: mg.magnitud, notacion: t?.notacion })}{crit ? i18next.t('sala:DanoMoveModal.doblePorCritico') : ''}
             </p>
-          ) : d100 !== '' && <p className="text-center text-[12px] text-tinte font-medium">Debe estar entre 1 y 100.</p>}
+          ) : d100 !== '' && <p className="text-center text-[12px] text-tinte font-medium">{i18next.t('sala:DanoMoveModal.debeEstarEntre1')}</p>}
           {dados.factor > 1 && (
-            <p className="text-center text-[12px] text-texto-2">A este nivel los dados de la magnitud van ×{dados.factor}.</p>
+            <p className="text-center text-[12px] text-texto-2">{i18next.t('sala:DanoMoveModal.aEsteNivelLos', { factor: dados.factor })}</p>
           )}
         </div>
         ) : (
         <div className="px-4 py-4 space-y-3">
           {mg && (
             <p className="text-center text-[12px] text-texto-2">
-              Magnitud <b className="text-tinte">{mg.magnitud}</b> (d100: {d100}) ·{' '}
-              <button onClick={() => { setPaso('d100'); setValor('') }} className="underline hover:text-white">cambiar</button>
+              {i18next.t('sala:DanoMoveModal.magnitud2')}{' '} <b className="text-tinte">{mg.magnitud}</b> (d100: {d100}) ·{' '}
+              <button onClick={() => { setPaso('d100'); setValor('') }} className="underline hover:text-white">{i18next.t('sala:DanoMoveModal.cambiar')}</button>
             </p>
           )}
           {crit && (
             <p className="text-center text-[11px] font-black uppercase tracking-widest text-tinte">
-              ¡Golpe crítico! · doble de dados
+              {i18next.t('sala:DanoMoveModal.golpeCriticoDobleDe')}
             </p>
           )}
-          {!curacion && t && <AvisoDesventaja motivo={menorDeDos} texto="Tira dos veces y usa la menor" />}
-          {!curacion && t && <AvisoVentaja motivo={mayorDeDos} texto="Tira dos veces y usa la mayor" />}
+          {!curacion && t && <AvisoDesventaja motivo={menorDeDos} texto={i18next.t('sala:DanoMoveModal.tiraDosVecesY')} />}
+          {!curacion && t && <AvisoVentaja motivo={mayorDeDos} texto={i18next.t('sala:DanoMoveModal.tiraDosVecesY2')} />}
           {!curacion && notaClima && <p className="text-center text-[12px] font-semibold text-texto-2">{notaClima}</p>}
 
           {/* Power para el modificador, si no vino de la fórmula */}
           {hayQueElegir && (
             <div className="flex flex-wrap items-center justify-center gap-1.5">
-              <span className="text-[10px] font-black uppercase tracking-widest text-texto-2">Move</span>
+              <span className="text-[10px] font-black uppercase tracking-widest text-texto-2">{i18next.t('sala:DanoMoveModal.move')}</span>
               {powers.map(p => (
                 <button key={p} onClick={() => setPowerSel(p)}
                   className={`rounded-lg px-2 py-1 text-[12px] font-bold transition-colors ${
@@ -209,13 +219,13 @@ export default function DanoMoveModal({ move, nivel, stats = [], critico = false
           {/* Por ronda (Outrage, Rollout): la ronda dice cuántos dados */}
           {dados.tipo === 'ronda' && (
             <label className="flex items-center justify-center gap-2 text-xs text-texto">
-              Ronda
+              {i18next.t('sala:DanoMoveModal.ronda')}
               <input type="number" min={1} max={regla.max ?? undefined} value={ronda}
                 // Vacío se deja para poder escribir; cualquier otro valor se lleva de 1 al tope
                 onChange={e => { const v = e.target.value; setRonda(v === '' ? v : String(rondaValida(v, regla))); setValor('') }}
                 className="w-14 h-8 text-center rounded-lg border-2 border-separador bg-superficie font-black text-white focus:outline-none focus:ring-2 focus:ring-sky-400/60" />
               <span className="text-[12px] text-texto-2">
-                {regla.formula !== 'R' && `${regla.formula} dados · `}{regla.max ? `máx. ${regla.max}` : ''}
+                {regla.formula !== 'R' && i18next.t('sala:DanoMoveModal.dados', { formula: regla.formula })}{regla.max ? i18next.t('sala:DanoMoveModal.max', { max: regla.max }) : ''}
               </span>
             </label>
           )}
@@ -226,14 +236,14 @@ export default function DanoMoveModal({ move, nivel, stats = [], critico = false
             ) : (
               <>
                 <input type="number" value={valor} onChange={e => { auto.desarmar(); setValor(e.target.value) }}
-                  placeholder={t ? t.notacion : 'Daño'}
+                  placeholder={t ? t.notacion : i18next.t('sala:DanoMoveModal.dano2')}
                   className={`w-16 h-10 text-center rounded-xl border-2 bg-superficie tabular-nums text-white
                               placeholder:text-texto-2 placeholder:text-xs focus:outline-none focus:ring-2 focus:ring-sky-400/60 ${
                     fueraDeRango ? 'border-acento' : crit ? 'border-tinte/60' : 'border-separador'}`} />
                 {t && (
                   <BotonDado notacion={t.notacion} usar="dado" className="w-10 h-10 rounded-xl"
                     menorDeDos={!!menorDeDos && !curacion} mayorDeDos={!!mayorDeDos && !curacion} motivo={menorDeDos || mayorDeDos}
-                    etiqueta={`${curacion ? 'Curación' : 'Daño'} de ${move.move_name}`}
+                    etiqueta={`${curacion ? i18next.t('sala:DanoMoveModal.curacion') : i18next.t('sala:DanoMoveModal.dano2')} de ${move.move_name}`}
                     onResultado={v => { setValor(String(v)); auto.armar() }} />
                 )}
               </>
@@ -241,7 +251,7 @@ export default function DanoMoveModal({ move, nivel, stats = [], critico = false
             {mod.etiqueta && (
               <>
                 <span className="text-texto-2 text-sm">+</span>
-                <span title={mod.etiqueta === 'Nivel' ? 'Nivel del Pokémon' : `Modificador ${powerUsado?.nombre || ''}`}
+                <span title={mod.etiqueta === 'Nivel' ? i18next.t('sala:DanoMoveModal.nivelDelPokemon') : i18next.t('sala:DanoMoveModal.modificador', { v: powerUsado?.nombre || '' })}
                   className="h-10 px-2.5 rounded-xl border-2 border-sky-500/60 text-sky-200 flex items-center tabular-nums text-sm">
                   {signo(mod.valor)}
                 </span>
@@ -250,10 +260,20 @@ export default function DanoMoveModal({ move, nivel, stats = [], critico = false
             {stabN > 0 && (
               <>
                 <span className="text-texto-2 text-sm">+</span>
-                <span title="STAB: el movimiento es del mismo tipo que el Pokémon"
+                <span title={i18next.t('sala:DanoMoveModal.stabElMovimientoEs')}
                   className="h-10 px-2 rounded-xl border-2 border-emerald-500/60 text-emerald-200 flex flex-col items-center justify-center leading-none">
                   <span className="text-[10px] font-black tracking-widest">STAB</span>
                   <span className="text-sm tabular-nums">{signo(stabN)}</span>
+                </span>
+              </>
+            )}
+            {rutaN !== 0 && (
+              <>
+                <span className="text-texto-2 text-sm">+</span>
+                <span title={rutaTitulo}
+                  className="h-10 px-2 rounded-xl border-2 border-violet-500/60 text-violet-200 flex flex-col items-center justify-center leading-none">
+                  <span className="text-[10px] font-black tracking-widest">RUTA</span>
+                  <span className="text-sm tabular-nums">{signo(rutaN)}</span>
                 </span>
               </>
             )}
@@ -265,35 +285,41 @@ export default function DanoMoveModal({ move, nivel, stats = [], critico = false
           </div>
 
           <p className="text-center text-[12px] text-texto-2 leading-relaxed">
-            {dados.tipo === 'fijo' && `${curacion ? 'Curación' : 'Daño'} fijo`}
-            {t && `Tira ${t.notacion}${crit ? ' (doble por crítico)' : ''}: entre ${t.min} y ${t.max}`}
-            {dados.tipo === 'manual' && `Escríbelo a mano. La tabla dice: ${texto || '—'}`}
-            {mod.etiqueta && ` · ${mod.etiqueta === 'Nivel' ? `más el nivel (${nivel})` : `más ${mod.etiqueta}${powerUsado ? ` (${powerUsado.nombre})` : ''}`}`}
+            {dados.tipo === 'fijo' && `${curacion ? i18next.t('sala:DanoMoveModal.curacion') : i18next.t('sala:DanoMoveModal.dano2')} fijo`}
+            {t && `Tira ${t.notacion}${crit ? i18next.t('sala:DanoMoveModal.doblePorCritico') : ''}: entre ${t.min} y ${t.max}`}
+            {dados.tipo === 'manual' && i18next.t('sala:DanoMoveModal.escribeloAManoLa', { v: texto || '—' })}
+            {mod.etiqueta && ` · ${mod.etiqueta === 'Nivel' ? i18next.t('sala:DanoMoveModal.masElNivel', { nivel }) : i18next.t('sala:DanoMoveModal.mas', { etiqueta: mod.etiqueta, v: powerUsado ? ` (${powerUsado.nombre})` : '' })}`}
           </p>
-          {fueraDeRango && <p className="text-center text-[12px] text-tinte font-medium">Con {t.notacion} sale entre {t.min} y {t.max}.</p>}
+          {fueraDeRango && <p className="text-center text-[12px] text-tinte font-medium">{i18next.t('sala:DanoMoveModal.conSaleEntreY', { notacion: t.notacion, min: t.min, max: t.max })}</p>}
           {/* Efectividad contra el objetivo: el DM decide si lo aplica */}
           {etiquetaRelacion(rel) && objetivo && (
             <p className={`text-center text-xs font-bold rounded-lg px-2 py-1.5 ${
               rel === 'vuln' ? 'bg-red-500/15 text-peligro' : rel === 'immune' ? 'bg-elevada text-texto' : 'bg-sky-500/15 text-sky-200'}`}>
-              {objetivo} es {etiquetaRelacion(rel)} a {move.move_type}
+              {i18next.t('sala:DanoMoveModal.esRelacionA', { objetivo, relacion: etiquetaRelacion(rel), tipo: move.move_type })}
               {totalObjetivo != null && <> → <span className="tabular-nums">{total} {cuentaRelacion(rel)} = {totalObjetivo}</span></>}
             </p>
+          )}
+          {noLetalRuta && !curacion && (
+            <label className="flex items-center justify-center gap-2 text-xs text-violet-200 cursor-pointer">
+              <input type="checkbox" checked={noLetal} onChange={e => setNoLetal(e.target.checked)} className="accent-violet-500" />
+              {i18next.t('sala:DanoMoveModal.siLoDebilitaDejarlo')}
+            </label>
           )}
         </div>
         )}
 
         <div className="px-4 py-3 border-t border-separador flex items-center justify-end gap-2">
             <BotonAtras onClick={onAtras} className="mr-auto" />
-          <button onClick={onOmitir} className="text-xs font-bold text-texto hover:text-white px-3 py-2">Sin daño</button>
+          <button onClick={onOmitir} className="text-xs font-bold text-texto hover:text-white px-3 py-2">{i18next.t('sala:DanoMoveModal.sinDano')}</button>
           {paso === 'd100' ? (
             <button onClick={() => { setValor(''); setPaso('dano') }} disabled={!mg}
               className="text-xs font-black uppercase tracking-wide text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-4 py-2 rounded-lg transition-colors">
-              Continuar
+              {i18next.t('sala:DanoMoveModal.continuar')}
             </button>
           ) : (
           <button onClick={confirmar} disabled={!listo}
             className="text-xs font-black uppercase tracking-wide text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-4 py-2 rounded-lg transition-colors">
-            Lanzar
+            {i18next.t('sala:DanoMoveModal.lanzar')}
           </button>
           )}
         </div>

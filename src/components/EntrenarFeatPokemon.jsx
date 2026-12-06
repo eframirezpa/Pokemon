@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import i18next from 'i18next'
 import { apiFetch } from '../api'
 import Hoja from './ui/Hoja'
 import Boton from './ui/Boton'
@@ -12,8 +13,11 @@ const STAT_KEYS = ['dex', 'str', 'con', 'int', 'wis', 'cha']
  * aprobación del DM). Es el mismo selector de la subida de nivel, con los
  * mismos prerrequisitos y elecciones: los repetibles se pueden volver a tomar
  * y los no repetibles que ya tiene no salen. No gasta puntos.
+ *
+ * creditoRuta: es el feat de Evolution Expert (Researcher nv 9), pagado con los
+ * puntos que se apartaron al evolucionar: el back gasta ese crédito.
  */
-export default function EntrenarFeatPokemon({ personajeId, pokemon, onClose, onEntrenado }) {
+export default function EntrenarFeatPokemon({ personajeId, pokemon, onClose, onEntrenado, creditoRuta = false }) {
   const idpp = pokemon.id_personaje_pokemon
   const [ctx, setCtx] = useState(null)
   const [skillsList, setSkillsList] = useState([])
@@ -24,7 +28,7 @@ export default function EntrenarFeatPokemon({ personajeId, pokemon, onClose, onE
   useEffect(() => {
     let vigente = true
     apiFetch(`/personaje/${personajeId}/pokemon/${idpp}/feats/contexto`).then(r => (r.ok ? r.json() : null))
-      .then(d => { if (vigente) d ? setCtx(d) : setError('No se pudo cargar el Pokémon') }).catch(() => { if (vigente) setError('No se pudo cargar el Pokémon') })
+      .then(d => { if (vigente) d ? setCtx(d) : setError(i18next.t('ficha:EntrenarFeatPokemon.noSePudoCargar')) }).catch(() => { if (vigente) setError(i18next.t('ficha:EntrenarFeatPokemon.noSePudoCargar')) })
     apiFetch('/skills').then(r => r.json()).then(d => { if (vigente) setSkillsList(Array.isArray(d) ? d : (d.data ?? [])) }).catch(() => {})
     return () => { vigente = false }
   }, [personajeId, idpp])
@@ -47,27 +51,27 @@ export default function EntrenarFeatPokemon({ personajeId, pokemon, onClose, onE
     setBusy(true); setError('')
     try {
       const res = await apiFetch(`/personaje/${personajeId}/pokemon/${idpp}/feats`, {
-        method: 'POST', body: JSON.stringify({ feat_id: f.feat_id, bonos: f.bonos || [] }),
+        method: 'POST', body: JSON.stringify({ feat_id: f.feat_id, bonos: f.bonos || [], ...(creditoRuta ? { credito_ruta: true } : {}) }),
       })
       if (!res.ok) {
         const j = await res.json().catch(() => ({}))
-        setError(res.status === 409 ? 'Ese feat no es repetible y el Pokémon ya lo tiene' : (j.error || 'No se pudo entrenar el feat'))
+        setError(res.status === 409 ? (j.error || i18next.t('ficha:EntrenarFeatPokemon.eseFeatNoEs')) : (j.error || i18next.t('ficha:EntrenarFeatPokemon.noSePudoEntrenar')))
         setBusy(false); return
       }
-      onEntrenado?.(f.feat_name || 'un feat')
+      onEntrenado?.(f.feat_name || i18next.t('ficha:EntrenarFeatPokemon.unFeat'))
       onClose()
-    } catch { setError('No se pudo entrenar el feat'); setBusy(false) }
+    } catch { setError(i18next.t('ficha:EntrenarFeatPokemon.noSePudoEntrenar')); setBusy(false) }
   }
 
   return (
     <Hoja z="z-[96]" ancho="sm:max-w-lg" alto="max-h-[90dvh]" onClose={onClose}
-      titulo={`Entrenar feat · ${pokemon.pokemon_apodo}`}
+      titulo={`${creditoRuta ? i18next.t('ficha:EntrenarFeatPokemon.featDeEvolucion') : i18next.t('ficha:EntrenarFeatPokemon.entrenarFeat')} · ${pokemon.pokemon_apodo}`}
       pie={
         <div className="space-y-2">
           {error && <p className="text-[13px] text-peligro">{error}</p>}
           <div className="flex justify-end gap-2">
-            <Boton variante="tintado" onClick={onClose}>Cancelar</Boton>
-            <Boton onClick={guardar} disabled={!feats.length || busy}>{busy && <PokeballSpinner size={14} />} Entrenar</Boton>
+            <Boton variante="tintado" onClick={onClose}>{i18next.t('ficha:EntrenarFeatPokemon.cancelar')}</Boton>
+            <Boton onClick={guardar} disabled={!feats.length || busy}>{busy && <PokeballSpinner size={14} />} {' '}{i18next.t('ficha:EntrenarFeatPokemon.entrenar')}</Boton>
           </div>
         </div>
       }>

@@ -1,3 +1,4 @@
+import i18next from 'i18next'
 // Evaluación de prerequisitos de feats (nivel / stat / armor prof).
 // Se usa tanto para deshabilitar "Agregar" como para no sumar bonos al mostrar la ficha.
 
@@ -17,8 +18,8 @@ function describePrereq(pr) {
   const p = (pr.prereq || '').toLowerCase().trim()
   if (p === 'lvl') return `Requiere nivel ${pr.valor}`
   if (STAT_KEYS.includes(p)) return `Requiere ${p.toUpperCase()} ${pr.valor}`
-  if (p === 'armor prof') return `Requiere proficiencia en ${pr.valor}`
-  return 'Prerequisito no cumplido'
+  if (p === 'armor prof') return i18next.t('reglas:featPrereq.requiereProficienciaEn', { valor: pr.valor })
+  return i18next.t('reglas:featPrereq.prerequisitoNoCumplido')
 }
 
 // prereqs: [{ prereq, valor }] → { met, reason }. Todo-o-nada: falla si alguno no se cumple.

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import i18next from 'i18next'
 import { Smartphone, Minimize2, Maximize2 } from 'lucide-react'
 import { PokemonHpCard, NpcHpCard } from './PokemonHpCard'
 import { POKEBALL_SPRITE, hpPct, hpColor } from '../../lib/partidaShared'
@@ -57,7 +58,7 @@ function Enemigo({ p, lado, efectos, ronda, golpeado, onPokeball, ballSprite, on
   if (p.inBall) {
     return (
       <div className="fig" data-fig={claveCampo(p.uid)}>
-        <img src={POKEBALL_SPRITE} alt={oculto ? 'Pokémon en la pokébola' : `${p.name} en la pokébola`}
+        <img src={POKEBALL_SPRITE} alt={oculto ? i18next.t('sala:Escenario.pokemonEnLaPokebola') : i18next.t('sala:Escenario.enLaPokebola', { name: p.name })}
           style={{ width: lado * 0.6, height: lado * 0.6 }}
           className="object-contain animate-pokeball-wobble drop-shadow-lg" onError={e => { e.target.style.opacity = '0.3' }} />
         <Placa nombre={p.name} oculto={oculto} ancho={ancho} />
@@ -77,23 +78,23 @@ function Enemigo({ p, lado, efectos, ronda, golpeado, onPokeball, ballSprite, on
         ) : (
           <img src={p.sprite} alt={p.name} draggable={false} width={px} height={px}
             onClick={onPokedex ? () => onPokedex(p) : undefined}
-            title={onPokedex ? `Ver a ${p.name} en la Pokédex` : undefined}
+            title={onPokedex ? i18next.t('sala:Escenario.verAEnLa', { name: p.name }) : undefined}
             className={`fig-sprite fig-reposo object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,.6)] ${onPokedex ? 'cursor-pointer' : ''}`}
             onError={e => { e.target.style.opacity = '0.2' }} />
         )}
-        {!oculto && clavesEstados(p.estados).includes('dormido') && <span className="fig-zzz" aria-hidden>Zzz</span>}
+        {!oculto && clavesEstados(p.estados).includes('dormido') && <span className="fig-zzz" aria-hidden>{i18next.t('sala:Escenario.zzz')}</span>}
         {/* Pokébola y Pokédex a los lados del sprite, no debajo: así el
             Pokémon ocupa el mismo alto que un NPC */}
         {onPokeball && (
-          <button onClick={() => onPokeball(p)} title={`Lanzar pokébola a ${oculto ? 'este Pokémon' : p.name}`}
-            aria-label={`Lanzar pokébola a ${oculto ? 'este Pokémon' : p.name}`} data-throw-target={p.uid}
+          <button onClick={() => onPokeball(p)} title={`Lanzar pokébola a ${oculto ? i18next.t('sala:Escenario.estePokemon') : p.name}`}
+            aria-label={`Lanzar pokébola a ${oculto ? i18next.t('sala:Escenario.estePokemon') : p.name}`} data-throw-target={p.uid}
             className="absolute right-full bottom-0 -mr-2 z-[2] w-7 h-7 transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-tinte/50 rounded-full">
             <img src={ballSprite} alt="" className="block w-7 h-7 max-w-none object-contain animate-pokeball-idle drop-shadow-md"
               onError={e => { e.target.style.opacity = '0.3' }} />
           </button>
         )}
         {onPokedex && (
-          <button onClick={() => onPokedex(p)} title={`Ver a ${p.name} en la Pokédex`} aria-label={`Ver a ${p.name} en la Pokédex`}
+          <button onClick={() => onPokedex(p)} title={i18next.t('sala:Escenario.verAEnLa', { name: p.name })} aria-label={i18next.t('sala:Escenario.verAEnLa', { name: p.name })}
             className={`${ICONO_REDONDO} absolute left-full bottom-0 -ml-2 z-[2] w-7 h-7`}>
             <Smartphone size={14} />
           </button>
@@ -176,7 +177,7 @@ function Aliado({ a, lado, efectosPorClave, ronda, enTurno, turnoPokemonId, golp
             <span className="fig-plataforma" aria-hidden />
             <img src={pk.sprite} alt={pk.nombre} width={pxP} height={pxP} draggable={false}
               className="fig-sprite fig-reposo object-contain drop-shadow-[0_5px_8px_rgba(0,0,0,.55)]" onError={e => { e.target.style.opacity = '0.2' }} />
-            {clavesEstados(pk.estados).includes('dormido') && <span className="fig-zzz" aria-hidden>Zzz</span>}
+            {clavesEstados(pk.estados).includes('dormido') && <span className="fig-zzz" aria-hidden>{i18next.t('sala:Escenario.zzz')}</span>}
             <EstadosAro estados={pk.estados} px={pxP} />
             {turnoDelPk && flecha}
           </div>
@@ -302,8 +303,8 @@ export default function Escenario({ actor = null, enemigos = [], npcs = [], alia
       {/* Resumir o desplegar el campo del DM */}
       {totalEnemigos > 0 && onResumido && (
         <button type="button" onClick={() => onResumido(!resumido)} aria-pressed={resumido}
-          data-etiqueta={resumido ? 'Ver el campo completo' : 'Resumir el campo del DM'} data-lado="izq"
-          aria-label={resumido ? 'Ver el campo completo' : 'Resumir el campo del DM'}
+          data-etiqueta={resumido ? i18next.t('sala:Escenario.verElCampoCompleto') : i18next.t('sala:Escenario.resumirElCampoDel')} data-lado="izq"
+          aria-label={resumido ? i18next.t('sala:Escenario.verElCampoCompleto') : i18next.t('sala:Escenario.resumirElCampoDel')}
           className={`modo-oscuro cristal absolute z-[11] right-2 grid place-items-center w-9 h-9 rounded-full text-texto
                       active:scale-95 transition-transform ${esCelular ? 'top-[5.5rem]' : 'top-3'}`}>
           {resumido ? <Maximize2 size={16} /> : <Minimize2 size={16} />}

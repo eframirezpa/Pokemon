@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import i18next from 'i18next'
 import { useNavigate } from 'react-router-dom'
 import { Plus, Pencil, Power, Users, LogIn, Cat, UserPlus } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
@@ -35,7 +36,7 @@ function PartidaCard({ partida, onEdit, onToggle, onUsers, onEnter }) {
           <h3 className="font-bold text-texto text-[17px] tracking-[-.02em] leading-tight">{partida.nombre_partida}</h3>
           <span className={`shrink-0 text-[12px] font-semibold px-2 py-0.5 rounded-full
             ${partida.activada_partida ? 'bg-ok/15 text-ok' : 'bg-relleno text-texto-2'}`}>
-            {partida.activada_partida ? 'Activa' : 'Cerrada'}
+            {partida.activada_partida ? i18next.t('sala:DashboardMaster.activa') : i18next.t('sala:DashboardMaster.cerrada')}
           </span>
         </div>
         <p className="text-xs text-texto-2 mt-1 line-clamp-2">{partida.descripcion_partida}</p>
@@ -58,7 +59,7 @@ function PartidaCard({ partida, onEdit, onToggle, onUsers, onEnter }) {
           className="w-full flex items-center justify-center gap-2 py-2 bg-acento hover:bg-acento-hover
                      text-white text-xs font-semibold rounded-xl transition-colors"
         >
-          <LogIn size={13} /> Entrar a la partida
+          <LogIn size={13} /> {' '}{i18next.t('sala:DashboardMaster.entrarALaPartida')}
         </button>
       )}
 
@@ -67,19 +68,19 @@ function PartidaCard({ partida, onEdit, onToggle, onUsers, onEnter }) {
         <button onClick={() => onEdit(partida)}
           className="flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs text-texto-2
                      hover:bg-relleno rounded-lg transition-colors">
-          <Pencil size={13} /> Editar
+          <Pencil size={13} /> {' '}{i18next.t('sala:DashboardMaster.editar')}
         </button>
         <button onClick={() => onUsers(partida)}
           className="flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs text-texto-2
                      hover:bg-relleno rounded-lg transition-colors">
-          <Users size={13} /> Usuarios
+          <Users size={13} /> {' '}{i18next.t('sala:DashboardMaster.usuarios')}
         </button>
         <button onClick={() => onToggle(partida)}
           className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs rounded-lg transition-colors
             ${partida.activada_partida
               ? 'text-tinte hover:bg-tinte/10'
               : 'text-ok hover:bg-ok/10'}`}>
-          <Power size={13} /> {partida.activada_partida ? 'Cerrar' : 'Abrir'}
+          <Power size={13} /> {partida.activada_partida ? i18next.t('sala:DashboardMaster.cerrar') : i18next.t('sala:DashboardMaster.abrir')}
         </button>
       </div>
     </div>
@@ -139,13 +140,13 @@ export default function DashboardMaster() {
 
   return (
     <Pagina>
-      <CabeceraPagina titulo="Mis partidas"
-        subtitulo={<>Bienvenido, <span className="font-semibold text-texto">{user?.user_name}</span></>}
+      <CabeceraPagina titulo={i18next.t('sala:DashboardMaster.misPartidas')}
+        subtitulo={<>{i18next.t('sala:DashboardMaster.bienvenido')}{' '} <span className="font-semibold text-texto">{user?.user_name}</span></>}
         accion={
           <div className="flex flex-wrap gap-2">
-            <Boton onClick={() => setFormPartida(false)}><Plus size={16} /> Nueva partida</Boton>
-            <Boton variante="tintado" onClick={() => setShowPokemon(true)}><Cat size={16} /> Pokémones</Boton>
-            <Boton variante="tintado" onClick={() => setShowNpc(true)}><UserPlus size={16} /> Agregar NPC</Boton>
+            <Boton onClick={() => setFormPartida(false)}><Plus size={16} /> {' '}{i18next.t('sala:DashboardMaster.nuevaPartida')}</Boton>
+            <Boton variante="tintado" onClick={() => setShowPokemon(true)}><Cat size={16} /> {' '}{i18next.t('sala:DashboardMaster.pokemones')}</Boton>
+            <Boton variante="tintado" onClick={() => setShowNpc(true)}><UserPlus size={16} /> {' '}{i18next.t('sala:DashboardMaster.agregarNpc')}</Boton>
           </div>
         } />
 
@@ -166,7 +167,7 @@ export default function DashboardMaster() {
         )
         : partidas.length === 0
           ? (
-            <Vacio titulo="No tienes partidas aún" detalle="Crea tu primera partida con el botón de arriba." />
+            <Vacio titulo={i18next.t('sala:DashboardMaster.noTienesPartidasAun')} detalle={i18next.t('sala:DashboardMaster.creaTuPrimeraPartida')} />
           )
           : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

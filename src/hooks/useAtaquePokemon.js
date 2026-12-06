@@ -55,7 +55,10 @@ export function useAtaquePokemon({
   const relacionObjetivo = (m, o = objetivoLanzado) => (o?.tipo === 'pokemon' && efectividades)
     ? relacionContra(effectivenessByNames(efectividades, o.type1, o.type2), m?.move_type)
     : 'neutral'
-  const stabDe = (m) => (aplicaStab(m?.move_type, tiposInvocado) ? (Number(pokeData?.stab) || 0) : 0)
+  // Type Master nv 15 (Releasing): sus Pokémon especializados suman el STAB a
+  // cualquier movimiento de daño, sea del tipo que sea
+  const stabDe = (m) => ((aplicaStab(m?.move_type, tiposInvocado) || pokeData?.stabTodoMovimiento)
+    ? (Number(pokeData?.stab) || 0) : 0)
 
   // Lanzar movimiento del Pokémon invocado → animación de ataque (como el master)
   // Al pulsar la flecha se abre el popup para elegir cuántos PP gastar
@@ -139,6 +142,7 @@ export function useAtaquePokemon({
       quien: pokeData?.name || 'Tu Pokémon', move: m.move_name, tipoAtaque: 'move', moveType: m.move_type,
       saveAttr: m.move_save_attribute || null, objetivo: objetivoLanzado ? { tipo: objetivoLanzado.tipo, uid: objetivoLanzado.uid } : null,
       ataque, dificultad, critico, pifia, dano: dano?.total ?? null, curacion: !!dano?.curacion,
+      noLetal: !!dano?.noLetal,
       // Estado que causa el movimiento (y la proficiencia, para la DC de
       // Congelado): el DM lo aplica al resolver, igual que con sus ataques
       estadoMov: estadoDeMovimiento(m), prof: Number(pokeData?.prof) || 2,

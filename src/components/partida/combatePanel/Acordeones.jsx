@@ -1,6 +1,8 @@
 // Acordeones del panel de combate: especialidades, recursos y rasgos de ruta.
 // Salió de CombatePanel.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { useState } from 'react'
+import { txt } from '../../../lib/txt'
+import i18next from 'i18next'
 import { ChevronDown, Pencil } from 'lucide-react'
 import { colorDeTipoPokemon } from '../../../lib/combatePanel'
 
@@ -12,7 +14,7 @@ export function AcordeonEspecialidades({ especialidades, className = '' }) {
   if (!especialidades.length) return null
   return (
     <div className={className}>
-      <p className="text-[10px] font-black text-texto-2 uppercase tracking-widest mb-1.5">Especialidades</p>
+      <p className="text-[10px] font-black text-texto-2 uppercase tracking-widest mb-1.5">{i18next.t('sala:Acordeones.especialidades')}</p>
       <div className="space-y-1">
         {especialidades.map(sp => {
           const id = sp.specialization_id
@@ -38,7 +40,7 @@ export function AcordeonEspecialidades({ especialidades, className = '' }) {
               {open && (
                 <div className="px-2 pb-2 pl-[1.9rem]">
                   {sp.specialization_description && (
-                    <p className="text-[12px] text-texto-2 leading-relaxed">{sp.specialization_description}</p>
+                    <p className="text-[12px] text-texto-2 leading-relaxed">{txt(sp, 'specialization_description')}</p>
                   )}
                   {(tieneStat || tieneSkill) && (
                     <div className="flex flex-wrap gap-1.5 mt-1">
@@ -52,14 +54,14 @@ export function AcordeonEspecialidades({ especialidades, className = '' }) {
                         <span className="text-[12px] font-bold text-texto bg-superficie border border-separador rounded px-1.5 py-0.5">
                           {sp.specialization_skill_proficiency}
                           {Number(sp.specialization_grants_expertise_if_proficient) === 1 && (
-                            <span className="text-blue-300"> · exp. si ya eres prof</span>
+                            <span className="text-blue-300"> {' '}{i18next.t('sala:Acordeones.expSiYaEres')}</span>
                           )}
                         </span>
                       )}
                     </div>
                   )}
                   {!sp.specialization_description && !tieneStat && !tieneSkill && (
-                    <p className="text-[12px] text-texto-2 italic">Sin detalle.</p>
+                    <p className="text-[12px] text-texto-2 italic">{i18next.t('sala:Acordeones.sinDetalle')}</p>
                   )}
                 </div>
               )}
@@ -86,7 +88,7 @@ export function FilaRecurso({ r, onManage, onSpend, onFeat, bloqueado = false })
   return (
     <div className="flex items-center justify-between gap-2 bg-superficie rounded-lg px-2 py-1.5">
       {deFeat ? (
-        <button onClick={() => onFeat?.(r.feat)} title={`Ver ${r.feat.feat_name}`}
+        <button onClick={() => onFeat?.(r.feat)} title={i18next.t('sala:Acordeones.ver', { feat_name: r.feat.feat_name })}
           className="min-w-0 text-left text-white text-xs font-medium truncate hover:text-tinte transition-colors">
           {r.nombre}
         </button>
@@ -95,7 +97,7 @@ export function FilaRecurso({ r, onManage, onSpend, onFeat, bloqueado = false })
       )}
       <div className="flex items-center gap-2 shrink-0">
         <div className="flex items-center gap-1">
-          <button onClick={() => onManage?.(r)} title="Ajustar puntos"
+          <button onClick={() => onManage?.(r)} title={i18next.t('sala:Acordeones.ajustarPuntos')}
             className="shrink-0 text-texto-2 hover:text-tinte transition-colors">
             <Pencil size={13} />
           </button>
@@ -105,9 +107,9 @@ export function FilaRecurso({ r, onManage, onSpend, onFeat, bloqueado = false })
             {(r.etiqueta || r.nombre).toUpperCase()} {r.actual}/{r.maximo}
           </span>
         </div>
-        <button onClick={() => onSpend?.(r)} disabled={vacio || bloqueado} title={bloqueado ? 'No puede actuar' : 'Gastar un punto'}
+        <button onClick={() => onSpend?.(r)} disabled={vacio || bloqueado} title={bloqueado ? i18next.t('sala:Acordeones.noPuedeActuar') : i18next.t('sala:Acordeones.gastarUnPunto')}
           className="shrink-0 flex items-center justify-center text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed h-7 px-2.5 rounded-full text-[12px] font-semibold transition-colors">
-          Usar
+          {i18next.t('sala:Acordeones.usar')}
         </button>
       </div>
     </div>
@@ -127,7 +129,7 @@ export function AcordeonPath({ rasgos, className = '' }) {
   if (!rasgos.length) return null
   return (
     <div className={className}>
-      <p className="text-[10px] font-black text-texto-2 uppercase tracking-widest mb-1.5">Trainer Path</p>
+      <p className="text-[10px] font-black text-texto-2 uppercase tracking-widest mb-1.5">{i18next.t('sala:Acordeones.trainerPath')}</p>
       <div className="space-y-1">
         {rasgos.map(f => {
           const open = abierto === f.nivel
@@ -159,10 +161,10 @@ export function AcordeonPath({ rasgos, className = '' }) {
                           ? (
                             <span key={b.id} className="contents">
                               <span className="text-[12px] font-bold text-texto bg-superficie border border-separador rounded px-1.5 py-0.5">
-                                Attack <span className="text-green-300">{b.value}</span>
+                                {i18next.t('sala:Acordeones.attack')}{' '} <span className="text-green-300">{b.value}</span>
                               </span>
                               <span className="text-[12px] font-bold text-texto bg-superficie border border-separador rounded px-1.5 py-0.5">
-                                Damage <span className="text-green-300">{b.value}</span>
+                                {i18next.t('sala:Acordeones.damage')}{' '} <span className="text-green-300">{b.value}</span>
                               </span>
                             </span>
                           )
@@ -176,7 +178,7 @@ export function AcordeonPath({ rasgos, className = '' }) {
                     </div>
                   )}
                   {!f.descripcion && (f.bonos || []).length === 0 && (
-                    <p className="text-[12px] text-texto-2 italic">Sin detalle.</p>
+                    <p className="text-[12px] text-texto-2 italic">{i18next.t('sala:Acordeones.sinDetalle')}</p>
                   )}
                 </div>
               )}

@@ -1,0 +1,14 @@
+{
+  "titulo": "Manual",
+  "subtitulo": "Cómo se juega, paso a paso. Elige un tema o búscalo.",
+  "buscar": "Buscar en el manual",
+  "buscarPlaceholder": "Buscar: atacar, PP, clima, party…",
+  "borrarBusqueda": "Borrar búsqueda",
+  "ruta": "Ruta",
+  "relacionado": "Relacionado",
+  "anterior": "Anterior",
+  "siguiente": "Siguiente",
+  "temas_one": "{{count}} tema",
+  "temas_other": "{{count}} temas",
+  "sinResultados": "Nada con «{{consulta}}». Prueba con otra palabra o mira"
+}

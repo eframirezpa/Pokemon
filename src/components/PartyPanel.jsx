@@ -1,4 +1,5 @@
 import { tituloDe } from '../lib/glosario'
+import i18next from 'i18next'
 import { useState, useEffect } from 'react'
 import { X, Users } from 'lucide-react'
 import { apiFetch } from '../api'
@@ -56,7 +57,7 @@ function PartyPokemon({ p, hideHp, onClick, enTurno = false }) {
     ? p.pokemon_media_sprite_shiny
     : (p.pokemon_media_sprite || p.pokemon_media_main)
   return (
-    <div onClick={onClick} title={onClick ? 'Ver detalle del Pokémon' : undefined}
+    <div onClick={onClick} title={onClick ? i18next.t('ficha:PartyPanel.verDetalleDelPokemon') : undefined}
       className={`relative flex items-center gap-[5px] border border-separador rounded-[7px] p-[5px] shrink-0 w-[151px] ${bleedClass(pct)}
         ${enTurno ? 'animate-turno-anillo' : ''}
         ${onClick ? 'poke-hop cursor-pointer hover:ring-2 hover:ring-tinte/60 transition-shadow' : ''}`}>
@@ -104,7 +105,7 @@ export function PlayerCard({ char: c, pres, invId, hideHp, onCharClick, onPokemo
     <div className="bg-superficie border border-separador rounded-[7px] p-[7px]">
       <div className="flex items-stretch gap-[5px] overflow-x-auto p-1 -m-1">
         <div onClick={onCharClick ? () => onCharClick(c) : undefined}
-          title={onCharClick ? 'Ver ficha del personaje' : undefined}
+          title={onCharClick ? i18next.t('ficha:PartyPanel.verFichaDelPersonaje') : undefined}
           className={`relative flex items-center gap-[5px] rounded-[7px] p-[5px] border border-separador shrink-0 w-[151px] ${bleedClass(pct)}
             ${turnoEntrenador ? 'animate-turno-anillo' : ''}
             ${onCharClick ? 'cursor-pointer hover:ring-2 hover:ring-tinte/60 transition-shadow' : ''}`}>
@@ -124,7 +125,7 @@ export function PlayerCard({ char: c, pres, invId, hideHp, onCharClick, onPokemo
           <TerrenoPiso terreno={c.personaje_terreno} width={31} />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-bold text-texto text-[12px] truncate">{c.nombre_personaje || 'Sin nombre'}</p>
+            <p className="font-bold text-texto text-[12px] truncate">{c.nombre_personaje || i18next.t('ficha:PartyPanel.sinNombre')}</p>
             <HpBar cur={c.personaje_current_hp} max={c.personaje_hp} showNumbers={!hideHp} />
             {/* Debajo de la barra: junto al nombre no cabía más con el avatar
                 y los MiniStat al lado. */}
@@ -182,20 +183,20 @@ export default function PartyPanel({ partidaId, presentes, selfUserId, partyVers
   //
   // Aquí sí se puede cerrar desde el fondo: es la única salida si la petición
   // se queda colgada, porque no hay nada debajo a lo que volver.
-  if (loading) return <LoadingOverlay label="Party" onClose={onClose} z="z-[70]" />
+  if (loading) return <LoadingOverlay label={i18next.t('ficha:PartyPanel.party')} onClose={onClose} z="z-[70]" />
 
   return (
     <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-4 bg-black/50 animate-velo"
       onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="relative bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-3xl max-h-[88vh] flex flex-col shadow-hoja overflow-hidden">
         <div className="px-5 py-3 border-b border-separador flex items-center justify-between shrink-0">
-          <h3 className="font-black text-white text-lg flex items-center gap-2"><Users size={18} /> Party</h3>
-          <button onClick={onClose} aria-label="Cerrar" className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 hover:text-texto shrink-0 disabled:opacity-40"><X size={16} strokeWidth={2.4} /></button>
+          <h3 className="font-black text-white text-lg flex items-center gap-2"><Users size={18} /> {' '}{i18next.t('ficha:PartyPanel.party')}</h3>
+          <button onClick={onClose} aria-label={i18next.t('ficha:PartyPanel.cerrar')} className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 hover:text-texto shrink-0 disabled:opacity-40"><X size={16} strokeWidth={2.4} /></button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {visibles.length === 0 ? (
-            <p className="text-center text-texto-2 text-sm py-10">No hay otros jugadores conectados.</p>
+            <p className="text-center text-texto-2 text-sm py-10">{i18next.t('ficha:PartyPanel.noHayOtrosJugadores')}</p>
           ) : visibles.map(({ char: c, pres }) => {
             const key = String(c.id_personaje)
             const invId = key in invocados ? invocados[key] : pres.pokemon_invocado

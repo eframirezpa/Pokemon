@@ -1,4 +1,6 @@
 import { X } from 'lucide-react'
+import { txt } from '../lib/txt'
+import i18next from 'i18next'
 import { ResolvedBonusBadges } from './featBonoBadges'
 
 /* Estilos por tema: 'light' (hoja del personaje) y 'dark' (panel del master) */
@@ -49,13 +51,13 @@ export default function SpecializationInfoModal({ spec, bonos, onClose, theme = 
         <div className="flex-1 overflow-y-auto p-4 space-y-2 text-xs">
           {has(spec.specialization_description) && (
             <div>
-              <p className={`font-bold uppercase tracking-widest mb-1 ${t.sectionLabel}`}>Descripción</p>
-              <p className={`leading-relaxed whitespace-pre-line ${t.text}`}>{spec.specialization_description}</p>
+              <p className={`font-bold uppercase tracking-widest mb-1 ${t.sectionLabel}`}>{i18next.t('modales:SpecializationInfoModal.descripcion')}</p>
+              <p className={`leading-relaxed whitespace-pre-line ${t.text}`}>{txt(spec, 'specialization_description')}</p>
             </div>
           )}
           {(bonos || []).length > 0 && (
             <div>
-              <p className={`font-bold uppercase tracking-widest mb-1 ${t.sectionLabel}`}>Bonos</p>
+              <p className={`font-bold uppercase tracking-widest mb-1 ${t.sectionLabel}`}>{i18next.t('modales:SpecializationInfoModal.bonos')}</p>
               <div className="flex flex-wrap gap-1">
                 <ResolvedBonusBadges bonos={bonos} />
               </div>
@@ -63,20 +65,20 @@ export default function SpecializationInfoModal({ spec, bonos, onClose, theme = 
           )}
           {has(spec.specialization_ability_score_increase) && (
             <p className={t.text}>
-              <span className={`font-bold ${t.sectionLabel}`}>Aumento de atributo: </span>
+              <span className={`font-bold ${t.sectionLabel}`}>{i18next.t('modales:SpecializationInfoModal.aumentoDeAtributo')}{' '} </span>
               {String(spec.specialization_ability_score_increase).toUpperCase()} +{spec.specialization_ability_score_increase_value ?? 1}
             </p>
           )}
           {has(spec.specialization_skill_proficiency) && (
             <p className={t.text}>
-              <span className={`font-bold ${t.sectionLabel}`}>Proficiencia: </span>{spec.specialization_skill_proficiency}
+              <span className={`font-bold ${t.sectionLabel}`}>{i18next.t('modales:SpecializationInfoModal.proficiencia')}{' '} </span>{spec.specialization_skill_proficiency}
             </p>
           )}
           {Number(spec.specialization_grants_expertise_if_proficient) === 1 && (
-            <p className={`font-medium ${t.good}`}>✓ Otorga expertise si ya es proficiente</p>
+            <p className={`font-medium ${t.good}`}>{i18next.t('modales:SpecializationInfoModal.otorgaExpertiseSiYa')}</p>
           )}
           {has(spec.specialization_notes) && (
-            <p className={t.text}><span className={`font-bold ${t.sectionLabel}`}>Notas: </span>{spec.specialization_notes}</p>
+            <p className={t.text}><span className={`font-bold ${t.sectionLabel}`}>{i18next.t('modales:SpecializationInfoModal.notas')}{' '} </span>{spec.specialization_notes}</p>
           )}
         </div>
       </div>

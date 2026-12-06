@@ -1,6 +1,7 @@
 // Ventana para confirmar un feat de un Pokémon del DM, con sus elecciones.
 // Salió de MasterPokemonFeats.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { useState, useEffect } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { X, Plus } from 'lucide-react'
 import { apiFetch } from '../../api'
 import { ResolvedBonusBadges } from '../featBonoBadges'
@@ -50,6 +51,7 @@ function SkillPickMany({ skills, proficientNames, kind, count, chosen, onToggle 
 /* Modal de confirmación: elecciones (stat 'x or y', skill 'any') con los controles del lápiz */
 export function ConfirmFeat({ feat, skillsList, proficientNames, level, movePool = [], learnedMoves = [],
                       hiddenAbilities = [], elementosExcluidos = [], onCancel, onConfirm }) {
+  const { t } = useTranslation(['wizard', 'comun'])
   // Regla 3: solo se ofrecen los del learnset que aún no sabe
   const conocidos = new Set((learnedMoves || []).map(m => m.move_id))
   const movesElegibles = (movePool || []).filter(m => !conocidos.has(m.move_id))
@@ -149,14 +151,14 @@ export function ConfirmFeat({ feat, skillsList, proficientNames, level, movePool
       <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-sm max-h-[85vh] flex flex-col shadow-hoja overflow-hidden">
         <div className="px-5 py-4 border-b border-separador flex items-center justify-between shrink-0">
           <h3 className="font-bold text-texto truncate">{feat.feat_name}</h3>
-          <button onClick={onCancel} className="text-texto-2 hover:text-texto"><X size={18} /></button>
+          <button onClick={onCancel} aria-label={t('comun:acciones.cerrar')} className="text-texto-2 hover:text-texto"><X size={18} /></button>
         </div>
         <div className="px-5 py-4 space-y-3 overflow-y-auto">
           {bonos.map((b, i) => {
             const st = analyzeStat(b); const sk = analyzeSkill(b)
             if (st?.mode === 'choose') return (
               <div key={i}>
-                <label className="block text-xs font-bold text-texto-2 mb-1.5">Elige atributo (+{st.value})</label>
+                <label className="block text-xs font-bold text-texto-2 mb-1.5">{t('dm.feats.eligeAtributo', { n: st.value })}</label>
                 <StatSingleSelect options={st.options} selected={choices[i]} onPick={(k) => setChoices(c => ({ ...c, [i]: k }))} />
               </div>
             )
@@ -164,7 +166,7 @@ export function ConfirmFeat({ feat, skillsList, proficientNames, level, movePool
               const opts = skillsList.filter(s => !sk.excluded.has(lower(s.skill_name)))
               return (
                 <div key={i}>
-                  <label className="block text-xs font-bold text-texto-2 mb-1.5">Elige 1 habilidad ({sk.kind})</label>
+                  <label className="block text-xs font-bold text-texto-2 mb-1.5">{t('dm.feats.eligeHabilidad', { tipo: sk.kind })}</label>
                   <SkillPickMany skills={opts} proficientNames={proficientNames} kind={sk.kind} count={1}
                     chosen={choices[i] || []}
                     onToggle={(name) => setChoices(c => {
@@ -183,16 +185,16 @@ export function ConfirmFeat({ feat, skillsList, proficientNames, level, movePool
               const opcionesTipo = tiposPk.filter(t => !excluidos.has(lower(t)))
               return (
                 <div key={i}>
-                  <label className="block text-xs font-bold text-texto-2 mb-1.5">Elige un tipo</label>
+                  <label className="block text-xs font-bold text-texto-2 mb-1.5">{t('dm.feats.eligeTipo')}</label>
                   <select value={choices[i] || ''}
                     onChange={e => setChoices(c => ({ ...c, [i]: e.target.value }))}
                     className="w-full px-3 py-2 text-sm text-texto border border-separador rounded-xl bg-superficie
                                focus:outline-none focus:ring-2 focus:ring-tinte/50">
-                    <option value="">Elegir…</option>
-                    {opcionesTipo.map(t => <option key={t} value={t}>{t}</option>)}
+                    <option value="">{t('dm.elegirOpcion')}</option>
+                    {opcionesTipo.map(tp => <option key={tp} value={tp}>{tp}</option>)}
                   </select>
                   {elementosExcluidos.length > 0 && (
-                    <p className="text-[12px] text-texto-2 mt-1">Ya tienes {elementosExcluidos.join(', ')}; elige uno distinto.</p>
+                    <p className="text-[12px] text-texto-2 mt-1">{t('dm.feats.yaTienes', { lista: elementosExcluidos.join(', ') })}</p>
                   )}
                 </div>
               )
@@ -203,12 +205,12 @@ export function ConfirmFeat({ feat, skillsList, proficientNames, level, movePool
             const tsel = analyzeTerrainSelect(b)
             if (tsel) return (
               <div key={i}>
-                <label className="block text-xs font-bold text-texto-2 mb-1.5">Elige un terreno</label>
+                <label className="block text-xs font-bold text-texto-2 mb-1.5">{t('dm.feats.eligeTerreno')}</label>
                 <select value={choices[i] || ''}
                   onChange={e => setChoices(c => ({ ...c, [i]: e.target.value }))}
                   className="w-full px-3 py-2 text-sm text-texto border border-separador rounded-xl bg-superficie
                              focus:outline-none focus:ring-2 focus:ring-tinte/50">
-                  <option value="">Elegir…</option>
+                  <option value="">{t('dm.elegirOpcion')}</option>
                   {tsel.options.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
               </div>
@@ -218,15 +220,15 @@ export function ConfirmFeat({ feat, skillsList, proficientNames, level, movePool
             if (analyzeTerrain(b)) return (
               <div key={i}>
                 <label className="block text-xs font-bold text-texto-2 mb-1.5">
-                  Elige terreno (+{analyzeTerrain(b).value} a tiradas de ataque)
+                  {t('dm.feats.eligeTerrenoAtaque', { n: analyzeTerrain(b).value })}
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
-                  {TERRENOS.map(t => (
-                    <button key={t} onClick={() => setChoices(c => ({ ...c, [i]: t }))}
+                  {TERRENOS.map(tr => (
+                    <button key={tr} onClick={() => setChoices(c => ({ ...c, [i]: tr }))}
                       className={`text-xs font-bold px-2 py-1.5 rounded-lg border transition-colors ${
-                        choices[i] === t ? 'border-acento bg-tinte/10 text-tinte ring-1 ring-tinte/50'
+                        choices[i] === tr ? 'border-acento bg-tinte/10 text-tinte ring-1 ring-tinte/50'
                                          : 'border-separador text-texto hover:bg-relleno'}`}>
-                      {t}
+                      {tr}
                     </button>
                   ))}
                 </div>
@@ -236,10 +238,10 @@ export function ConfirmFeat({ feat, skillsList, proficientNames, level, movePool
             // Regla 3 — el movimiento que aprende, de su propio learnset
             if (analyzeKnownMoves(b)) return (
               <div key={i}>
-                <label className="block text-xs font-bold text-texto-2 mb-1.5">Elige el movimiento que aprende</label>
+                <label className="block text-xs font-bold text-texto-2 mb-1.5">{t('dm.feats.eligeMovimiento')}</label>
                 {movesElegibles.length === 0 ? (
                   <p className="text-xs text-texto-2 italic">
-                    No hay movimientos disponibles para su nivel. El feat sube el tope igualmente.
+                    {t('dm.feats.sinMovimientos')}
                   </p>
                 ) : (
                   <div className="grid grid-cols-2 gap-1.5 max-h-52 overflow-y-auto">
@@ -260,16 +262,16 @@ export function ConfirmFeat({ feat, skillsList, proficientNames, level, movePool
             // Regla 5 — la pasiva oculta. Con una sola ya viene elegida.
             if (analyzeAbility(b)) return (
               <div key={i}>
-                <label className="block text-xs font-bold text-texto-2 mb-1.5">Pasiva oculta</label>
+                <label className="block text-xs font-bold text-texto-2 mb-1.5">{t('dm.feats.pasivaOculta')}</label>
                 {hiddenAbilities.length === 0 ? (
-                  <p className="text-xs text-texto-2 italic">Esta especie no tiene pasiva oculta.</p>
+                  <p className="text-xs text-texto-2 italic">{t('dm.feats.sinPasivaOculta')}</p>
                 ) : hiddenAbilities.length === 1 ? (
                   <p className="text-sm text-texto">
-                    Reemplaza su pasiva por <span className="font-bold">{hiddenAbilities[0].ability_name}</span>.
+                    <Trans t={t} i18nKey="dm.feats.reemplaza" values={{ pasiva: hiddenAbilities[0].ability_name }} components={{ 1: <span className="font-bold" /> }} />
                   </p>
                 ) : (
                   <div className="space-y-1.5">
-                    <p className="text-[12px] text-texto-2">Esta especie tiene varias. Elige una.</p>
+                    <p className="text-[12px] text-texto-2">{t('dm.feats.varias')}</p>
                     {hiddenAbilities.map(a => (
                       <button key={a.ability_id} onClick={() => setChoices(c => ({ ...c, [i]: String(a.ability_id) }))}
                         className={`w-full text-left text-xs px-2 py-1.5 rounded-lg border transition-colors ${
@@ -285,14 +287,14 @@ export function ConfirmFeat({ feat, skillsList, proficientNames, level, movePool
 
             return null
           })}
-          {!needsChoice && <p className="text-sm text-texto-2">¿Agregar este rasgo al Pokémon?</p>}
+          {!needsChoice && <p className="text-sm text-texto-2">{t('dm.feats.confirmar')}</p>}
           <div className="flex flex-wrap gap-1"><ResolvedBonusBadges bonos={badgeBonos} /></div>
         </div>
         <div className="px-5 py-3 border-t border-separador flex items-center justify-end gap-2 shrink-0">
-          <button onClick={onCancel} className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg">Cancelar</button>
+          <button onClick={onCancel} className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg">{t('comun:acciones.cancelar')}</button>
           <button onClick={resolve} disabled={!complete}
             className="flex items-center gap-1.5 text-sm font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 px-4 py-1.5 rounded-lg transition-colors">
-            <Plus size={15} /> Agregar
+            <Plus size={15} /> {t('comun:acciones.agregar')}
           </button>
         </div>
       </div>

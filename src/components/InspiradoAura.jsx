@@ -1,4 +1,5 @@
 import { Info, X } from 'lucide-react'
+import i18next from 'i18next'
 
 /**
  * Aura del punto de inspiración: un resplandor dorado detrás del avatar.
@@ -39,7 +40,7 @@ export function AuraInspirado({ size }) {
  */
 export function InspiradoInfoButton({ size, onClick, overlay = true }) {
   return (
-    <button onClick={onClick} title="Estás inspirado"
+    <button onClick={onClick} title={i18next.t('sala:InspiradoAura.estasInspirado')}
       className={`${overlay ? 'absolute bottom-full mb-1 left-1/2 -translate-x-1/2 z-10' : 'shrink-0'}
                  flex items-center justify-center rounded-full bg-amber-500 text-gray-900
                  border border-amber-300 shadow hover:bg-amber-400 transition-colors`}
@@ -56,11 +57,11 @@ export function InspiradoInfoPopup({ onClose }) {
       onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="bg-gray-900 border border-amber-500/40 rounded-2xl w-full max-w-xs shadow-2xl overflow-hidden">
         <div className="px-5 py-4 border-b border-gray-700 flex items-center justify-between">
-          <h3 className="font-bold text-amber-300 text-sm">¡Estás Inspirado!</h3>
+          <h3 className="font-bold text-amber-300 text-sm">{i18next.t('sala:InspiradoAura.estasInspirado2')}</h3>
           <button onClick={onClose} className="text-texto-2 hover:text-white"><X size={18} /></button>
         </div>
         <div className="px-5 py-4">
-          <p className="text-sm text-gray-200">Habla con el DM para usar tu punto de inspiración.</p>
+          <p className="text-sm text-gray-200">{i18next.t('sala:InspiradoAura.hablaConElDm')}</p>
         </div>
       </div>
     </div>

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { txt } from '../lib/txt'
+import i18next from 'i18next'
 import { X, AlertTriangle, Plus, Briefcase } from 'lucide-react'
 import { apiFetch } from '../api'
 import PokeballSpinner from './PokeballSpinner'
@@ -55,7 +57,7 @@ export default function HeldItemsModal({ personajeId, idpp, modo = 'gestion', on
       setHeld(Array.isArray(h?.items) ? h.items : [])
       if (Number(h?.maximo) > 0) setMaximo(Number(h.maximo))
       setMochila((Array.isArray(m) ? m : []).filter(i => Number(i.cantidad) > 0))
-    }).catch(() => { if (vivo) { setHeld([]); setError('No se pudo cargar') } })
+    }).catch(() => { if (vivo) { setHeld([]); setError(i18next.t('ficha:HeldItemsModal.noSePudoCargar')) } })
     return () => { vivo = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [personajeId, idpp])
@@ -80,20 +82,20 @@ export default function HeldItemsModal({ personajeId, idpp, modo = 'gestion', on
       }
       if (!res.ok) {
         const j = await res.json().catch(() => ({}))
-        setError(j.error || 'No se pudo completar la acción')
+        setError(j.error || i18next.t('ficha:HeldItemsModal.noSePudoCompletar'))
         return
       }
       setConfirmar(null); setAgregando(false)
       await cargar()
       onChanged?.()
-    } catch { setError('No se pudo completar la acción') }
+    } catch { setError(i18next.t('ficha:HeldItemsModal.noSePudoCompletar')) }
     finally { setBusy(false) }
   }
 
   const textoConfirmacion = {
-    agregar: 'Esta acción debe ser aprobada por el DM.',
-    quitar:  'El objeto volverá a tu mochila.',
-    usar:    'Esta acción no se puede deshacer, el item desaparecerá.',
+    agregar: i18next.t('ficha:HeldItemsModal.estaAccionDebeSer'),
+    quitar:  i18next.t('ficha:HeldItemsModal.elObjetoVolveraA'),
+    usar:    i18next.t('ficha:HeldItemsModal.estaAccionNoSe'),
   }
 
   return (
@@ -105,7 +107,7 @@ export default function HeldItemsModal({ personajeId, idpp, modo = 'gestion', on
 
         <div className="px-5 py-3 border-b border-separador flex items-center justify-between shrink-0">
           <h3 className="font-bold text-white text-sm flex items-center gap-2">
-            <Briefcase size={16} className="text-ok" /> Held Items
+            <Briefcase size={16} className="text-ok" /> {' '}{i18next.t('ficha:HeldItemsModal.heldItems')}
           </h3>
           <button onClick={onClose} className="text-texto-2 hover:text-white"><X size={18} /></button>
         </div>
@@ -113,13 +115,13 @@ export default function HeldItemsModal({ personajeId, idpp, modo = 'gestion', on
         <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
           {held === null ? (
             <p className="text-[12px] text-texto-2 flex items-center gap-1.5 py-6 justify-center">
-              <PokeballSpinner size={14} /> Cargando…
+              <PokeballSpinner size={14} /> {' '}{i18next.t('ficha:HeldItemsModal.cargando')}
             </p>
           ) : (
             <>
               {/* Lo que lleva puesto */}
               {held.length === 0 ? (
-                <p className="text-[12px] text-texto-2 italic">Este Pokémon no lleva ningún objeto.</p>
+                <p className="text-[12px] text-texto-2 italic">{i18next.t('ficha:HeldItemsModal.estePokemonNoLleva')}</p>
               ) : held.map(h => {
                 const open = abierto === h.personaje_pokemon_held_item_id
                 return (
@@ -127,7 +129,7 @@ export default function HeldItemsModal({ personajeId, idpp, modo = 'gestion', on
                     <div className="flex items-center justify-between gap-2">
                       <button onClick={() => setAbierto(open ? null : h.personaje_pokemon_held_item_id)}
                         className="min-w-0 flex-1 text-left text-white text-xs font-medium truncate hover:text-tinte transition-colors">
-                        {h.item_name}
+                        {txt(h, 'item_name')}
                       </button>
                       <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-texto-2
                                        bg-superficie border border-separador rounded px-1.5 py-0.5">
@@ -137,12 +139,12 @@ export default function HeldItemsModal({ personajeId, idpp, modo = 'gestion', on
                         className={`shrink-0 text-[10px] font-bold uppercase tracking-wide text-white px-2 py-1
                                     rounded-md transition-colors ${
                           gestion ? 'bg-relleno-2 hover:bg-texto-2' : 'bg-acento hover:bg-acento-hover'}`}>
-                        {gestion ? 'Quitar' : 'Usar'}
+                        {gestion ? i18next.t('ficha:HeldItemsModal.quitar') : i18next.t('ficha:HeldItemsModal.usar')}
                       </button>
                     </div>
                     {open && (
                       <p className="mt-1 text-[12px] text-texto-2 whitespace-pre-line">
-                        {h.item_description || 'Sin descripción.'}
+                        {h.item_description || i18next.t('ficha:HeldItemsModal.sinDescripcion')}
                       </p>
                     )}
                   </div>
@@ -154,19 +156,19 @@ export default function HeldItemsModal({ personajeId, idpp, modo = 'gestion', on
                 <div className="border-t border-separador pt-3">
                   {!agregando ? (
                     <button onClick={() => { setAgregando(true); setError('') }} disabled={lleno}
-                      title={lleno ? `Ya lleva ${maximo} objeto${maximo === 1 ? '' : 's'}, su máximo` : undefined}
+                      title={lleno ? i18next.t('ficha:HeldItemsModal.yaLlevaObjetoSu', { maximo, v: maximo === 1 ? '' : 's' }) : undefined}
                       className="w-full flex items-center justify-center gap-1.5 text-xs font-bold text-white
                                  bg-ok hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed
                                  px-3 py-2 rounded-lg transition-colors">
-                      <Plus size={14} /> Agregar
+                      <Plus size={14} /> {' '}{i18next.t('ficha:HeldItemsModal.agregar')}
                     </button>
                   ) : (
                     <>
                       <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest mb-1.5">
-                        De tu mochila
+                        {i18next.t('ficha:HeldItemsModal.deTuMochila')}
                       </p>
                       {mochila.length === 0 ? (
-                        <p className="text-[12px] text-texto-2 italic">No tienes items disponibles.</p>
+                        <p className="text-[12px] text-texto-2 italic">{i18next.t('ficha:HeldItemsModal.noTienesItemsDisponibles')}</p>
                       ) : (
                         <div className="space-y-1">
                           {mochila.map(i => (
@@ -174,7 +176,7 @@ export default function HeldItemsModal({ personajeId, idpp, modo = 'gestion', on
                               onClick={() => setConfirmar({ tipo: 'agregar', item: i })}
                               className="w-full flex items-center justify-between gap-2 bg-superficie hover:bg-relleno-2
                                          rounded-lg px-2 py-1.5 text-left transition-colors">
-                              <span className="text-white text-xs font-medium truncate">{i.item_name}</span>
+                              <span className="text-white text-xs font-medium truncate">{txt(i, 'item_name')}</span>
                               <span className="shrink-0 text-[10px] font-black tabular-nums text-texto">x{i.cantidad}</span>
                             </button>
                           ))}
@@ -182,7 +184,7 @@ export default function HeldItemsModal({ personajeId, idpp, modo = 'gestion', on
                       )}
                       <button onClick={() => setAgregando(false)}
                         className="mt-2 w-full text-[12px] font-semibold text-texto-2 hover:text-texto py-1">
-                        Cancelar
+                        {i18next.t('ficha:HeldItemsModal.cancelar')}
                       </button>
                     </>
                   )}
@@ -203,7 +205,7 @@ export default function HeldItemsModal({ personajeId, idpp, modo = 'gestion', on
           onClick={e => { if (e.target === e.currentTarget && !busy) setConfirmar(null) }}>
           <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-sm shadow-hoja overflow-hidden">
             <div className="px-5 py-4 border-b border-separador">
-              <h3 className="font-bold text-texto truncate">{confirmar.item.item_name}</h3>
+              <h3 className="font-bold text-texto truncate">{txt(confirmar.item, 'item_name')}</h3>
             </div>
             <div className="px-5 py-4 space-y-3">
               <div className={`flex items-start gap-2 rounded-lg px-3 py-2 border ${
@@ -220,14 +222,14 @@ export default function HeldItemsModal({ personajeId, idpp, modo = 'gestion', on
             <div className="px-5 py-3 border-t border-separador flex items-center justify-end gap-2">
               <button onClick={() => setConfirmar(null)} disabled={busy}
                 className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg">
-                Cancelar
+                {i18next.t('ficha:HeldItemsModal.cancelar')}
               </button>
               <button onClick={ejecutar} disabled={busy}
                 className={`flex items-center gap-1.5 text-sm font-bold text-white px-4 py-1.5 rounded-lg
                             transition-colors disabled:opacity-40 ${
                   confirmar.tipo === 'usar' ? 'bg-acento hover:bg-acento-hover' : 'bg-ok hover:brightness-110'}`}>
                 {busy && <PokeballSpinner size={14} />}
-                {confirmar.tipo === 'agregar' ? 'Agregar' : confirmar.tipo === 'quitar' ? 'Quitar' : 'Usar'}
+                {confirmar.tipo === 'agregar' ? i18next.t('ficha:HeldItemsModal.agregar') : confirmar.tipo === 'quitar' ? i18next.t('ficha:HeldItemsModal.quitar') : i18next.t('ficha:HeldItemsModal.usar')}
               </button>
             </div>
           </div>

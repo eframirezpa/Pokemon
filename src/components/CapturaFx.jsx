@@ -1,4 +1,5 @@
 import { sonar } from '../lib/sonidos'
+import i18next from 'i18next'
 import { useEffect, useRef, useState } from 'react'
 import { POKEBALL_SPRITE } from '../lib/partidaShared'
 import { siluetaDe } from '../lib/siluetas'
@@ -69,7 +70,7 @@ export default function CapturaFx({ fx, esMaster = false, onFin }) {
   return (
     <div className="fixed inset-0 z-[150] flex flex-col items-center justify-center bg-gray-950/85 pointer-events-none animate-bgfade">
       <p className="mb-4 px-6 text-center text-sm font-bold text-gray-300">
-        {fx.trainer} lanzó una {fx.nombreBola || 'pokébola'}
+        {i18next.t('sala:CapturaFx.lanzoUna', { trainer: fx.trainer })}{' '} {fx.nombreBola || i18next.t('sala:CapturaFx.pokebola')}
       </p>
 
       <div className="relative w-64 h-72">
@@ -104,7 +105,7 @@ export default function CapturaFx({ fx, esMaster = false, onFin }) {
 
       <p className={`mt-4 px-6 text-center text-2xl font-black ${final ? 'animate-cap-texto' : 'opacity-0'}
         ${fx.exito ? 'text-amber-300' : 'text-white'}`}>
-        {fx.exito ? (fx.pokemon ? `¡${fx.pokemon} atrapado!` : '¡Atrapado!') : '¡Se escapó!'}
+        {fx.exito ? (fx.pokemon ? i18next.t('sala:CapturaFx.atrapado', { pokemon: fx.pokemon }) : i18next.t('sala:CapturaFx.atrapado2')) : i18next.t('sala:CapturaFx.seEscapo')}
       </p>
     </div>
   )

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import i18next from 'i18next'
 import { useAutoConfirmar } from '../hooks/useAutoConfirmar'
 import { X, BedDouble } from 'lucide-react'
 import { apiFetch } from '../api'
@@ -36,13 +37,13 @@ export default function DescansoModal({ personajeId, onClose, onDone }) {
     apiFetch(`/personaje/${personajeId}/rest`)
       .then(r => r.json())
       .then(d => { if (vivo) setData(d) })
-      .catch(() => { if (vivo) setError('No se pudo cargar el grupo') })
+      .catch(() => { if (vivo) setError(i18next.t('sala:DescansoModal.noSePudoCargar')) })
     return () => { vivo = false }
   }, [personajeId])
 
   const ENTRENADOR = 'trainer'
   const nombreDe = clave => clave === ENTRENADOR
-    ? (data?.entrenador?.nombre || 'Entrenador')
+    ? (data?.entrenador?.nombre || i18next.t('comun:nombres.entrenador'))
     : (data?.pokemons.find(p => p.id === clave)?.apodo || 'Pokémon')
 
   // Dado y disponibles del elegido en el descanso corto
@@ -72,18 +73,18 @@ export default function DescansoModal({ personajeId, onClose, onDone }) {
         }),
       })
       const j = await res.json()
-      if (!res.ok) { setError(j.error || 'No se pudo aplicar el descanso'); return }
+      if (!res.ok) { setError(j.error || i18next.t('sala:DescansoModal.noSePudoAplicar')); return }
       setHecho({ tipo: 'long', ...j })
       setPaso('listo')
       onDone?.()
-    } catch { setError('No se pudo aplicar el descanso') }
+    } catch { setError(i18next.t('sala:DescansoModal.noSePudoAplicar')) }
     finally { setEnviando(false) }
   }
 
   const enviarCorto = async () => {
     const n = Number(tirada)
     if (!Number.isFinite(n) || n < nDados || n > maxTirada) {
-      setError(`La tirada debe estar entre ${nDados} y ${maxTirada}`)
+      setError(i18next.t('sala:DescansoModal.laTiradaDebeEstar', { nDados, maxTirada }))
       return
     }
     setEnviando(true); setError('')
@@ -97,11 +98,11 @@ export default function DescansoModal({ personajeId, onClose, onDone }) {
         }),
       })
       const j = await res.json()
-      if (!res.ok) { setError(j.error || 'No se pudo aplicar el descanso'); return }
+      if (!res.ok) { setError(j.error || i18next.t('sala:DescansoModal.noSePudoAplicar')); return }
       setHecho({ tipo: 'short', nombre: nombreDe(uno), ...j })
       setPaso('listo')
       onDone?.()
-    } catch { setError('No se pudo aplicar el descanso') }
+    } catch { setError(i18next.t('sala:DescansoModal.noSePudoAplicar')) }
     finally { setEnviando(false) }
   }
 
@@ -110,18 +111,18 @@ export default function DescansoModal({ personajeId, onClose, onDone }) {
 
   const titulo = paso === 'dados' || paso === 'tirada' ? 'Short rest'
     : paso === 'listo' ? 'Descanso aplicado'
-    : 'Tomar un descanso'
+    : i18next.t('sala:DescansoModal.tomarUnDescanso')
 
   // Sin puntos de vida no se descansa: el largo cura y repone, no revive.
   const filas = data ? [
     {
       clave: ENTRENADOR, nombre: data.entrenador.nombre, caido: data.entrenador.caido,
-      sub: data.entrenador.caido ? 'Entrenador · sin puntos de vida'
+      sub: data.entrenador.caido ? i18next.t('sala:DescansoModal.entrenadorSinPuntosDe')
         : `Entrenador · ${data.entrenador.dados}/${data.entrenador.dados_max} dados`,
     },
     ...data.pokemons.map(p => ({
       clave: p.id, nombre: p.apodo, caido: p.caido,
-      sub: p.caido ? 'Sin puntos de vida' : `${p.dados}/${p.dados_max} dados`,
+      sub: p.caido ? i18next.t('sala:DescansoModal.sinPuntosDeVida') : `${p.dados}/${p.dados_max} dados`,
     })),
   ] : []
 
@@ -141,12 +142,12 @@ export default function DescansoModal({ personajeId, onClose, onDone }) {
               <span className="text-texto-2 font-normal truncate">· {nombreDe(uno)}</span>
             )}
           </h3>
-          <button onClick={onClose} aria-label="Cerrar" className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 hover:text-texto shrink-0 disabled:opacity-40"><X size={16} strokeWidth={2.4} /></button>
+          <button onClick={onClose} aria-label={i18next.t('sala:DescansoModal.cerrar')} className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 hover:text-texto shrink-0 disabled:opacity-40"><X size={16} strokeWidth={2.4} /></button>
         </div>
 
         <div className="px-5 py-4 overflow-y-auto">
           {!data && !error && (
-            <p className="text-sm text-texto-2 flex items-center gap-2"><PokeballSpinner size={15} /> Cargando…</p>
+            <p className="text-sm text-texto-2 flex items-center gap-2"><PokeballSpinner size={15} /> {' '}{i18next.t('sala:DescansoModal.cargando')}</p>
           )}
 
           {/* Menú */}
@@ -154,11 +155,11 @@ export default function DescansoModal({ personajeId, onClose, onDone }) {
             <div className="space-y-2">
               <button onClick={() => empezar('long')}
                 className="w-full text-sm font-bold text-white bg-acento hover:bg-acento-hover px-4 py-2.5 rounded-lg transition-colors">
-                Long rest
+                {i18next.t('sala:DescansoModal.longRest')}
               </button>
               <button onClick={() => empezar('short')}
                 className="w-full text-sm font-bold text-texto bg-relleno-2 hover:bg-elevada px-4 py-2.5 rounded-lg transition-colors">
-                Short rest
+                {i18next.t('sala:DescansoModal.shortRest')}
               </button>
             </div>
           )}
@@ -167,7 +168,7 @@ export default function DescansoModal({ personajeId, onClose, onDone }) {
           {paso === 'confirma' && (
             <div className="space-y-4">
               <p className="text-sm text-texto">
-                ¿El {tipo === 'long' ? 'long' : 'short'} rest se encuentra aprobado por el DM?
+                ¿El {tipo === 'long' ? i18next.t('sala:DescansoModal.long') : i18next.t('sala:DescansoModal.short')} {' '}{i18next.t('sala:DescansoModal.restSeEncuentraAprobado')}
               </p>
               <div className="flex gap-2">
                 <button onClick={() => confirmarDM(true)}
@@ -182,7 +183,7 @@ export default function DescansoModal({ personajeId, onClose, onDone }) {
           {paso === 'elige' && data && (
             <div className="space-y-3">
               <p className="text-sm font-semibold text-texto">
-                {tipo === 'long' ? 'Quiénes tomarán el descanso largo' : 'Quién toma el descanso corto'}
+                {tipo === 'long' ? i18next.t('sala:DescansoModal.quienesTomaranElDescanso') : i18next.t('sala:DescansoModal.quienTomaElDescanso')}
               </p>
               <div className="space-y-1">
                 {elegibles.map(f => (
@@ -202,7 +203,7 @@ export default function DescansoModal({ personajeId, onClose, onDone }) {
                   </label>
                 ))}
                 {tipo === 'short' && filasCorto.length === 0 && (
-                  <p className="text-xs text-texto-2 italic">Nadie conserva dados de golpe.</p>
+                  <p className="text-xs text-texto-2 italic">{i18next.t('sala:DescansoModal.nadieConservaDadosDe')}</p>
                 )}
               </div>
             </div>
@@ -211,12 +212,12 @@ export default function DescansoModal({ personajeId, onClose, onDone }) {
           {/* Corto: cuántos dados */}
           {paso === 'dados' && elegido && (
             <div className="space-y-3">
-              <p className="text-sm text-texto">¿Cuántos hit dice va a usar?</p>
+              <p className="text-sm text-texto">{i18next.t('sala:DescansoModal.cuantosHitDiceVa')}</p>
               <input type="number" min={1} max={elegido.dados} value={dados}
                 onChange={e => setDados(e.target.value.replace(/[^0-9]/g, ''))}
                 onBlur={() => setDados(String(nDados))}
                 className="w-full px-3 py-2 text-sm text-center text-texto border border-separador rounded-lg bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
-              <p className="text-[12px] text-texto-2">Disponibles: {elegido.dados}</p>
+              <p className="text-[12px] text-texto-2">{i18next.t('sala:DescansoModal.disponibles', { dados: elegido.dados })}</p>
             </div>
           )}
 
@@ -224,21 +225,20 @@ export default function DescansoModal({ personajeId, onClose, onDone }) {
           {paso === 'tirada' && elegido && (
             <div className="space-y-3">
               <p className="text-sm text-texto">
-                Lanza <span className="font-bold">{nDados}</span> {nDados === 1 ? 'dado' : 'dados'} de{' '}
+                {i18next.t('sala:DescansoModal.lanza')}{' '} <span className="font-bold">{nDados}</span> {nDados === 1 ? i18next.t('sala:DescansoModal.dado') : i18next.t('sala:DescansoModal.dados')} de{' '}
                 <span className="font-bold">{elegido.hit_dice || `d${elegido.cara}`}</span>
               </p>
               <div className="flex items-center gap-2">
                 <input type="number" min={nDados} max={maxTirada} value={tirada} autoFocus
                   onChange={e => { auto.desarmar(); setTirada(e.target.value) }}
-                  placeholder={`Entre ${nDados} y ${maxTirada}`}
+                  placeholder={i18next.t('sala:DescansoModal.entreY', { nDados, maxTirada })}
                   className="w-full px-3 py-2 text-sm text-center text-texto border border-separador rounded-lg bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
                 {/* Solo los dados: el modificador de CON lo suma el servidor */}
-                <BotonDado notacion={`${nDados}d${elegido.cara || 6}`} usar="dado" etiqueta="Descanso corto"
+                <BotonDado notacion={`${nDados}d${elegido.cara || 6}`} usar="dado" etiqueta={i18next.t('sala:DescansoModal.descansoCorto')}
                   onResultado={v => { setTirada(String(v)); auto.armar() }} className="w-9 h-9" />
               </div>
               <p className="text-[12px] text-texto-2">
-                Al resultado se le suma el modificador de CON por cada dado gastado.
-                Todo va a los puntos de golpe, sin pasar del máximo.
+                {i18next.t('sala:DescansoModal.alResultadoSeLe')}
               </p>
             </div>
           )}
@@ -248,31 +248,30 @@ export default function DescansoModal({ personajeId, onClose, onDone }) {
             <div className="space-y-2 text-sm text-texto">
               {hecho.tipo === 'long' ? (
                 <>
-                  <p>Descanso largo aplicado.</p>
+                  <p>{i18next.t('sala:DescansoModal.descansoLargoAplicado')}</p>
                   <ul className="text-[12px] text-texto-2 list-disc pl-5 space-y-0.5">
-                    {hecho.entrenador && <li>{data.entrenador.nombre} recuperado</li>}
-                    {hecho.pokemons?.length > 0 && <li>{hecho.pokemons.length} Pokémon recuperados</li>}
-                    {hecho.movimientos > 0 && <li>{hecho.movimientos} movimientos con sus PP al tope</li>}
-                    {hecho.recursos > 0 && <li>{hecho.recursos} recursos de ruta al máximo</li>}
+                    {hecho.entrenador && <li>{i18next.t('sala:DescansoModal.recuperado', { nombre: data.entrenador.nombre })}</li>}
+                    {hecho.pokemons?.length > 0 && <li>{i18next.t('sala:DescansoModal.pokemonRecuperados', { length: hecho.pokemons.length })}</li>}
+                    {hecho.movimientos > 0 && <li>{i18next.t('sala:DescansoModal.movimientosConSusPp', { movimientos: hecho.movimientos })}</li>}
+                    {hecho.recursos > 0 && <li>{i18next.t('sala:DescansoModal.recursosDeRutaAl', { recursos: hecho.recursos })}</li>}
                   </ul>
                   {hecho.omitidos?.length > 0 && (
                     <p className="text-[12px] text-tinte">
-                      Sin puntos de vida, no descansaron: {hecho.omitidos.join(', ')}
+                      {i18next.t('sala:DescansoModal.sinPuntosDeVida2', { v: hecho.omitidos.join(', ') })}
                     </p>
                   )}
                 </>
               ) : (
                 <>
-                  <p><span className="font-semibold">{hecho.nombre}</span> recuperó {hecho.curado} PV.</p>
+                  <p><span className="font-semibold">{hecho.nombre}</span> {' '}{i18next.t('sala:DescansoModal.recuperoPv', { curado: hecho.curado })}</p>
                   {/* De dónde sale el número: la tirada y lo que puso el CON. Si
                       el modificador es 0 no se menciona, para no añadir ruido. */}
                   {hecho.mod_con != null && hecho.mod_con !== 0 && (
                     <p className="text-[12px] text-texto-2">
-                      Tirada {hecho.tirada} {hecho.bono_con >= 0 ? '+' : '−'} {Math.abs(hecho.bono_con)} de CON
-                      {' '}({hecho.mod_con >= 0 ? '+' : '−'}{Math.abs(hecho.mod_con)} por dado).
+                      {i18next.t('sala:DescansoModal.tiradaDeConPor', { tirada: hecho.tirada, v: hecho.bono_con >= 0 ? '+' : '−', v2: Math.abs(hecho.bono_con), v3: ' ', v4: hecho.mod_con >= 0 ? '+' : '−', v5: Math.abs(hecho.mod_con) })}
                     </p>
                   )}
-                  <p className="text-[12px] text-texto-2">Queda en {hecho.current_hp}/{hecho.max_hp} · {hecho.dados} dados sin usar.</p>
+                  <p className="text-[12px] text-texto-2">{i18next.t('sala:DescansoModal.quedaEnDadosSin', { current_hp: hecho.current_hp, max_hp: hecho.max_hp, dados: hecho.dados })}</p>
                 </>
               )}
             </div>
@@ -286,32 +285,32 @@ export default function DescansoModal({ personajeId, onClose, onDone }) {
           <div className="px-5 py-3 border-t border-separador flex items-center justify-end gap-2">
             {paso === 'listo' ? (
               <button onClick={onClose}
-                className="text-sm font-bold text-white bg-acento hover:bg-acento-hover px-4 py-1.5 rounded-lg transition-colors">Cerrar</button>
+                className="text-sm font-bold text-white bg-acento hover:bg-acento-hover px-4 py-1.5 rounded-lg transition-colors">{i18next.t('sala:DescansoModal.cerrar')}</button>
             ) : (
               <>
-                <button onClick={onClose} className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg">Cancelar</button>
+                <button onClick={onClose} className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg">{i18next.t('sala:DescansoModal.cancelar')}</button>
                 {paso === 'elige' && tipo === 'long' && (
                   <button onClick={enviarLargo} disabled={sel.length === 0 || enviando}
                     className="text-sm font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-4 py-1.5 rounded-lg transition-colors">
-                    {enviando ? 'Aplicando…' : 'Confirmar'}
+                    {enviando ? i18next.t('sala:DescansoModal.aplicando') : i18next.t('sala:DescansoModal.confirmar')}
                   </button>
                 )}
                 {paso === 'elige' && tipo === 'short' && (
                   <button onClick={() => { setPaso('dados'); setDados('1') }} disabled={uno == null}
                     className="text-sm font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-4 py-1.5 rounded-lg transition-colors">
-                    Confirmar
+                    {i18next.t('sala:DescansoModal.confirmar')}
                   </button>
                 )}
                 {paso === 'dados' && (
                   <button onClick={() => { setDados(String(nDados)); setPaso('tirada'); setTirada('') }}
                     className="text-sm font-bold text-white bg-acento hover:bg-acento-hover px-4 py-1.5 rounded-lg transition-colors">
-                    Continuar
+                    {i18next.t('sala:DescansoModal.continuar')}
                   </button>
                 )}
                 {paso === 'tirada' && (
                   <button onClick={enviarCorto} disabled={enviando || tirada === ''}
                     className="text-sm font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-4 py-1.5 rounded-lg transition-colors">
-                    {enviando ? 'Aplicando…' : 'Confirmar'}
+                    {enviando ? i18next.t('sala:DescansoModal.aplicando') : i18next.t('sala:DescansoModal.confirmar')}
                   </button>
                 )}
               </>

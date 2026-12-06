@@ -4,6 +4,7 @@
 // Vive aquí y no dentro de una pantalla porque lo necesitan dos: el panel de
 // combate y la tirada de iniciativa, que suma el modificador de DEX ya
 // bonificado. Es una función pura sobre el /full del personaje.
+import { bonoProfSkill } from './skillBono.js'
 export function construirSkillsTrainer(d) {
   const norm = x => (x ?? '').toLowerCase()
   const statAdd = {}, skProf = new Set(), skExpert = new Set(), savingProf = new Set()
@@ -37,7 +38,7 @@ export function construirSkillsTrainer(d) {
       name: s.skill_name,
       ability: s.skill_related_ability,
       pref, expert,
-      mod: modOf(norm(s.skill_related_ability)) + (pref ? prof : 0) + (expert ? prof : 0),
+      mod: modOf(norm(s.skill_related_ability)) + bonoProfSkill({ pref, expert, prof, mediaProf: !!d.media_proficiencia }),
     }
   })
   // El modificador de DEX sale de aquí porque ya tiene aplicados los bonos de

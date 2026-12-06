@@ -1,5 +1,6 @@
 import { createContext, useContext, useState } from 'react'
 import { buscarSpritePersonal } from '../lib/avatarPersonal'
+import { cambiarIdioma } from '../i18n'
 
 const AuthContext = createContext(null)
 
@@ -23,6 +24,8 @@ export function AuthProvider({ children }) {
     const final = personal
       ? { ...user, avatar_face_url: personal, avatar_personal: true }
       : user
+    // La interfaz pasa al idioma que el usuario guardó en su cuenta
+    if (user?.idioma) cambiarIdioma(user.idioma)
     localStorage.setItem('auth_token', token)
     localStorage.setItem('auth_user', JSON.stringify(final))
     setUser(final)
@@ -41,8 +44,19 @@ export function AuthProvider({ children }) {
     setUser(updated)
   }
 
+  // Cambiado en "Mi cuenta": también queda en la sesión guardada
+  const updateIdioma = (idioma) => {
+    cambiarIdioma(idioma)
+    setUser(u => {
+      if (!u) return u
+      const updated = { ...u, idioma }
+      localStorage.setItem('auth_user', JSON.stringify(updated))
+      return updated
+    })
+  }
+
   return (
-    <AuthContext.Provider value={{ user, login, logout, updateAvatar }}>
+    <AuthContext.Provider value={{ user, login, logout, updateAvatar, updateIdioma }}>
       {children}
     </AuthContext.Provider>
   )

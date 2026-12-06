@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import i18next from 'i18next'
 import { useAutoConfirmar } from '../../hooks/useAutoConfirmar'
 import { X, Swords } from 'lucide-react'
 import BotonDado, { AvisoDesventaja } from '../dados/BotonDado'
@@ -19,30 +20,30 @@ export default function DanoArmaModal({ arma, dados, tipo = null, elemental = fa
   const t = tiradaArma(dados, critico)
   const dano = danoArma(dados, { valor, mod, critico })
   const fuera = !!t && valor !== '' && !dano
-  const nombre = arma ? arma.weapon_type_name : 'Sin arma'
+  const nombre = arma ? arma.weapon_type_name : i18next.t('sala:DanoArmaModal.sinArma')
   const confirmar = () => { if (dano) onConfirmar({ ...dano, tipo: tipo || null }) }
   // Con el dado de la app se sigue solo
   const auto = useAutoConfirmar(!!dano, confirmar)
 
   return (
     <div className="fixed inset-0 z-[125] flex items-end sm:items-center justify-center sm:p-4 bg-black/50 animate-velo">
-      <div role="dialog" aria-label={`Daño de ${nombre}`}
+      <div role="dialog" aria-label={i18next.t('sala:DanoArmaModal.danoDe', { nombre })}
         className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-xs shadow-hoja overflow-hidden">
         <div className="px-4 py-3 border-b border-separador flex items-center justify-between gap-2">
           <h3 className="font-bold text-white text-sm flex items-center gap-2 min-w-0">
             <Swords size={15} className="text-tinte shrink-0" />
-            <span className="truncate">Daño · {nombre}</span>
+            <span className="truncate">{i18next.t('sala:DanoArmaModal.dano', { nombre })}</span>
           </h3>
-          <button onClick={onOmitir} title="Lanzar sin daño" className="text-texto-2 hover:text-white shrink-0"><X size={16} /></button>
+          <button onClick={onOmitir} title={i18next.t('sala:DanoArmaModal.lanzarSinDano')} className="text-texto-2 hover:text-white shrink-0"><X size={16} /></button>
         </div>
 
         <div className="px-4 py-4 space-y-3">
           {critico && t && (
             <p className="text-center text-[11px] font-black uppercase tracking-widest text-tinte">
-              ¡Golpe crítico! · doble de dados
+              {i18next.t('sala:DanoArmaModal.golpeCriticoDobleDe')}
             </p>
           )}
-          {t && <AvisoDesventaja motivo={menorDeDos} texto="Tira dos veces y usa la menor" />}
+          {t && <AvisoDesventaja motivo={menorDeDos} texto={i18next.t('sala:DanoArmaModal.tiraDosVecesY')} />}
           <div className="flex items-center justify-center gap-1.5 font-black">
             {t ? (
               <>
@@ -52,13 +53,13 @@ export default function DanoArmaModal({ arma, dados, tipo = null, elemental = fa
                     fuera ? 'border-acento' : critico ? 'border-tinte/60' : 'border-separador'}`} />
                 <BotonDado notacion={t.notacion} usar="dado" className="w-10 h-10 rounded-xl"
                   menorDeDos={!!menorDeDos} motivo={menorDeDos}
-                  etiqueta={`Daño de ${nombre}`} onResultado={v => { setValor(String(v)); auto.armar() }} />
+                  etiqueta={i18next.t('sala:DanoArmaModal.danoDe', { nombre })} onResultado={v => { setValor(String(v)); auto.armar() }} />
               </>
             ) : (
               <span className="h-10 px-3 rounded-xl border-2 border-separador flex items-center text-white tabular-nums">{dados.valor}</span>
             )}
             <span className="text-texto-2 text-sm">+</span>
-            <span title={statKey ? `Modificador de ${statKey}` : 'Modificador'}
+            <span title={statKey ? i18next.t('sala:DanoArmaModal.modificadorDe', { statKey }) : i18next.t('sala:DanoArmaModal.modificador')}
               className="h-10 px-2.5 rounded-xl border-2 border-sky-500/60 text-sky-200 flex items-center tabular-nums text-sm">
               {signo(mod)}
             </span>
@@ -69,23 +70,23 @@ export default function DanoArmaModal({ arma, dados, tipo = null, elemental = fa
           </div>
 
           <p className="text-center text-[12px] text-texto-2 leading-relaxed">
-            {t ? `Tira ${t.notacion}${critico ? ' (doble por crítico)' : ''}: entre ${t.min} y ${t.max}` : 'Daño fijo'}
-            {statKey && ` · más ${statKey}`}{tipo && ` · ${tipo}`}
+            {t ? `Tira ${t.notacion}${critico ? i18next.t('sala:DanoArmaModal.doblePorCritico') : ''}: entre ${t.min} y ${t.max}` : i18next.t('sala:DanoArmaModal.danoFijo')}
+            {statKey && i18next.t('sala:DanoArmaModal.mas', { statKey })}{tipo && ` · ${tipo}`}
           </p>
           {elemental && (
             <p className="text-center text-[12px] text-texto-2">
-              Proyectil elemental: el daño es de tipo <b className="text-texto">{tipo}</b> y contra un Pokémon cuentan sus debilidades, resistencias e inmunidades.
+              {i18next.t('sala:DanoArmaModal.proyectilElementalElDano')}{' '} <b className="text-texto">{tipo}</b> {' '}{i18next.t('sala:DanoArmaModal.yContraUnPokemon')}
             </p>
           )}
-          {fuera && <p className="text-center text-[12px] text-tinte font-medium">Con {t.notacion} sale entre {t.min} y {t.max}.</p>}
+          {fuera && <p className="text-center text-[12px] text-tinte font-medium">{i18next.t('sala:DanoArmaModal.conSaleEntreY', { notacion: t.notacion, min: t.min, max: t.max })}</p>}
         </div>
 
         <div className="px-4 py-3 border-t border-separador flex items-center justify-end gap-2">
           <BotonAtras onClick={onAtras} className="mr-auto" />
-          <button onClick={onOmitir} className="text-xs font-bold text-texto hover:text-white px-3 py-2">Sin daño</button>
+          <button onClick={onOmitir} className="text-xs font-bold text-texto hover:text-white px-3 py-2">{i18next.t('sala:DanoArmaModal.sinDano')}</button>
           <button disabled={!dano} onClick={confirmar}
             className="text-xs font-black uppercase tracking-wide text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-4 py-2 rounded-lg transition-colors">
-            Lanzar daño
+            {i18next.t('sala:DanoArmaModal.lanzarDano')}
           </button>
         </div>
       </div>

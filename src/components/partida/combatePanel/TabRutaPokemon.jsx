@@ -1,6 +1,7 @@
 // Pestaña de ruta del panel del Pokémon: recursos y puntos de vínculo.
 // Salió de CombatePanel.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { AcordeonPath, FilaRecurso } from './Acordeones'
+import i18next from 'i18next'
 
 export default function TabRutaPokemon({ attackBonos, bloqueo, elementos, onManageBond, onManageRecurso, onSpendBond, onSpendRecurso, recursosFeat, recursosPokemon, recursosRasgos, recursosTrainer, setFeatInfo, tabPanel }) {
   return (
@@ -11,7 +12,7 @@ export default function TabRutaPokemon({ attackBonos, bloqueo, elementos, onMana
       {tabPanel === 'path' && recursosPokemon && (
         <div className="space-y-1">
           {recursosPokemon.length === 0 && recursosTrainer.length === 0 && recursosFeat.length === 0 && elementos.length === 0 && attackBonos.length === 0 && recursosRasgos.length === 0 && (
-            <p className="text-[12px] text-texto-2 italic">Tu ruta no le da nada a este Pokémon.</p>
+            <p className="text-[12px] text-texto-2 italic">{i18next.t('sala:TabRutaPokemon.tuRutaNoLe')}</p>
           )}
 
           {/* Los puntos del entrenador se ven también desde aquí y se
@@ -34,7 +35,7 @@ export default function TabRutaPokemon({ attackBonos, bloqueo, elementos, onMana
               vistazo, sin abrir el detalle de un movimiento. */}
           {attackBonos.map(a => (
             <div key={`atk-${a.pf_id}`} className="flex items-center justify-between gap-2 bg-superficie rounded-lg px-2 py-1.5">
-              <button onClick={() => a.feat && setFeatInfo(a.feat)} title={`Ver ${a.feat_name}`}
+              <button onClick={() => a.feat && setFeatInfo(a.feat)} title={i18next.t('sala:TabRutaPokemon.ver', { feat_name: a.feat_name })}
                 className="min-w-0 text-left text-white text-xs font-medium truncate hover:text-tinte transition-colors">
                 {a.feat_name}
               </button>
@@ -47,7 +48,7 @@ export default function TabRutaPokemon({ attackBonos, bloqueo, elementos, onMana
                 )}
                 <span className="text-[10px] font-black tabular-nums text-emerald-300
                                  bg-emerald-500/10 border border-emerald-500/40 rounded-md px-1.5 py-1">
-                  Atk+{a.valor}
+                  {i18next.t('sala:TabRutaPokemon.atk', { valor: a.valor })}
                 </span>
               </div>
             </div>
@@ -58,14 +59,14 @@ export default function TabRutaPokemon({ attackBonos, bloqueo, elementos, onMana
               un segundo camino para lo mismo. */}
           {elementos.map(el => (
             <div key={`el-${el.id}`} className="flex items-center justify-between gap-2 bg-superficie rounded-lg px-2 py-1.5">
-              <button onClick={() => setFeatInfo(el.feat)} title={`Ver ${el.nombre}`}
+              <button onClick={() => setFeatInfo(el.feat)} title={i18next.t('sala:TabRutaPokemon.ver2', { nombre: el.nombre })}
                 className="min-w-0 text-left text-white text-xs font-medium truncate hover:text-tinte transition-colors">
                 {el.nombre}
               </button>
               <span className={`shrink-0 text-[10px] font-black uppercase tracking-wide rounded-md px-1.5 py-1
                                 bg-superficie border ${
                 el.valor ? 'border-separador text-texto' : 'border-dashed border-red-500/60 text-tinte'}`}>
-                {el.valor || 'Sin elegir'}
+                {el.valor || i18next.t('sala:TabRutaPokemon.sinElegir')}
               </span>
             </div>
           ))}

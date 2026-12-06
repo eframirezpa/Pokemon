@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import i18next from 'i18next'
 import Hoja from './ui/Hoja'
 import Boton from './ui/Boton'
 import { textoSobreColor } from '../lib/partidaShared'
@@ -94,9 +95,9 @@ export default function EstadosControl({ estados, meta = null, onChange, disable
     const gracia = !on && enGracia(meta, e.clave)
     return (
       <button key={e.clave} type="button" onClick={() => elegir(e.clave)} disabled={disabled || inmune || gracia} aria-pressed={on}
-        title={inmune ? `Inmune a ${e.label.toLowerCase()} por su tipo`
-          : gracia ? 'Se acaba de recuperar: no puede volver a sufrirlo hasta el final de su siguiente turno'
-          : on ? `Quitar ${e.label.toLowerCase()}` : e.label}
+        title={inmune ? i18next.t('sala:EstadosControl.inmuneAPorSu', { v: e.label.toLowerCase() })
+          : gracia ? i18next.t('sala:EstadosControl.seAcabaDeRecuperar')
+          : on ? i18next.t('sala:EstadosControl.quitar', { v: e.label.toLowerCase() }) : e.label}
         style={on ? { backgroundColor: e.color, color: textoSobreColor(e.color) } : undefined}
         className={`${capsula} ${on ? 'font-semibold' : 'font-medium bg-relleno text-texto hover:bg-relleno-2'} ${inmune ? 'line-through' : ''}`}>
         <span aria-hidden>{e.icono}</span>{e.label}{gracia && <span aria-hidden>⏳</span>}
@@ -108,30 +109,30 @@ export default function EstadosControl({ estados, meta = null, onChange, disable
   return (
     <div className="space-y-4">
       <div>
-        <p className={titulo}>Estado</p>
+        <p className={titulo}>{i18next.t('sala:EstadosControl.estado')}</p>
         <div className="flex flex-wrap gap-1.5">
-          <button type="button" onClick={() => elegir(null)} disabled={disabled} aria-pressed={!actuales.length} title="Sin estados"
+          <button type="button" onClick={() => elegir(null)} disabled={disabled} aria-pressed={!actuales.length} title={i18next.t('sala:EstadosControl.sinEstados')}
             className={`${capsula} ${actuales.length ? 'font-medium bg-relleno text-texto hover:bg-relleno-2' : 'font-semibold bg-acento text-white'}`}>
-            Ninguno
+            {i18next.t('sala:EstadosControl.ninguno')}
           </button>
           {grupo(false)}
         </div>
       </div>
       <div>
-        <p className={titulo}>Volátil <span className="normal-case tracking-normal font-normal">· se suma al de arriba</span></p>
+        <p className={titulo}>{i18next.t('sala:EstadosControl.volatil')}{' '} <span className="normal-case tracking-normal font-normal">{i18next.t('sala:EstadosControl.seSumaAlDe')}</span></p>
         <div className="flex flex-wrap gap-1.5">{grupo(true)}</div>
       </div>
       {pidiendoDc && (
         <div className="rounded-xl bg-superficie px-3 py-2.5 space-y-2">
-          <p className="text-[15px] font-semibold">❄️ Congelado</p>
+          <p className="text-[15px] font-semibold">{i18next.t('sala:EstadosControl.congelado')}</p>
           <label className="flex items-center justify-between gap-3 text-[13px] text-texto-2">
-            DC para liberarse (10 + proficiencia de quien lo congeló)
-            <input type="number" min={1} max={40} inputMode="numeric" value={dc} onChange={e => setDc(e.target.value)} aria-label="DC de Congelado"
+            {i18next.t('sala:EstadosControl.dcParaLiberarse10')}
+            <input type="number" min={1} max={40} inputMode="numeric" value={dc} onChange={e => setDc(e.target.value)} aria-label={i18next.t('sala:EstadosControl.dcDeCongelado')}
               className="w-16 h-9 rounded-lg bg-relleno text-center text-[15px] font-semibold tabular-nums text-texto focus:outline-none focus:ring-2 focus:ring-tinte/50" />
           </label>
           <div className="flex justify-end gap-2">
-            <Boton variante="tintado" onClick={() => setPidiendoDc(false)}>Cancelar</Boton>
-            <Boton onClick={() => { setPidiendoDc(false); onChange?.(alternarEstado(actuales, 'congelado'), { dc: Number(dc) || 12 }) }}>Congelar</Boton>
+            <Boton variante="tintado" onClick={() => setPidiendoDc(false)}>{i18next.t('sala:EstadosControl.cancelar')}</Boton>
+            <Boton onClick={() => { setPidiendoDc(false); onChange?.(alternarEstado(actuales, 'congelado'), { dc: Number(dc) || 12 }) }}>{i18next.t('sala:EstadosControl.congelar')}</Boton>
           </div>
         </div>
       )}
@@ -144,8 +145,8 @@ export function EstadosPopup({ titulo, estados, meta = null, onChange, onClose, 
   return (
     <Hoja titulo={titulo} onClose={onClose} ancho="sm:max-w-md" z="z-[95]"
       pie={<div className="flex items-center justify-between gap-3">
-        <p className="text-[12px] text-texto-2">Los cambios se guardan al tocarlos.</p>
-        <Boton onClick={onClose}>Listo</Boton>
+        <p className="text-[12px] text-texto-2">{i18next.t('sala:EstadosControl.losCambiosSeGuardan')}</p>
+        <Boton onClick={onClose}>{i18next.t('sala:EstadosControl.listo')}</Boton>
       </div>}>
       <EstadosControl estados={estados} meta={meta} onChange={onChange} inmunes={inmunes} dcSugerido={dcSugerido} />
       {nota && <p className="mt-3 text-[12px] text-texto-2">{nota}</p>}
@@ -184,7 +185,7 @@ export function EstadosAro({ estados, px = 44 }) {
   const idArco = `aro-estado-${px}-${lista.map(e => e.clave).join('-')}`
 
   return (
-    <span aria-label={`Estados: ${lista.map(e => e.label).join(', ')}`}
+    <span aria-label={i18next.t('sala:EstadosControl.estados', { v: lista.map(e => e.label).join(', ') })}
       className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10"
       style={{ width: lado, height: lado }}>
       <svg width={lado} height={lado} viewBox={`0 0 ${lado} ${lado}`} className="absolute inset-0 overflow-visible">

@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import i18next from 'i18next'
 import { X, ZoomIn, ZoomOut, Maximize2, Globe, MapPin, Trash2 } from 'lucide-react'
 
 const MIN_ZOOM = 1
@@ -42,7 +43,7 @@ function PinParty({ x, y, label, zoom, editable }) {
  * que el resto de la mesa las vea igual.
  */
 export default function MapaModal({
-  src = '/mapas/all.jpeg', title = 'Mapa', onClose,
+  src = '/mapas/all.jpeg', title = i18next.t('comun:nombres.mapa'), onClose,
   pin = null, editable = false, onPinChange = null,
 }) {
   const [zoom, setZoom] = useState(1)
@@ -169,22 +170,22 @@ export default function MapaModal({
           <div className="flex items-center gap-1 shrink-0">
             {editable && pin && (
               <button onClick={() => onPinChange?.(null)}
-                className="p-1.5 rounded-lg text-texto hover:bg-relleno hover:text-tinte" title="Quitar el pin">
+                className="p-1.5 rounded-lg text-texto hover:bg-relleno hover:text-tinte" title={i18next.t('sala:MapaModal.quitarElPin')}>
                 <Trash2 size={17} />
               </button>
             )}
             <button onClick={() => applyZoom(zoom - STEP)} disabled={zoom <= MIN_ZOOM}
-              className="p-1.5 rounded-lg text-texto hover:bg-relleno disabled:opacity-30 disabled:cursor-not-allowed" title="Alejar">
+              className="p-1.5 rounded-lg text-texto hover:bg-relleno disabled:opacity-30 disabled:cursor-not-allowed" title={i18next.t('sala:MapaModal.alejar')}>
               <ZoomOut size={17} />
             </button>
             <button onClick={() => applyZoom(zoom + STEP)} disabled={zoom >= MAX_ZOOM}
-              className="p-1.5 rounded-lg text-texto hover:bg-relleno disabled:opacity-30 disabled:cursor-not-allowed" title="Acercar">
+              className="p-1.5 rounded-lg text-texto hover:bg-relleno disabled:opacity-30 disabled:cursor-not-allowed" title={i18next.t('sala:MapaModal.acercar')}>
               <ZoomIn size={17} />
             </button>
-            <button onClick={reset} className="p-1.5 rounded-lg text-texto hover:bg-relleno" title="Ajustar a la ventana">
+            <button onClick={reset} className="p-1.5 rounded-lg text-texto hover:bg-relleno" title={i18next.t('sala:MapaModal.ajustarALaVentana')}>
               <Maximize2 size={17} />
             </button>
-            <button onClick={onClose} aria-label="Cerrar" title="Cerrar"
+            <button onClick={onClose} aria-label={i18next.t('sala:MapaModal.cerrar')} title={i18next.t('sala:MapaModal.cerrar')}
               className="ml-1 w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 hover:text-texto">
               <X size={16} strokeWidth={2.4} />
             </button>
@@ -236,8 +237,8 @@ export default function MapaModal({
         <div className="px-4 py-2 border-t border-separador shrink-0 flex items-center justify-between gap-3 min-h-11">
           <p className="text-[12px] text-texto-2 min-w-0 truncate">
             {editable
-              ? 'Clic en el mapa para fijar o mover el pin de la party · rueda o doble clic para acercar · arrastra para desplazarte'
-              : 'Rueda del mouse o doble clic para acercar · arrastra para desplazarte'}
+              ? i18next.t('sala:MapaModal.clicEnElMapa')
+              : i18next.t('sala:MapaModal.ruedaDelMouseO')}
           </p>
           {/* El nombre del sitio es opcional: el pin solo, sin texto, ya dice
               dónde está la party. */}
@@ -247,14 +248,14 @@ export default function MapaModal({
                 onChange={e => setLabelBorrador(e.target.value)}
                 onBlur={guardarLabel}
                 onKeyDown={e => { if (e.key === 'Enter') guardarLabel(); if (e.key === 'Escape') setEditandoLabel(false) }}
-                placeholder="Nombre del sitio"
+                placeholder={i18next.t('sala:MapaModal.nombreDelSitio')}
                 className="shrink-0 w-44 px-2 py-1 text-xs text-white bg-superficie border border-separador rounded-lg
                            focus:outline-none focus:ring-2 focus:ring-tinte/60" />
             ) : (
               <button onClick={() => { setLabelBorrador(pin.label || ''); setEditandoLabel(true) }}
                 className="shrink-0 flex items-center gap-1 text-[12px] font-semibold text-tinte hover:opacity-75
                            bg-superficie border border-separador rounded-lg px-2 py-1 transition-colors">
-                <MapPin size={12} /> {pin.label || 'Ponerle nombre'}
+                <MapPin size={12} /> {pin.label || i18next.t('sala:MapaModal.ponerleNombre')}
               </button>
             )
           )}

@@ -1,0 +1,172 @@
+{
+  "cargando": "Cargando…",
+  "buscar": "Buscar",
+  "todos": "Todos",
+  "notas": "Notas",
+  "rasgo": "Rasgo",
+  "concepto": "Concepto",
+  "rango": "Rango",
+  "dano": "Daño",
+  "efecto": "Efecto",
+  "tiempo": "Tiempo",
+  "mostrando": "Mostrando {{desde}}–{{hasta}} de {{total}}",
+  "rangoTotal": "{{desde}}–{{hasta}} de {{total}}",
+  "pruebaOtro": "Prueba con otro nombre o quita el filtro de tipo.",
+  "pruebaOtroFiltros": "Prueba con otro nombre o quita algún filtro.",
+  "armaduras": {
+    "titulo": "Tipos de Armadura",
+    "cuenta_one": "{{count}} tipo",
+    "cuenta_other": "{{count}} tipos",
+    "vacio": "No se encontraron armaduras",
+    "equivalente": "Equivalente D&D",
+    "acBase": "AC base",
+    "bonoAc": "Bono AC",
+    "usaDex": "✓ Usa modificador DEX",
+    "usaDexMax": "✓ Usa modificador DEX (máx. {{max}})"
+  },
+  "vinculos": {
+    "titulo": "Vínculos",
+    "cuenta_one": "{{count}} vínculo",
+    "cuenta_other": "{{count}} vínculos",
+    "vacio": "No hay vínculos",
+    "puntos_one": "{{count}} punto",
+    "puntos_other": "{{count}} puntos",
+    "efectoMecanico": "Efecto mecánico",
+    "tiradaComando": "Tirada de comando requerida",
+    "umbralFallo": "Umbral de fallo",
+    "efectoFallo": "Efecto de fallo"
+  },
+  "propiedades": {
+    "titulo": "Propiedades de Arma",
+    "cuenta_one": "{{count}} propiedad",
+    "cuenta_other": "{{count}} propiedades",
+    "vacio": "No se encontraron propiedades"
+  },
+  "naturalezas": {
+    "titulo": "Naturalezas",
+    "cuenta_one": "{{count}} naturaleza",
+    "cuenta_other": "{{count}} naturalezas",
+    "vacio": "No se encontraron naturalezas",
+    "aumenta": "Aumenta: ",
+    "disminuye": "Disminuye: "
+  },
+  "rasgos": {
+    "titulo": "Rasgos",
+    "cuenta_one": "{{count}} rasgo",
+    "cuenta_other": "{{count}} rasgos",
+    "vacio": "No se encontraron rasgos",
+    "requiere": "Requiere: {{req}}",
+    "beneficios": "Beneficios",
+    "aumentoAtributo": "Aumento de atributo",
+    "repetible": "✓ Repetible"
+  },
+  "armas": {
+    "titulo": "Tipos de Arma",
+    "cuenta_one": "{{count}} tipo",
+    "cuenta_other": "{{count}} tipos",
+    "vacio": "No se encontraron armas",
+    "simple": "Simple",
+    "marcial": "Marcial",
+    "cuerpoACuerpo": "Cuerpo a cuerpo",
+    "distancia": "A distancia",
+    "fuego": "Arma de fuego",
+    "categoria": "Categoría D&D",
+    "dados": "Dados",
+    "tipoDano": "Tipo daño",
+    "peso": "Peso",
+    "uso": "Uso"
+  },
+  "origenes": {
+    "titulo": "Orígenes",
+    "cuenta_one": "{{count}} origen",
+    "cuenta_other": "{{count}} orígenes",
+    "vacio": "No se encontraron orígenes"
+  },
+  "trasfondos": {
+    "titulo": "Trasfondos",
+    "cuenta_one": "{{count}} trasfondo",
+    "cuenta_other": "{{count}} trasfondos",
+    "vacio": "No se encontraron trasfondos"
+  },
+  "especializaciones": {
+    "titulo": "Especializaciones",
+    "cuenta_one": "{{count}} especialización",
+    "cuenta_other": "{{count}} especializaciones",
+    "vacio": "No se encontraron especializaciones",
+    "buscar": "Buscar especialización",
+    "prof": "prof: {{skill}}",
+    "proficiencia": "Proficiencia",
+    "expertoSiProf": " (experto si ya es proficiente)"
+  },
+  "rutas": {
+    "titulo": "Rutas de Entrenador",
+    "cuenta_one": "{{count}} ruta · rasgos en los niveles 2, 5, 9 y 15",
+    "cuenta_other": "{{count}} rutas · rasgos en los niveles 2, 5, 9 y 15",
+    "vacio": "No se encontraron rutas",
+    "buscar": "Buscar ruta o rasgo",
+    "errorCarga": "No se pudieron cargar las rutas",
+    "errorServidor": "El servidor respondió {{status}}",
+    "nivel": "Nivel {{nivel}}"
+  },
+  "movimientos": {
+    "titulo": "Movimientos",
+    "cuenta_one": "{{count}} movimiento",
+    "cuenta_other": "{{count}} movimientos",
+    "vacio": "No se encontraron movimientos",
+    "buscar": "Buscar movimiento",
+    "poder": "Poder {{poder}}",
+    "poder1": "Poder 1",
+    "poder2": "Poder 2"
+  },
+  "items": {
+    "titulo": "Items",
+    "vacio": "No se encontraron ítems",
+    "buscar": "Buscar ítem",
+    "editar": "Editar {{nombre}}"
+  },
+  "pokedex": {
+    "titulo": "Pokémon",
+    "vacio": "No se encontraron pokémon",
+    "buscar": "Buscar pokémon",
+    "todasTallas": "Todas las tallas",
+    "volverPokedex": "Volver a la Pokédex"
+  },
+  "tiposItem": {
+    "berry": "Berry",
+    "evolution": "Evolución",
+    "heldItem": "Objeto Equipado",
+    "medicine": "Medicina",
+    "pokeball": "Pokéball",
+    "gear": "Equipo",
+    "projectile": "Proyectil",
+    "tm": "TM"
+  },
+  "tallas": {
+    "Tiny": "Diminuto",
+    "Small": "Pequeño",
+    "Medium": "Mediano",
+    "Large": "Grande",
+    "Huge": "Enorme",
+    "Gargantuan": "Gargantuesco"
+  },
+  "movInfo": {
+    "nv": "Nv {{nivel}}",
+    "duracion": "Duración",
+    "alcance": "Alcance",
+    "poder": "Poder",
+    "salvacion": "Salvación",
+    "concentracion": "Concentración",
+    "bonus": "Bonus",
+    "verRasgo": "Ver detalle del rasgo",
+    "descripcion": "Descripción",
+    "nivelesSuperiores": "A niveles superiores",
+    "reglasOpcionales": "Reglas opcionales"
+  },
+  "itemInfo": {
+    "noEncontrado": "No encontrado",
+    "tipo": "Tipo",
+    "costo": "Costo",
+    "costoValor": "{{costo}} po",
+    "descripcion": "Descripción"
+  }
+}

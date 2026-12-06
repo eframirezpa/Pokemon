@@ -1,6 +1,7 @@
 // Ventanas de la sala: party, mapa, notas, personajes, items, captura, transferencia y fichas.
 // Salió de PartidaRoom.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { useSala } from './salaContext'
+import i18next from 'i18next'
 import { X, AlertTriangle } from 'lucide-react'
 import PartyPanel from '../PartyPanel'
 import MoveInfoModal from '../MoveInfoModal'
@@ -74,8 +75,8 @@ export default function VentanasSala({ cambiarMapaPin, capturaPrep, cerrarTransf
               onError={e => { e.target.style.opacity = '0.3' }} />
             <p className="text-lg font-black text-texto leading-snug">
               {captura.texto ? captura.texto : (
-                <>En hora buena, el trainer <span className="text-tinte">{captura.trainer}</span> ha atrapado {captura.pokemon
-                  ? <>a <span className="text-tinte">{captura.pokemon}</span></> : 'un Pokémon'}</>
+                <>{i18next.t('sala:VentanasSala.enHoraBuenaEl')}{' '} <span className="text-tinte">{captura.trainer}</span> {' '}{i18next.t('sala:VentanasSala.haAtrapado')}{' '} {captura.pokemon
+                  ? <>a <span className="text-tinte">{captura.pokemon}</span></> : i18next.t('sala:VentanasSala.unPokemon')}</>
               )}
             </p>
           </div>
@@ -88,18 +89,18 @@ export default function VentanasSala({ cambiarMapaPin, capturaPrep, cerrarTransf
           <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-sm max-h-[85vh] flex flex-col shadow-hoja overflow-hidden">
             <div className="px-5 py-4 border-b border-separador flex items-center justify-between gap-2 shrink-0">
               <div className="min-w-0">
-                <h3 className="font-black text-texto text-base leading-tight">Transferencia de pokémon</h3>
+                <h3 className="font-black text-texto text-base leading-tight">{i18next.t('sala:VentanasSala.transferenciaDePokemon')}</h3>
                 <p className="text-xs text-texto-2 truncate">{transferPoke.name} · Nv {transferPoke.level}</p>
               </div>
-              <button onClick={cerrarTransferencia} title="Cerrar" className="shrink-0 text-texto-2 hover:text-texto">
+              <button onClick={cerrarTransferencia} title={i18next.t('sala:VentanasSala.cerrar')} className="shrink-0 text-texto-2 hover:text-texto">
                 <X size={20} />
               </button>
             </div>
 
             <div className="flex-1 overflow-y-auto px-5 py-3">
-              <p className="text-[11px] font-black uppercase tracking-wider text-texto-2 mb-2">Trainers conectados</p>
+              <p className="text-[11px] font-black uppercase tracking-wider text-texto-2 mb-2">{i18next.t('sala:VentanasSala.trainersConectados')}</p>
               {trainersConectados.length === 0 ? (
-                <p className="text-sm text-texto-2 italic py-3">No hay trainers conectados con personaje en la partida.</p>
+                <p className="text-sm text-texto-2 italic py-3">{i18next.t('sala:VentanasSala.noHayTrainersConectados')}</p>
               ) : (
                 <div className="space-y-1.5">
                   {trainersConectados.map(t => {
@@ -124,11 +125,11 @@ export default function VentanasSala({ cambiarMapaPin, capturaPrep, cerrarTransf
 
             <div className="px-5 py-3 border-t border-separador flex items-center justify-end gap-2 shrink-0">
               <button onClick={cerrarTransferencia} className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-2 rounded-lg">
-                Cancelar
+                {i18next.t('sala:VentanasSala.cancelar')}
               </button>
               <button onClick={() => setTransferConfirm(true)} disabled={!transferDest}
                 className="text-sm font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-5 py-2 rounded-lg transition-colors">
-                Continuar
+                {i18next.t('sala:VentanasSala.continuar')}
               </button>
             </div>
           </div>
@@ -142,17 +143,17 @@ export default function VentanasSala({ cambiarMapaPin, capturaPrep, cerrarTransf
             <div className="px-5 py-4 flex items-start gap-3">
               <AlertTriangle size={22} className="text-aviso shrink-0 mt-0.5" />
               <p className="text-sm text-texto">
-                ¿Está seguro de transferir el pokemon <b>{transferPoke.name}</b> al trainer <b>{nombreTrainer(transferDest)}</b>?
+                {i18next.t('sala:VentanasSala.estaSeguroDeTransferir')}{' '} <b>{transferPoke.name}</b> {' '}{i18next.t('sala:VentanasSala.alTrainer')}{' '} <b>{nombreTrainer(transferDest)}</b>?
               </p>
             </div>
             <div className="px-5 py-3 border-t border-separador flex items-center justify-end gap-2">
               <button onClick={() => setTransferConfirm(false)} disabled={transferBusy}
                 className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg disabled:opacity-40">
-                Cancelar
+                {i18next.t('sala:VentanasSala.cancelar')}
               </button>
               <button onClick={confirmarTransferencia} disabled={transferBusy}
                 className="flex items-center gap-1.5 text-sm font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 px-4 py-1.5 rounded-lg transition-colors">
-                {transferBusy ? <PokeballSpinner size={15} /> : null} Confirmar
+                {transferBusy ? <PokeballSpinner size={15} /> : null} {' '}{i18next.t('sala:VentanasSala.confirmar')}
               </button>
             </div>
           </div>
@@ -175,7 +176,7 @@ export default function VentanasSala({ cambiarMapaPin, capturaPrep, cerrarTransf
               className="absolute top-3 right-3 z-20 w-8 h-8 flex items-center justify-center rounded-full bg-relleno hover:bg-relleno-2 text-texto-2">
               <X size={18} />
             </button>
-            <PokemonDetailView personajeId={inspectPoke.personajeId} idpp={inspectPoke.idpp}
+            <PokemonDetailView personajeId={inspectPoke.personajeId} idpp={inspectPoke.idpp} soloLectura
               onBack={() => setInspectPoke(null)} />
           </div>
         </div>

@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react'
+import i18next from 'i18next'
 import { CASILLAS, casillasDe } from '../../lib/efectos'
 
 /**
@@ -20,7 +21,7 @@ export default function CasillasAccion({ iniciativa, clave, editable = false, on
   if (!(iniciativa.participantes || []).some(p => p.clave === clave)) return null
   const c = casillasDe(iniciativa, clave)
   return (
-    <div className={`flex items-center gap-1 ${className}`} role="group" aria-label="Casillas de acción del turno">
+    <div className={`flex items-center gap-1 ${className}`} role="group" aria-label={i18next.t('sala:CasillasAccion.casillasDeAccionDel')}>
       {CASILLAS.map(def => {
         const usada = c[def.clave]
         const contenido = (
@@ -35,7 +36,7 @@ export default function CasillasAccion({ iniciativa, clave, editable = false, on
           </>
         )
         const clases = `inline-flex items-center gap-1 h-6 px-1.5 rounded-full text-[12px] font-semibold text-white bg-black/35 border border-white/10`
-        const titulo = `${def.largo}: ${usada ? 'gastada este turno' : 'disponible'}`
+        const titulo = `${def.largo}: ${usada ? i18next.t('sala:CasillasAccion.gastadaEsteTurno') : 'disponible'}`
         return editable && onCambiar ? (
           <button key={def.clave} type="button" title={titulo} aria-pressed={usada}
             onClick={e => { e.stopPropagation(); onCambiar({ [def.clave]: !usada }) }}

@@ -1,6 +1,7 @@
 // Parte de arriba de la sala: barra del DM y del jugador, efectos de evento y clima, y contadores.
 // Salió de PartidaRoom.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { useSala } from './salaContext'
+import i18next from 'i18next'
 import { LogOut, Undo2, Bell } from 'lucide-react'
 import { TONE } from '../../lib/partidaShared'
 import { MasterSendMessage } from '../partida/MasterSendMessage'
@@ -39,14 +40,14 @@ export default function BarraSuperior({ cambiarCasillas, counterCfg, deshacerUlt
             )}
           </div>
           <button type="button" onClick={deshacerUltimo} disabled={!pilaDeshacer.length}
-            data-etiqueta={pilaDeshacer.length ? `Deshacer: ${pilaDeshacer[pilaDeshacer.length - 1].texto}` : 'Nada que deshacer'} data-lado="izq"
-            aria-label={pilaDeshacer.length ? `Deshacer: ${pilaDeshacer[pilaDeshacer.length - 1].texto}` : 'Nada que deshacer'}
+            data-etiqueta={pilaDeshacer.length ? i18next.t('sala:BarraSuperior.deshacer', { texto: pilaDeshacer[pilaDeshacer.length - 1].texto }) : i18next.t('sala:BarraSuperior.nadaQueDeshacer')} data-lado="izq"
+            aria-label={pilaDeshacer.length ? i18next.t('sala:BarraSuperior.deshacer', { texto: pilaDeshacer[pilaDeshacer.length - 1].texto }) : i18next.t('sala:BarraSuperior.nadaQueDeshacer')}
             className="cristal shrink-0 w-11 h-11 rounded-full grid place-items-center text-[#E2D8E4]
                        hover:bg-[rgba(72,72,74,.85)] disabled:opacity-35 disabled:cursor-not-allowed transition-colors">
             <Undo2 size={18} />
           </button>
           <button type="button" onClick={() => setShowPendientes(true)}
-            data-etiqueta={totalPendientes ? `Pendientes (${totalPendientes})` : 'Sin pendientes'} aria-label={`Pendientes: ${totalPendientes}`}
+            data-etiqueta={totalPendientes ? i18next.t('sala:BarraSuperior.pendientes2', { totalPendientes }) : i18next.t('sala:BarraSuperior.sinPendientes')} aria-label={i18next.t('sala:BarraSuperior.pendientes', { totalPendientes })}
             className="relative cristal shrink-0 w-11 h-11 rounded-full grid place-items-center text-[#E2D8E4]
                        hover:bg-[rgba(72,72,74,.85)] transition-colors">
             <Bell size={18} />
@@ -57,7 +58,7 @@ export default function BarraSuperior({ cambiarCasillas, counterCfg, deshacerUlt
             )}
           </button>
           <button type="button" onClick={() => setConfirmarSalir(true)}
-            data-etiqueta="Salir de la partida" aria-label="Salir de la partida"
+            data-etiqueta={i18next.t('sala:BarraSuperior.salirDeLaPartida')} aria-label={i18next.t('sala:BarraSuperior.salirDeLaPartida')}
             className="cristal shrink-0 w-11 h-11 rounded-full grid place-items-center
                        text-peligro hover:bg-[rgba(72,72,74,.85)] transition-colors">
             <LogOut size={18} />
@@ -70,7 +71,7 @@ export default function BarraSuperior({ cambiarCasillas, counterCfg, deshacerUlt
           <div className="h-14 shrink-0" aria-hidden />
           <AvisoMaster mensaje={masterMessage} avatar={eventActive ? '/evento0/avatar.png' : '/avatars/chuckface.png'} />
           <button type="button" onClick={() => setConfirmarSalir(true)}
-            data-etiqueta="Salir de la partida" aria-label="Salir de la partida"
+            data-etiqueta={i18next.t('sala:BarraSuperior.salirDeLaPartida')} aria-label={i18next.t('sala:BarraSuperior.salirDeLaPartida')}
             className="modo-oscuro cristal fixed right-3 top-3 z-[47] w-11 h-11 rounded-full grid place-items-center
                        text-peligro hover:bg-[rgba(72,72,74,.85)] transition-colors">
             <LogOut size={18} />
@@ -105,7 +106,7 @@ export default function BarraSuperior({ cambiarCasillas, counterCfg, deshacerUlt
       {/* Avatar central del evento durante 5s (solo trainer/espectador) */}
       {!isMaster && eventFlash && (
         <div className="pointer-events-none fixed inset-0 z-[40] flex items-center justify-center">
-          <img src="/evento0/avatar.png" alt="Evento"
+          <img src="/evento0/avatar.png" alt={i18next.t('sala:BarraSuperior.evento')}
             className="w-96 h-96 object-contain drop-shadow-[0_4px_24px_rgba(0,0,0,0.7)] animate-event-pop" />
         </div>
       )}

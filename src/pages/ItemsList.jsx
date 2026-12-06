@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from 'react'
+import { txt } from '../lib/txt'
+import { useTranslation } from 'react-i18next'
 import { Pencil, Plus, Package, ChevronRight } from 'lucide-react'
 import ItemDetailPanel from '../components/ItemDetailPanel'
 import ItemTypeBadge from '../components/pokedex/ItemTypeBadge'
 import { apiFetch } from '../api'
-import { ITEM_TYPES } from '../lib/tiposItem'
+import { ITEM_TYPES, etiquetaTipoItem } from '../lib/tiposItem'
 import { textoSobreColor } from '../lib/partidaShared'
 import { CabeceraPagina, Buscador, Capsulas, Capsula, Paginacion, Pagina, Vacio } from '../components/ui/Pagina'
 import { CeldaEsqueleto } from '../components/ui/ListaAgrupada'
@@ -15,6 +17,7 @@ const LIMIT = 20
 
 /* Fila del catálogo: sprite, nombre, tipo, costo y (para el master) editar */
 function FilaItem({ item, activa, onClick, onEdit }) {
+  const { t } = useTranslation('catalogo')
   return (
     <div className={`relative flex items-center transition-colors ${activa ? 'bg-tinte/10' : 'hover:bg-relleno'}
                      before:absolute before:left-[62px] before:right-0 before:top-0 before:border-t before:border-separador first:before:hidden`}>
@@ -29,7 +32,7 @@ function FilaItem({ item, activa, onClick, onEdit }) {
             : <Package size={18} className="text-texto-2" aria-hidden />}
         </span>
         <span className="min-w-0 leading-tight">
-          <span className={`block font-semibold text-[15px] truncate ${activa ? 'text-tinte' : 'text-texto'}`}>{item.item_name}</span>
+          <span className={`block font-semibold text-[15px] truncate ${activa ? 'text-tinte' : 'text-texto'}`}>{txt(item, 'item_name')}</span>
           <small className="sm:hidden block text-xs text-texto-2 tabular-nums">
             {item.item_cost != null ? `${item.item_cost.toLocaleString()} po` : '—'}
           </small>
@@ -42,7 +45,7 @@ function FilaItem({ item, activa, onClick, onEdit }) {
       </button>
       {onEdit && (
         // Botón aparte: la fila entera abre el detalle
-        <button type="button" onClick={() => onEdit(item)} title={`Editar ${item.item_name}`} aria-label={`Editar ${item.item_name}`}
+        <button type="button" onClick={() => onEdit(item)} title={t('items.editar', { nombre: item.item_name })} aria-label={t('items.editar', { nombre: item.item_name })}
           className="shrink-0 mr-2 w-9 h-9 rounded-full grid place-items-center text-tinte hover:bg-relleno-2 transition-colors">
           <Pencil size={15} />
         </button>
@@ -62,9 +65,10 @@ function FilaItem({ item, activa, onClick, onEdit }) {
  * `pagina`: se monta como pantalla de la app y crece con la ventana. Sin ella
  * va dentro de una ventana de alto fijo y la lista se desplaza por dentro.
  */
-export default function ItemsList({ title = 'Items', onPick = null, excludeType = '',
+export default function ItemsList({ title = null, onPick = null, excludeType = '',
                                     onEdit = null, onAdd = null, refreshKey = 0, pagina = false }) {
   const [items, setItems]               = useState([])
+  const { t } = useTranslation('catalogo')
   const [total, setTotal]               = useState(0)
   const [loading, setLoading]           = useState(true)
   const [search, setSearch]             = useState('')
@@ -112,20 +116,20 @@ export default function ItemsList({ title = 'Items', onPick = null, excludeType 
 
   /* ── cabecera + filtros ── */
   const Header = (
-    <CabeceraPagina titulo={title}
-      subtitulo={loading ? 'Cargando…' : `Mostrando ${fromItem}–${toItem} de ${total}`}
+    <CabeceraPagina titulo={title ?? t('items.titulo')}
+      subtitulo={loading ? t('cargando') : t('mostrando', { desde: fromItem, hasta: toItem, total })}
       accion={
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          {onAdd && <Boton tamano="md" onClick={onAdd} className="shrink-0"><Plus size={16} /> Agregar</Boton>}
-          <Buscador valor={search} onChange={cambiarBusqueda} placeholder="Buscar ítem" etiqueta="Buscar ítem" />
+          {onAdd && <Boton tamano="md" onClick={onAdd} className="shrink-0"><Plus size={16} /> {t('comun:acciones.agregar')}</Boton>}
+          <Buscador valor={search} onChange={cambiarBusqueda} placeholder={t('items.buscar')} />
         </div>
       }>
       <Capsulas>
-        <Capsula activa={selectedType === ''} onClick={() => handleTypeSelect('')}>Todos</Capsula>
-        {ITEM_TYPES.map(t => (
-          <Capsula key={t.value} activa={selectedType === t.value} onClick={() => handleTypeSelect(t.value)}
-            color={t.bg} colorTexto={textoSobreColor(t.bg)}>
-            {t.label}
+        <Capsula activa={selectedType === ''} onClick={() => handleTypeSelect('')}>{t('todos')}</Capsula>
+        {ITEM_TYPES.map(tipo => (
+          <Capsula key={tipo.value} activa={selectedType === tipo.value} onClick={() => handleTypeSelect(tipo.value)}
+            color={tipo.bg} colorTexto={textoSobreColor(tipo.bg)}>
+            {etiquetaTipoItem(tipo.value)}
           </Capsula>
         ))}
       </Capsulas>
@@ -140,7 +144,7 @@ export default function ItemsList({ title = 'Items', onPick = null, excludeType 
       </div>
     )
     : items.length === 0
-      ? <Vacio titulo="No se encontraron ítems" detalle="Prueba con otro nombre o quita el filtro de tipo." />
+      ? <Vacio titulo={t('items.vacio')} detalle={t('pruebaOtro')} />
       : (
         <div className="bg-superficie rounded-grupo overflow-hidden">
           {items.map(item => {

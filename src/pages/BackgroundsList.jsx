@@ -1,10 +1,14 @@
 import { useState, useEffect } from 'react'
+import { txt } from '../lib/txt'
+import { useTranslation } from 'react-i18next'
 import { CabeceraPagina, Buscador, Pagina, ListaCatalogo } from '../components/ui/Pagina'
 import { CeldaDesplegable, Dato } from '../components/ui/ListaAgrupada'
 import { apiFetch } from '../api'
+import FeatEnlace from '../components/FeatEnlace'
 
 export default function BackgroundsList() {
   const [items, setItems]     = useState([])
+  const { t } = useTranslation('catalogo')
   const [loading, setLoading] = useState(true)
   const [search, setSearch]   = useState('')
   const [expandedId, setExpandedId] = useState(null)
@@ -23,21 +27,21 @@ export default function BackgroundsList() {
 
   return (
     <Pagina>
-      <CabeceraPagina titulo="Trasfondos" subtitulo={loading ? 'Cargando…' : `${filtered.length} trasfondos`}
-        accion={<Buscador valor={search} onChange={setSearch} placeholder="Buscar" etiqueta="Buscar" />} />
-      <ListaCatalogo cargando={loading} vacio="No se encontraron trasfondos">
+      <CabeceraPagina titulo={t('trasfondos.titulo')} subtitulo={loading ? t('cargando') : t('trasfondos.cuenta', { count: filtered.length })}
+        accion={<Buscador valor={search} onChange={setSearch} />} />
+      <ListaCatalogo cargando={loading} vacio={t('trasfondos.vacio')}>
         {filtered.map(n => {
           const open = expandedId === n.background_id
           return (
-            <CeldaDesplegable key={n.background_id} titulo={n.background_name} subtitulo={n.background_description}
+            <CeldaDesplegable key={n.background_id} titulo={n.background_name} subtitulo={txt(n, 'background_description')}
               abierta={open} onToggle={() => setExpandedId(open ? null : n.background_id)}>
               <div className="space-y-2">
-                {n.background_description && <p className="text-texto">{n.background_description}</p>}
+                {n.background_description && <p className="text-texto">{txt(n, 'background_description')}</p>}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {n.background_ability_scores_name && (
                     <div className="bg-superficie rounded-xl px-3 py-2">
                       <p className="font-semibold text-texto">{n.background_ability_scores_name}</p>
-                      <p>{n.background_ability_scores_description}</p>
+                      <p>{txt(n, 'background_ability_scores_description')}</p>
                       <p className="text-texto mt-0.5">{[n.background_ability_scores_value_1, n.background_ability_scores_value_2, n.background_ability_scores_value_3].filter(Boolean).join(', ')}</p>
                     </div>
                   )}
@@ -49,12 +53,12 @@ export default function BackgroundsList() {
                   )}
                   {n.background_feat_name && (
                     <div className="bg-superficie rounded-xl px-3 py-2">
-                      <p className="font-semibold text-texto">Rasgo</p>
-                      <p>{n.background_feat_name}</p>
+                      <p className="font-semibold text-texto">{t('rasgo')}</p>
+                      <FeatEnlace id={n.background_feat_id} nombre={n.background_feat_name} />
                     </div>
                   )}
                 </div>
-                {n.background_notes && <Dato etiqueta="Notas">{n.background_notes}</Dato>}
+                {n.background_notes && <Dato etiqueta={t('notas')}>{n.background_notes}</Dato>}
               </div>
             </CeldaDesplegable>
           )

@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { txt } from '../lib/txt'
+import i18next from 'i18next'
 import { X, ChevronDown, Check, Trash2 } from 'lucide-react'
 import { apiFetch } from '../api'
 import PokeballSpinner from './PokeballSpinner'
@@ -38,10 +40,10 @@ export default function EditarItemModal({ item, onClose, onSaved, onDeleted }) {
         }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'No se pudo editar el item')
+      if (!res.ok) throw new Error(data.error || i18next.t('modales:EditarItemModal.noSePudoEditar'))
       onSaved?.(data)
     } catch (e) {
-      setError(e.message || 'No se pudo editar el item')
+      setError(e.message || i18next.t('modales:EditarItemModal.noSePudoEditar'))
     } finally {
       setBusy(false)
     }
@@ -54,11 +56,11 @@ export default function EditarItemModal({ item, onClose, onSaved, onDeleted }) {
       const res = await apiFetch(`/items/${item.item_id}`, { method: 'DELETE' })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        throw new Error(data.error || 'No se pudo borrar el item')
+        throw new Error(data.error || i18next.t('modales:EditarItemModal.noSePudoBorrar'))
       }
       onDeleted?.(item.item_id)
     } catch (e) {
-      setError(e.message || 'No se pudo borrar el item')
+      setError(e.message || i18next.t('modales:EditarItemModal.noSePudoBorrar'))
       setConfirmandoBorrado(false)
     } finally {
       setBusy(false)
@@ -71,20 +73,20 @@ export default function EditarItemModal({ item, onClose, onSaved, onDeleted }) {
       <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-sm flex flex-col shadow-hoja overflow-hidden max-h-[85vh]">
         <div className="px-5 py-4 border-b border-separador flex items-center justify-between shrink-0">
           <div className="min-w-0">
-            <h3 className="font-bold text-texto truncate">Editar item</h3>
-            <p className="text-xs text-texto-2 truncate">{item.item_name}</p>
+            <h3 className="font-bold text-texto truncate">{i18next.t('modales:EditarItemModal.editarItem')}</h3>
+            <p className="text-xs text-texto-2 truncate">{txt(item, 'item_name')}</p>
           </div>
           <button onClick={onClose} disabled={busy} className="text-texto-2 hover:text-texto disabled:opacity-40 shrink-0 ml-2"><X size={18} /></button>
         </div>
 
         <div className="px-5 py-4 space-y-3 overflow-y-auto">
           <div>
-            <label className="block text-xs font-bold text-texto-2 mb-1">Nombre</label>
+            <label className="block text-xs font-bold text-texto-2 mb-1">{i18next.t('modales:EditarItemModal.nombre')}</label>
             <input type="text" value={nombre} onChange={e => setNombre(e.target.value)}
               className="w-full px-3 py-2 text-sm text-texto border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
           </div>
           <div>
-            <label className="block text-xs font-bold text-texto-2 mb-1">Tipo de item</label>
+            <label className="block text-xs font-bold text-texto-2 mb-1">{i18next.t('modales:EditarItemModal.tipoDeItem')}</label>
             <div className="relative">
               <select value={tipo} onChange={e => setTipo(e.target.value)}
                 className="appearance-none w-full pl-3 pr-8 py-2 text-sm text-texto border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50">
@@ -94,13 +96,13 @@ export default function EditarItemModal({ item, onClose, onSaved, onDeleted }) {
             </div>
           </div>
           <div>
-            <label className="block text-xs font-bold text-texto-2 mb-1">Precio</label>
+            <label className="block text-xs font-bold text-texto-2 mb-1">{i18next.t('modales:EditarItemModal.precio')}</label>
             <input type="number" min="0" value={precio}
               onChange={e => setPrecio(e.target.value.replace(/[^0-9]/g, ''))}
               className="w-full px-3 py-2 text-sm text-texto border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
           </div>
           <div>
-            <label className="block text-xs font-bold text-texto-2 mb-1">Descripción</label>
+            <label className="block text-xs font-bold text-texto-2 mb-1">{i18next.t('modales:EditarItemModal.descripcion')}</label>
             <textarea value={descripcion} onChange={e => setDescripcion(e.target.value)} rows={5}
               className="w-full px-3 py-2 text-sm text-texto border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50 resize-none" />
           </div>
@@ -110,28 +112,28 @@ export default function EditarItemModal({ item, onClose, onSaved, onDeleted }) {
         <div className="px-5 py-3 border-t border-separador flex items-center justify-between gap-2 shrink-0">
           {confirmandoBorrado ? (
             <>
-              <span className="text-xs font-semibold text-texto-2">¿Borrar «{item.item_name}»?</span>
+              <span className="text-xs font-semibold text-texto-2">{i18next.t('modales:EditarItemModal.borrar', { item_name: item.item_name })}</span>
               <div className="flex items-center gap-2 shrink-0">
                 <button onClick={() => setConfirmandoBorrado(false)} disabled={busy}
-                  className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg disabled:opacity-40">Cancelar</button>
+                  className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg disabled:opacity-40">{i18next.t('modales:EditarItemModal.cancelar')}</button>
                 <button onClick={borrar} disabled={busy}
                   className="flex items-center gap-1.5 text-sm font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 px-4 py-1.5 rounded-lg transition-colors">
-                  {busy ? <PokeballSpinner size={15} /> : <Trash2 size={15} />} Sí, borrar
+                  {busy ? <PokeballSpinner size={15} /> : <Trash2 size={15} />} {' '}{i18next.t('modales:EditarItemModal.siBorrar')}
                 </button>
               </div>
             </>
           ) : (
             <>
-              <button onClick={() => setConfirmandoBorrado(true)} disabled={busy} title="Borrar item"
+              <button onClick={() => setConfirmandoBorrado(true)} disabled={busy} title={i18next.t('modales:EditarItemModal.borrarItem')}
                 className="flex items-center gap-1.5 text-sm font-semibold text-tinte hover:text-tinte hover:bg-tinte/10 disabled:opacity-40 px-3 py-1.5 rounded-lg transition-colors">
-                <Trash2 size={15} /> Borrar
+                <Trash2 size={15} /> {' '}{i18next.t('modales:EditarItemModal.borrar2')}
               </button>
               <div className="flex items-center gap-2 shrink-0">
                 <button onClick={onClose} disabled={busy}
-                  className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg disabled:opacity-40">Cancelar</button>
+                  className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg disabled:opacity-40">{i18next.t('modales:EditarItemModal.cancelar')}</button>
                 <button onClick={guardar} disabled={busy || !valido}
                   className="flex items-center gap-1.5 text-sm font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 px-4 py-1.5 rounded-lg transition-colors">
-                  {busy ? <PokeballSpinner size={15} /> : <Check size={15} />} Guardar
+                  {busy ? <PokeballSpinner size={15} /> : <Check size={15} />} {' '}{i18next.t('modales:EditarItemModal.guardar')}
                 </button>
               </div>
             </>

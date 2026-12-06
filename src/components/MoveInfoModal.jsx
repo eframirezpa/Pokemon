@@ -1,4 +1,7 @@
 import { textoSobreColor } from '../lib/partidaShared'
+import { txt } from '../lib/txt'
+import i18next from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { X } from 'lucide-react'
 import { useState } from 'react'
 import FeatInfoModal from './FeatInfoModal'
@@ -41,11 +44,13 @@ function Fact({ label, value, t }) {
 /* Popup con la información detallada de un movimiento (para decidir qué lanzar) */
 export default function MoveInfoModal({ m, onClose, theme = 'dark', attackBonos = [] }) {
   const [featInfo, setFeatInfo] = useState(null)
+  // tr: textos (t ya es el tema de colores en este archivo)
+  const { t: tr } = useTranslation(['catalogo', 'comun'])
   const t = THEMES[theme] ?? THEMES.dark
   const has = hasVal
   const powers = [m.move_power_1, m.move_power_2, m.move_power_3].filter(has).join(' / ')
-  const damages = [['Nv 1', m.move_damage_level_1], ['Nv 5', m.move_damage_level_5],
-    ['Nv 10', m.move_damage_level_10], ['Nv 17', m.move_damage_level_17]].filter(([, v]) => has(v))
+  const damages = [[1, m.move_damage_level_1], [5, m.move_damage_level_5], [10, m.move_damage_level_10], [17, m.move_damage_level_17]]
+    .map(([n, v]) => [tr('movInfo.nv', { nivel: n }), v]).filter(([, v]) => has(v))
   const save = [m.move_save_attribute, has(m.move_save_dc) ? `DC ${m.move_save_dc}` : null].filter(Boolean).join(' · ')
 
   return (
@@ -58,7 +63,7 @@ export default function MoveInfoModal({ m, onClose, theme = 'dark', attackBonos 
             <span className="text-[12px] font-bold rounded-full px-2 py-0.5 shrink-0"
               style={{ backgroundColor: MOVE_TYPE_COLORS[m.move_type] || '#9CA3AF', color: textoSobreColor(MOVE_TYPE_COLORS[m.move_type] || '#9CA3AF') }}>{m.move_type}</span>
           </div>
-          <button onClick={onClose} aria-label="Cerrar" className={`shrink-0 ml-2 ${t.close}`}><X size={16} strokeWidth={2.4} /></button>
+          <button onClick={onClose} aria-label={tr('comun:acciones.cerrar')} className={`shrink-0 ml-2 ${t.close}`}><X size={16} strokeWidth={2.4} /></button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -73,14 +78,14 @@ export default function MoveInfoModal({ m, onClose, theme = 'dark', attackBonos 
               cual sea su alto. */}
           <div className="grid grid-cols-3 gap-1.5 items-stretch">
             <div className="col-span-2 grid grid-cols-2 gap-1.5">
-              <Fact t={t} label="Tiempo"   value={m.move_time} />
+              <Fact t={t} label={tr('tiempo')} value={m.move_time} />
               <Fact t={t} label="PP"       value={Number(m.move_pp) === 0 ? '∞' : m.move_pp} />
-              <Fact t={t} label="Rango"    value={m.move_range} />
-              <Fact t={t} label="Duración" value={m.move_duration} />
-              <Fact t={t} label="Alcance"  value={m.move_attack_scope} />
-              <Fact t={t} label="Poder"    value={powers} />
-              <Fact t={t} label="Salvación" value={save} />
-              {Number(m.move_is_concentration) === 1 && <Fact t={t} label="Concentración" value="Sí" />}
+              <Fact t={t} label={tr('rango')} value={m.move_range} />
+              <Fact t={t} label={tr('movInfo.duracion')} value={m.move_duration} />
+              <Fact t={t} label={tr('movInfo.alcance')} value={m.move_attack_scope} />
+              <Fact t={t} label={tr('movInfo.poder')} value={powers} />
+              <Fact t={t} label={tr('movInfo.salvacion')} value={save} />
+              {Number(m.move_is_concentration) === 1 && <Fact t={t} label={tr('movInfo.concentracion')} value={tr('comun:si')} />}
             </div>
 
             {/* Bonus: los bonos de ataque que dan los feats del Pokémon. Son
@@ -88,7 +93,7 @@ export default function MoveInfoModal({ m, onClose, theme = 'dark', attackBonos 
                 se listan con el nombre del feat para que se sepa de dónde
                 salen y cuándo aplican. Repetir el feat añade otra línea. */}
             <div className={`rounded-lg px-2 py-1.5 flex flex-col min-w-0 ${t.factBox}`}>
-              <p className={`text-[10px] font-black uppercase tracking-wide ${t.factLabel}`}>Bonus</p>
+              <p className={`text-[10px] font-black uppercase tracking-wide ${t.factLabel}`}>{tr('movInfo.bonus')}</p>
               {attackBonos.length === 0 ? (
                 <p className={`text-xs font-semibold leading-snug ${t.factValue}`}>—</p>
               ) : attackBonos.map((a, i) => {
@@ -98,14 +103,14 @@ export default function MoveInfoModal({ m, onClose, theme = 'dark', attackBonos 
                 return (
                   <Etiqueta key={i}
                     onClick={a.feat ? () => setFeatInfo(a.feat) : undefined}
-                    title={a.feat ? 'Ver detalle del rasgo' : undefined}
+                    title={a.feat ? tr('movInfo.verRasgo') : undefined}
                     className={`block text-left w-full ${i > 0 ? 'mt-1.5' : ''} ${
                       a.feat ? 'hover:opacity-70 transition-opacity cursor-pointer' : ''}`}>
                     <p className={`text-[12px] font-semibold leading-tight ${t.factValue} ${
                       a.feat ? 'underline decoration-dotted decoration-current/40 underline-offset-2' : ''}`}>
                       {a.feat_name}
                     </p>
-                    <p className={`text-xs font-black leading-tight ${t.factValue}`}>Atk+{a.valor}</p>
+                    <p className={`text-xs font-black leading-tight ${t.factValue}`}>{i18next.t('modales:MoveInfoModal.atk', { valor: a.valor })}</p>
                     {a.terreno && (
                       <p className={`text-[12px] leading-tight ${t.subText || t.factLabel}`}>{a.terreno}</p>
                     )}
@@ -119,7 +124,7 @@ export default function MoveInfoModal({ m, onClose, theme = 'dark', attackBonos 
           {Number(m.move_has_damage) === 1 && damages.length > 0 && (
             <div className={`rounded-lg px-2 py-1.5 ${t.factBox}`}>
               <p className={`text-[10px] font-black uppercase tracking-wide mb-1 ${t.factLabel}`}>
-                Daño{has(m.move_damage_type) ? ` (${m.move_damage_type})` : ''}{has(m.move_damage_modifier) ? ` · ${m.move_damage_modifier}` : ''}
+                {tr('dano')}{has(m.move_damage_type) ? ` (${m.move_damage_type})` : ''}{has(m.move_damage_modifier) ? ` · ${m.move_damage_modifier}` : ''}
               </p>
               <div className="grid grid-cols-4 gap-1">
                 {damages.map(([lvl, val]) => (
@@ -135,24 +140,24 @@ export default function MoveInfoModal({ m, onClose, theme = 'dark', attackBonos 
           {/* Descripción */}
           {has(m.move_description) && (
             <div>
-              <p className={`text-[10px] font-bold uppercase tracking-widest mb-1 ${t.sectionLabel}`}>Descripción</p>
-              <p className={`text-xs leading-relaxed whitespace-pre-line ${t.text}`}>{m.move_description}</p>
+              <p className={`text-[10px] font-bold uppercase tracking-widest mb-1 ${t.sectionLabel}`}>{tr('movInfo.descripcion')}</p>
+              <p className={`text-xs leading-relaxed whitespace-pre-line ${t.text}`}>{txt(m, 'move_description')}</p>
             </div>
           )}
 
           {/* A niveles superiores */}
           {has(m.move_higher_levels) && (
             <div>
-              <p className={`text-[10px] font-bold uppercase tracking-widest mb-1 ${t.sectionLabel}`}>A niveles superiores</p>
-              <p className={`text-xs leading-relaxed whitespace-pre-line ${t.text}`}>{m.move_higher_levels}</p>
+              <p className={`text-[10px] font-bold uppercase tracking-widest mb-1 ${t.sectionLabel}`}>{tr('movInfo.nivelesSuperiores')}</p>
+              <p className={`text-xs leading-relaxed whitespace-pre-line ${t.text}`}>{txt(m, 'move_higher_levels')}</p>
             </div>
           )}
 
           {/* Reglas opcionales */}
           {has(m.move_optional_rules) && (
             <div>
-              <p className={`text-[10px] font-bold uppercase tracking-widest mb-1 ${t.sectionLabel}`}>Reglas opcionales</p>
-              <p className={`text-xs leading-relaxed whitespace-pre-line ${t.text}`}>{m.move_optional_rules}</p>
+              <p className={`text-[10px] font-bold uppercase tracking-widest mb-1 ${t.sectionLabel}`}>{tr('movInfo.reglasOpcionales')}</p>
+              <p className={`text-xs leading-relaxed whitespace-pre-line ${t.text}`}>{txt(m, 'move_optional_rules')}</p>
             </div>
           )}
         </div>

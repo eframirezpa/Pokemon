@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Search, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { CeldaEsqueleto } from './ListaAgrupada'
 
@@ -23,7 +24,10 @@ export function CabeceraPagina({ titulo, subtitulo = null, accion = null, childr
 }
 
 // Buscador gris redondeado con lupa y botón para borrar
-export function Buscador({ valor, onChange, onEnter = null, placeholder = 'Buscar', etiqueta = 'Buscar', className = 'sm:w-64' }) {
+export function Buscador({ valor, onChange, onEnter = null, placeholder = null, etiqueta = null, className = 'sm:w-64' }) {
+  const { t } = useTranslation('comun')
+  placeholder ??= t('ui.buscar')
+  etiqueta ??= placeholder
   return (
     <label className={`relative flex items-center gap-1.5 w-full h-9 px-2.5 rounded-[10px] bg-relleno text-texto-2
                        focus-within:ring-2 focus-within:ring-tinte/50 ${className}`}>
@@ -32,7 +36,7 @@ export function Buscador({ valor, onChange, onEnter = null, placeholder = 'Busca
         onKeyDown={onEnter ? (e => { if (e.key === 'Enter') onEnter() }) : undefined}
         className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[15px] text-texto placeholder:text-texto-2" />
       {valor && (
-        <button type="button" onClick={() => onChange('')} aria-label="Borrar búsqueda"
+        <button type="button" onClick={() => onChange('')} aria-label={t('ui.borrarBusqueda')}
           className="shrink-0 w-4 h-4 rounded-full bg-texto-2/60 text-fondo grid place-items-center">
           <X size={10} strokeWidth={3} />
         </button>
@@ -68,14 +72,15 @@ export function Capsula({ activa, onClick, color = null, colorTexto = '#fff', ch
 
 // Paginación: anterior / páginas / siguiente. `pagina` empieza en 1.
 export function Paginacion({ pagina, total, onCambiar, className = '' }) {
+  const { t } = useTranslation('comun')
   if (total <= 1) return null
   const ventana = Math.min(5, total)
   const primera = total <= 5 || pagina <= 3 ? 1 : pagina >= total - 2 ? total - 4 : pagina - 2
   const paginas = Array.from({ length: ventana }, (_, i) => primera + i)
   const flecha = 'w-9 h-9 rounded-full grid place-items-center text-tinte hover:bg-relleno disabled:opacity-30 disabled:cursor-not-allowed'
   return (
-    <nav aria-label="Paginación" className={`flex items-center justify-center gap-1 ${className}`}>
-      <button type="button" onClick={() => onCambiar(pagina - 1)} disabled={pagina <= 1} aria-label="Página anterior" className={flecha}>
+    <nav aria-label={t('ui.paginacion')} className={`flex items-center justify-center gap-1 ${className}`}>
+      <button type="button" onClick={() => onCambiar(pagina - 1)} disabled={pagina <= 1} aria-label={t('ui.paginaAnterior')} className={flecha}>
         <ChevronLeft size={18} />
       </button>
       {paginas.map(p => (
@@ -85,7 +90,7 @@ export function Paginacion({ pagina, total, onCambiar, className = '' }) {
           {p}
         </button>
       ))}
-      <button type="button" onClick={() => onCambiar(pagina + 1)} disabled={pagina >= total} aria-label="Página siguiente" className={flecha}>
+      <button type="button" onClick={() => onCambiar(pagina + 1)} disabled={pagina >= total} aria-label={t('ui.paginaSiguiente')} className={flecha}>
         <ChevronRight size={18} />
       </button>
     </nav>
@@ -114,12 +119,13 @@ export function Vacio({ titulo, detalle = null, accion = null }) {
 
 // Lista de un catálogo: filas grises mientras carga, aviso si sale vacía y,
 // si no, el bloque blanco con las filas separadas.
-export function ListaCatalogo({ cargando, vacio = 'No hay resultados', filas = 8, children }) {
+export function ListaCatalogo({ cargando, vacio = null, filas = 8, children }) {
+  const { t } = useTranslation('comun')
   const base = 'bg-superficie rounded-grupo overflow-hidden divide-y divide-separador'
   if (cargando) {
     return <div className={base}>{Array.from({ length: filas }).map((_, i) => <CeldaEsqueleto key={i} />)}</div>
   }
   const hay = Array.isArray(children) ? children.some(Boolean) : !!children
-  if (!hay) return <Vacio titulo={vacio} />
+  if (!hay) return <Vacio titulo={vacio ?? t('ui.sinResultados')} />
   return <div className={base}>{children}</div>
 }

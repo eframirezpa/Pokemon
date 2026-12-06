@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
+import i18next from 'i18next'
 import { getEffectivenessRows, effectivenessByIds, effectivenessByNames, typeNamesByIds } from '../lib/typeEffect'
+import { conResistenciaExtra } from '../lib/objetivos'
 
 const TYPE_COLORS = {
   Normal:'#A8A878', Fire:'#F08030', Water:'#6890F0', Grass:'#78C850', Electric:'#F8D030',
@@ -29,15 +31,16 @@ function Line({ label, color, types }) {
 
 /* Muestra resistencias / vulnerabilidades / inmunidades de un Pokémon.
    Acepta ids (personaje_pokemon_type_1/_2) o nombres (pokemon_type_1/_2). */
-export default function TypeEffectivenessView({ typeId1, typeId2, typeName1, typeName2, dark = false, title = 'Efectividad de tipo', showTypes = false }) {
+// resisteExtra: tipo que resiste por la ruta del entrenador (Type Master, Storing)
+export default function TypeEffectivenessView({ typeId1, typeId2, typeName1, typeName2, dark = false, title = i18next.t('modales:TypeEffectivenessView.efectividadDeTipo'), showTypes = false, resisteExtra = null }) {
   const [te, setTe] = useState(null)
   useEffect(() => { getEffectivenessRows().then(setTe) }, [])
 
-  const eff = te
+  const eff = conResistenciaExtra(te
     ? (typeId1 != null || typeId2 != null
         ? effectivenessByIds(te, typeId1, typeId2)
         : effectivenessByNames(te, typeName1, typeName2))
-    : { resist: [], vuln: [], immune: [] }
+    : { resist: [], vuln: [], immune: [] }, te ? resisteExtra : null)
 
   const labelCls = dark ? 'text-texto-2' : 'text-texto-2'
 
@@ -54,11 +57,11 @@ export default function TypeEffectivenessView({ typeId1, typeId2, typeName1, typ
       <p className={`text-[11px] font-black uppercase tracking-widest mb-1.5 ${labelCls}`}>{title}</p>
       <div className="space-y-1.5">
         {showTypes && (
-          <Line label="Tipo" color={dark ? 'text-gray-300' : 'text-texto'} types={tipos} />
+          <Line label={i18next.t('modales:TypeEffectivenessView.tipo')} color={dark ? 'text-gray-300' : 'text-texto'} types={tipos} />
         )}
-        <Line label="Resiste"    color="text-green-600"  types={eff.resist} />
-        <Line label="Vulnerable" color="text-peligro"    types={eff.vuln} />
-        <Line label="Inmune"     color="text-indigo-500" types={eff.immune} />
+        <Line label={i18next.t('modales:TypeEffectivenessView.resiste')}    color="text-green-600"  types={eff.resist} />
+        <Line label={i18next.t('modales:TypeEffectivenessView.vulnerable')} color="text-peligro"    types={eff.vuln} />
+        <Line label={i18next.t('modales:TypeEffectivenessView.inmune')}     color="text-indigo-500" types={eff.immune} />
       </div>
     </div>
   )

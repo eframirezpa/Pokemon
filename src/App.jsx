@@ -1,5 +1,7 @@
 import { lazy, Suspense } from 'react'
+import i18next from 'i18next'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
 import LoadingOverlay from './components/LoadingOverlay'
@@ -35,18 +37,21 @@ const PartidaLobby         = lazy(() => import('./pages/PartidaLobby'))
 const CuentaEnlace         = lazy(() => import('./pages/CuentaEnlace'))
 
 export default function App() {
+  // Se suscribe al cambio de idioma: al cambiarlo se vuelve a pintar todo el árbol,
+  // incluidos los componentes que traducen con i18next.t en vez del hook.
+  useTranslation()
   return (
     <BrowserRouter>
       {/* Atajo de desarrollo: ?intro=1 reproduce el intro sobre cualquier
           pantalla. En produccion la rama es falsa y desaparece del bundle. */}
       {import.meta.env.DEV && <IntroDev />}
       <ErrorBoundary>
-      <Suspense fallback={<LoadingOverlay label="Cargando" />}>
+      <Suspense fallback={<LoadingOverlay label={i18next.t('modales:App.cargando')} />}>
       <Routes>
         {/* Páginas con header/footer */}
         <Route element={<Layout />}>
           <Route index element={<Home />} />
-          <Route path="pokemon" element={<PokemonList title="Pokédex" moveDetail pagina />} />
+          <Route path="pokemon" element={<PokemonList title={i18next.t('modales:App.pokedex')} moveDetail pagina />} />
           <Route path="pokemon/:id" element={<PokemonDetail />} />
           <Route path="items" element={<ItemsList pagina />} />
           <Route path="natures" element={<NaturesList />} />

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import i18next from 'i18next'
 
 const DURACION_MS = 20000
 
@@ -35,17 +36,17 @@ export default function AvisoMaster({ mensaje, avatar }) {
     <button type="button"
       onClick={() => { if (abierto) setAbierto(false); else if (hayTexto) { setAbierto(true); setVez(v => v + 1) } }}
       aria-expanded={abierto}
-      data-etiqueta={abierto ? 'Plegar el mensaje' : 'Mensaje del DM'} aria-label={abierto ? 'Plegar el mensaje' : 'Ver el último mensaje del master'}
+      data-etiqueta={abierto ? i18next.t('sala:AvisoMaster.plegarElMensaje') : i18next.t('sala:AvisoMaster.mensajeDelDm')} aria-label={abierto ? i18next.t('sala:AvisoMaster.plegarElMensaje') : i18next.t('sala:AvisoMaster.verElUltimoMensaje')}
       className={`modo-oscuro cristal fixed left-3 top-3 z-[47] flex items-center text-left text-texto
                   transition-[max-width,border-radius,padding] duration-300 ease-out overflow-hidden
                   ${abierto
                     ? 'gap-2.5 rounded-[20px] py-1.5 pl-1.5 pr-4 max-w-[min(30rem,calc(100vw-7.5rem))]'
                     : 'rounded-full p-1 max-w-[52px]'}`}>
-      <img src={avatar} alt="Master"
+      <img src={avatar} alt={i18next.t('sala:AvisoMaster.master')}
         className="w-9 h-9 rounded-full object-cover shrink-0 bg-relleno" />
       {abierto && (
         <span className="min-w-0 leading-snug animate-velo">
-          <small className="block text-[11px] font-semibold uppercase tracking-[.06em] text-tinte">Master</small>
+          <small className="block text-[11px] font-semibold uppercase tracking-[.06em] text-tinte">{i18next.t('sala:AvisoMaster.master')}</small>
           <span className="block text-[13px] text-[#EBEBF5] line-clamp-3">{mensaje}</span>
         </span>
       )}

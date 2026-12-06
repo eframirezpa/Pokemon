@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useMemo, useEffect } from 'react'
+import i18next from 'i18next'
 import { X, Dices } from 'lucide-react'
 import { DadosContext } from './dadosContext'
 import { CARAS, parseNotacion, resolver, detalle, tiradaPlana, notacion as armarNotacion } from '../../lib/dados'
@@ -50,7 +51,7 @@ export default function DadosProvider({ children, nombre, puedeOcultar = false, 
 
   const tirar = useCallback(async (texto, { etiqueta = null, oculta = false, modo = null } = {}) => {
     const n = parseNotacion(texto)
-    if (!n) throw new Error(`Tirada no válida: ${texto}`)
+    if (!n) throw new Error(i18next.t('sala:DadosProvider.tiradaNoValida', { texto }))
     // Ventaja / desventaja: dos d20 y se queda uno
     const conModo = modo && n.caras === 20 && n.cantidad === 1
     const cantidad = conModo ? 2 : n.cantidad
@@ -73,7 +74,7 @@ export default function DadosProvider({ children, nombre, puedeOcultar = false, 
       setResultado({ etiqueta, r, oculta })
       if (!oculta) {
         const motivo = etiqueta ? ` ${etiqueta}` : ''
-        onTirada?.({ nombre, etiqueta, total: r.total, detalle: detalle(r), texto: `${nombre} tiró${motivo}: ${detalle(r)}` })
+        onTirada?.({ nombre, etiqueta, total: r.total, detalle: detalle(r), texto: i18next.t('sala:DadosProvider.tiro', { nombre, motivo, v: detalle(r) }) })
       }
       ocultarRef.current = setTimeout(() => {
         setResultado(null)
@@ -102,7 +103,7 @@ export default function DadosProvider({ children, nombre, puedeOcultar = false, 
             {resultado.etiqueta && <p className="text-[11px] font-black uppercase tracking-widest text-tinte">{resultado.etiqueta}</p>}
             <p className="text-4xl font-bold tracking-[-.03em] text-white tabular-nums leading-tight">{resultado.r.total}</p>
             <p className="text-xs text-texto">{detalle(resultado.r)}</p>
-            {resultado.oculta && <p className="text-[12px] font-bold text-tinte mt-0.5">Tirada oculta: solo tú la ves</p>}
+            {resultado.oculta && <p className="text-[12px] font-bold text-tinte mt-0.5">{i18next.t('sala:DadosProvider.tiradaOcultaSoloTu')}</p>}
           </div>
         </div>
       )}
@@ -138,8 +139,8 @@ function BandejaDados({ puedeOcultar, tirando, onCerrar, onTirar }) {
       onClick={e => { if (e.target === e.currentTarget) onCerrar() }}>
       <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-sm shadow-hoja overflow-hidden">
         <div className="px-4 py-3 border-b border-separador flex items-center justify-between">
-          <h3 className="font-bold text-white text-sm flex items-center gap-2"><Dices size={16} className="text-tinte" /> Tirar dados</h3>
-          <button onClick={onCerrar} aria-label="Cerrar" className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 hover:text-texto shrink-0 disabled:opacity-40"><X size={16} strokeWidth={2.4} /></button>
+          <h3 className="font-bold text-white text-sm flex items-center gap-2"><Dices size={16} className="text-tinte" /> {' '}{i18next.t('sala:DadosProvider.tirarDados')}</h3>
+          <button onClick={onCerrar} aria-label={i18next.t('sala:DadosProvider.cerrar')} className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 hover:text-texto shrink-0 disabled:opacity-40"><X size={16} strokeWidth={2.4} /></button>
         </div>
         <div className="p-4 space-y-3">
           <div className="grid grid-cols-7 gap-1.5">
@@ -153,13 +154,13 @@ function BandejaDados({ puedeOcultar, tirando, onCerrar, onTirar }) {
           </div>
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-black uppercase text-texto-2 w-16">Cantidad</span>
+              <span className="text-[10px] font-black uppercase text-texto-2 w-16">{i18next.t('sala:DadosProvider.cantidad')}</span>
               <button className={btn} onClick={() => paso(setCantidad, -1, 1, 10)}>−</button>
               <span className="w-6 text-center text-white font-bold tabular-nums">{cantidad}</span>
               <button className={btn} onClick={() => paso(setCantidad, 1, 1, 10)}>+</button>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-black uppercase text-texto-2">Mod</span>
+              <span className="text-[10px] font-black uppercase text-texto-2">{i18next.t('sala:DadosProvider.mod')}</span>
               <button className={btn} onClick={() => paso(setMod, -1, -20, 30)}>−</button>
               <span className="w-8 text-center text-white font-bold tabular-nums">{mod > 0 ? `+${mod}` : mod}</span>
               <button className={btn} onClick={() => paso(setMod, 1, -20, 30)}>+</button>
@@ -167,8 +168,8 @@ function BandejaDados({ puedeOcultar, tirando, onCerrar, onTirar }) {
           </div>
           {conModo && (
             <div className="grid grid-cols-3 gap-1.5">
-              {[[null, 'Normal'], ['ventaja', 'Ventaja'], ['desventaja', 'Desventaja']].map(([v, l]) => (
-                <button key={l} onClick={() => setModo(v)}
+              {[[null, i18next.t('sala:DadosProvider.normal')], ['ventaja', i18next.t('sala:DadosProvider.ventaja')], ['desventaja', i18next.t('sala:DadosProvider.desventaja')]].map(([v, l]) => (
+                <button key={v || 'normal'} onClick={() => setModo(v)}
                   className={`py-1.5 rounded-lg text-xs font-bold border ${modo === v
                     ? 'bg-acento border-tinte/60 text-texto' : 'border-separador text-texto hover:bg-relleno-2'}`}>
                   {l}
@@ -176,12 +177,12 @@ function BandejaDados({ puedeOcultar, tirando, onCerrar, onTirar }) {
               ))}
             </div>
           )}
-          <input value={motivo} onChange={e => setMotivo(e.target.value)} maxLength={40} placeholder="Motivo (opcional): Percepción, daño..."
+          <input value={motivo} onChange={e => setMotivo(e.target.value)} maxLength={40} placeholder={i18next.t('sala:DadosProvider.motivoOpcionalPercepcionDano')}
             className="w-full px-3 py-1.5 text-sm text-texto bg-superficie border border-separador rounded-lg focus:outline-none focus:ring-1 focus:ring-tinte/50" />
           {puedeOcultar && (
             <label className="flex items-center gap-2 text-xs text-texto select-none cursor-pointer">
               <input type="checkbox" checked={oculta} onChange={e => setOculta(e.target.checked)} className="accent-purple-500" />
-              Tirada oculta (solo la ves tú, no va al registro)
+              {i18next.t('sala:DadosProvider.tiradaOcultaSoloLa')}
             </label>
           )}
         </div>
@@ -189,7 +190,7 @@ function BandejaDados({ puedeOcultar, tirando, onCerrar, onTirar }) {
           <span className="text-sm font-black text-texto">{armarNotacion({ cantidad, caras, mod })}{conModo && modo ? ` · ${modo}` : ''}</span>
           <button onClick={tirar} disabled={tirando}
             className="flex items-center gap-1.5 text-sm font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 px-5 py-2 rounded-lg">
-            <Dices size={15} /> Tirar
+            <Dices size={15} /> {' '}{i18next.t('sala:DadosProvider.tirar')}
           </button>
         </div>
       </div>

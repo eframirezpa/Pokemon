@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert'
 import {
   alternarEstado, cambiarEstados, enGracia, desventajaAtaque, desventajaSalvacion, danoMenorDeDos,
-  mitadVelocidad, danoPorTurno, resolverFinTurno, resolverInicioTurno, sinVolatiles, estadosInmunes, tiradasFinTurno,
+  mitadVelocidad, danoPorTurno, resolverFinTurno, resolverInicioTurno, sinVolatiles, estadosInmunes, tiradasFinTurno, tiradasInicioTurno,
 } from '../src/lib/estados.js'
 
 test('uno no volátil y uno volátil', () => {
@@ -86,4 +86,12 @@ test('incapacitado: dormido, congelado y paralizado con 1', async () => {
   const f = fueraDeCombate({ claves: 'paralizado,confuso', meta: { paralizado: { incapacitado: true }, confuso: { restantes: 2 }, gracia: { dormido: 1 } } })
   assert.deepStrictEqual([f.claves, f.meta], [['paralizado'], null])
   assert.strictEqual(fueraDeCombate({ claves: 'quemado', meta: null }), null)
+})
+
+test('tiradasInicioTurno: Confuso con Guru nv 5 tira dos veces y usa la mayor', () => {
+  const [t] = tiradasInicioTurno({ claves: ['confuso'], confusoMayor: true })
+  assert.equal(t.dado, '1d8')
+  assert.equal(t.mayorDeDos, true)
+  const [n] = tiradasInicioTurno({ claves: ['confuso'] })
+  assert.equal(n.mayorDeDos, undefined)
 })

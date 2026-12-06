@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import i18next from 'i18next'
 import { Crosshair, Megaphone, Shield, Check, X as Equis } from 'lucide-react'
 import { apiFetch } from '../../api'
 import Hoja from '../ui/Hoja'
@@ -6,7 +7,7 @@ import Boton from '../ui/Boton'
 import FormulaAtaqueModal from '../FormulaAtaqueModal'
 import DanoMoveModal from '../DanoMoveModal'
 import { tieneDano, esCuracion } from '../../lib/danoMove'
-import { relacionContra, danoTrasRelacion, etiquetaRelacion, cuentaRelacion, aplicaStab } from '../../lib/objetivos'
+import { relacionContra, danoTrasRelacion, etiquetaRelacion, cuentaRelacion, aplicaStab, conResistenciaExtra } from '../../lib/objetivos'
 import { effectivenessByNames } from '../../lib/typeEffect'
 import { statModPokemon } from '../../lib/trainerStats'
 import { useObjetivosDm } from '../../hooks/useObjetivosDm'
@@ -50,7 +51,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
     return () => { vigente = false }
   }, [atacante.master_pokemon_id])
 
-  const nombreAtacante = atacante.hidden ? 'El Pokémon' : atacante.name
+  const nombreAtacante = atacante.hidden ? i18next.t('sala:AtaqueDm.elPokemon') : atacante.name
   const stats = datosAtacante ? STATS.map(k => ({
     key: k.toUpperCase(), mod: statModPokemon(datosAtacante, k), prof: !!datosAtacante.stats?.[`pokemon_stats_${k}_prof`],
   })) : []
@@ -67,7 +68,8 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   }
 
   const relacion = objetivo?.tipo === 'pokemon' && efectividades
-    ? relacionContra(effectivenessByNames(efectividades, objetivo.tipos[0], objetivo.tipos[1]), move.move_type)
+    ? relacionContra(conResistenciaExtra(effectivenessByNames(efectividades, objetivo.tipos[0], objetivo.tipos[1]),
+        objetivo.resistenciaRuta), move.move_type)
     : 'neutral'
   const contra = objetivo ? (objetivo.tipo === 'pokemon' ? `${objetivo.nombre} (de ${objetivo.dueno})` : objetivo.nombre) : null
 
@@ -101,21 +103,21 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
     if (!estadoMov) return ''
     const e = ESTADOS.find(x => x.clave === estadoMov.estado)
     const nombreE = etiquetaEstado(estadoMov.estado).toLowerCase()
-    if (!estadoMov.auto) return ` · ${nombreE}: revísalo a mano (${estadoMov.motivo})`
+    if (!estadoMov.auto) return i18next.t('sala:AtaqueDm.revisaloAMano', { nombreE, motivo: estadoMov.motivo })
     const cs = clavesEstados(objetivo.estados)
-    if (estadosInmunes(objetivo.tipos || []).includes(estadoMov.estado)) return ` · es inmune a ${nombreE} por su tipo`
-    if (cs.includes(estadoMov.estado)) return ` · ya estaba ${nombreE}`
-    if (enGracia(objetivo.estadosMeta, estadoMov.estado)) return ` · se acaba de recuperar: todavía no puede quedar ${nombreE}`
+    if (estadosInmunes(objetivo.tipos || []).includes(estadoMov.estado)) return i18next.t('sala:AtaqueDm.esInmuneAPor', { nombreE })
+    if (cs.includes(estadoMov.estado)) return i18next.t('sala:AtaqueDm.yaEstaba', { nombreE })
+    if (enGracia(objetivo.estadosMeta, estadoMov.estado)) return i18next.t('sala:AtaqueDm.seAcabaDeRecuperar', { nombreE })
     const nvActual = leerEstados(objetivo.estados).find(x => !esVolatil(x.clave))
-    if (!esVolatil(estadoMov.estado) && nvActual) return ` · ya está ${nvActual.label.toLowerCase()}: no puede quedar ${nombreE}`
+    if (!esVolatil(estadoMov.estado) && nvActual) return i18next.t('sala:AtaqueDm.yaEstaNoPuede', { v: nvActual.label.toLowerCase(), nombreE })
     // Congelado: DC 10 + la proficiencia de quien lo congela
     const r = cambiarEstados({ claves: cs, meta: objetivo.estadosMeta }, alternarEstado(cs, estadoMov.estado), { dc: 10 + prof })
     const url = objetivo.tipo === 'trainer'
       ? `/personaje/${objetivo.id_personaje}/estados`
       : `/personaje/${objetivo.id_personaje}/pokemon/${objetivo.id_personaje_pokemon}/estados`
     const ok = await apiFetch(url, { method: 'PATCH', body: JSON.stringify({ estados: r.claves, meta: r.meta }) }).then(x => x.ok).catch(() => false)
-    if (!ok) return ` · no se pudo poner ${nombreE}: ponlo a mano`
-    return ` · queda ${nombreE} ${e?.icono || ''}${estadoMov.estado === 'congelado' ? ` (DC ${10 + prof} para liberarse)` : ''}`
+    if (!ok) return i18next.t('sala:AtaqueDm.noSePudoPoner', { nombreE })
+    return ` · queda ${nombreE} ${e?.icono || ''}${estadoMov.estado === 'congelado' ? i18next.t('sala:AtaqueDm.dcParaLiberarse', { v: 10 + prof }) : ''}`
   }
   const [salvEstado, setSalvEstado] = useState(false) // pidiendo la salvación del efecto
 
@@ -141,7 +143,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
     // Con "Daño automático" apagado se anuncia igual, pero la vida no se toca
     if (restarVida && dano > 0) {
       const ok = await apiFetch(url, { method: 'PATCH', body: JSON.stringify({ delta_hp: -dano }) }).then(r => r.ok).catch(() => false)
-      if (ok) onDeshacer?.({ texto: `${dano} de daño de ${move.move_name} a ${contra}`, url, dano })
+      if (ok) onDeshacer?.({ texto: i18next.t('sala:AtaqueDm.deDanoDeA', { dano, move_name: move.move_name, contra }), url, dano })
     }
     recordarEfecto()
     // Congelado termina si recibe daño de Fuego
@@ -152,11 +154,11 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
         ? `/personaje/${objetivo.id_personaje}/estados`
         : `/personaje/${objetivo.id_personaje}/pokemon/${objetivo.id_personaje_pokemon}/estados`
       await apiFetch(urlEst, { method: 'PATCH', body: JSON.stringify({ estados: r.claves, meta: r.meta }) }).catch(() => {})
-      deshielo = ' · el fuego lo descongela'
+      deshielo = i18next.t('sala:AtaqueDm.elFuegoLoDescongela')
     }
     const estadoTxt = modo === 'directo' ? await ponerEstado() : ''
-    const textoDano = (dano <= 0 ? 'sin daño' : restarVida ? `${dano} de daño (vida ${cur} → ${nuevo})` : `${dano} de daño`) + deshielo + estadoTxt
-    anunciar(`${nombreAtacante} usó ${move.move_name} contra ${contra}: ${detalle} · ${textoDano}`,
+    const textoDano = (dano <= 0 ? i18next.t('sala:AtaqueDm.sinDano') : restarVida ? i18next.t('sala:AtaqueDm.deDanoVida', { dano, cur, nuevo }) : i18next.t('sala:AtaqueDm.deDano', { dano })) + deshielo + estadoTxt
+    anunciar(i18next.t('sala:AtaqueDm.usoContra', { nombreAtacante, move_name: move.move_name, contra, detalle, textoDano }),
       { dano, critico: !!tirada?.critico })
     onAplicado?.()
     if (modo === 'salvacion') { pedirSalvacion(tirada.dificultad); setSalvEstado(true); setPaso('salvEstado'); return }
@@ -188,7 +190,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
       return
     }
     if (dificultad != null) { pedirSalvacion(dificultad); setPaso('salvacion'); return }
-    anunciar(`${nombreAtacante} usó ${move.move_name} contra ${contra}`)
+    anunciar(i18next.t('sala:AtaqueDm.usoContra2', { nombreAtacante, move_name: move.move_name, contra }))
     onCerrar()
   }
 
@@ -205,10 +207,12 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
     sendSalvacionPedida?.({ id, personaje_id: objetivo.id_personaje, objetivo: contra, atacante: nombreAtacante,
       move: move.move_name, atributo: atributoSalv, dc, bono: bonoSalv,
       // Sus estados le dan desventaja (Dormido, Retroceso; Paralizado en STR/DEX)
-      desventaja: desventajaSalvacion(objetivo.estados, atributoSalv) })
+      desventaja: desventajaSalvacion(objetivo.estados, atributoSalv),
+      // Nurse nv 15 (Tip-top): ventaja para no recibir el estado del movimiento
+      ventaja: estadoMov && objetivo.ventajaEstados ? 'Tip-top' : null })
   }
   const respuesta = salvacionResultado && salvacionResultado.id === idSalvacion ? salvacionResultado : null
-  const textoTiradaSalv = respuesta ? ` (sacó ${respuesta.total}: d20 ${respuesta.d20} ${respuesta.bono >= 0 ? '+' : '−'} ${Math.abs(respuesta.bono)})` : ''
+  const textoTiradaSalv = respuesta ? i18next.t('sala:AtaqueDm.sacoD20', { total: respuesta.total, d20: respuesta.d20, v: respuesta.bono >= 0 ? '+' : '−', v2: Math.abs(respuesta.bono) }) : ''
 
   // Acertó o falló contra la AC (o según el DM, si no hay AC)
   const seguirConAcierto = (t, ok) => {
@@ -220,7 +224,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
     }
     if (!tieneDano(move) || esCuracion(move)) {
       const modo = estadoMov ? (move.move_save_attribute && dificultad != null ? 'salvacion' : 'directo') : null
-      soloEfecto(`${nombreAtacante} usó ${move.move_name} contra ${contra}: acertó (ataque ${ataque} vs AC ${ac})${dificultad != null && !modo ? ` · salvación de ${move.move_save_attribute} DC ${dificultad} para su efecto` : ''}`, modo, { ataque, critico }, dificultad)
+      soloEfecto(`${nombreAtacante} usó ${move.move_name} contra ${contra}: acertó (ataque ${ataque} vs AC ${ac})${dificultad != null && !modo ? i18next.t('sala:AtaqueDm.salvacionDeDcPara', { move_save_attribute: move.move_save_attribute, dificultad }) : ''}`, modo, { ataque, critico }, dificultad)
       return
     }
     setPaso('dano')
@@ -228,14 +232,14 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
 
   if (paso === 'acierto') {
     return (
-      <Hoja titulo="¿Acertó?" z="z-[126]" ancho="sm:max-w-sm" onClose={onCerrar}>
+      <Hoja titulo={i18next.t('sala:AtaqueDm.acerto')} z="z-[126]" ancho="sm:max-w-sm" onClose={onCerrar}>
         <p className="text-[15px]">
-          Ataque <b className="tabular-nums">{tirada.ataque}</b> contra <b>{contra}</b>.
+          {i18next.t('sala:AtaqueDm.ataque')}{' '} <b className="tabular-nums">{tirada.ataque}</b> {' '}{i18next.t('sala:AtaqueDm.contra')}{' '} <b>{contra}</b>.
         </p>
-        <p className="text-[13px] text-texto-2 mt-1">Su ficha no tiene AC (sin armadura ni AC guardada): decide tú.</p>
+        <p className="text-[13px] text-texto-2 mt-1">{i18next.t('sala:AtaqueDm.suFichaNoTiene')}</p>
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <Boton variante="tintado" onClick={() => seguirConAcierto(tirada, false)}><Equis size={16} /> Falló</Boton>
-          <Boton onClick={() => seguirConAcierto(tirada, true)}><Check size={16} /> Acertó</Boton>
+          <Boton variante="tintado" onClick={() => seguirConAcierto(tirada, false)}><Equis size={16} /> {' '}{i18next.t('sala:AtaqueDm.fallo')}</Boton>
+          <Boton onClick={() => seguirConAcierto(tirada, true)}><Check size={16} /> {' '}{i18next.t('sala:AtaqueDm.acerto2')}</Boton>
         </div>
       </Hoja>
     )
@@ -261,7 +265,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
           const final = salvacion === 'mitad' ? Math.floor(base / 2) : salvacion === 'nada' ? 0 : base
           const partes = [
             tieneAtaque ? `acertó${tirada.critico ? ' ¡crítico!' : ''} (ataque ${tirada.ataque} vs AC ${objetivo.ac ?? '—'})` : null,
-            salvacion ? (salvacion === 'fallo' ? `falló la salvación de ${atributoSalv}${textoTiradaSalv}` : `superó la salvación${textoTiradaSalv} (${salvacion === 'completo' ? 'daño completo' : salvacion})`) : null,
+            salvacion ? (salvacion === 'fallo' ? i18next.t('sala:AtaqueDm.falloLaSalvacionDe', { atributoSalv, textoTiradaSalv }) : `superó la salvación${textoTiradaSalv} (${salvacion === 'completo' ? i18next.t('sala:AtaqueDm.danoCompleto') : salvacion})`) : null,
             etiquetaRelacion(relacion) ? `${etiquetaRelacion(relacion)} ${cuentaRelacion(relacion)}` : null,
           ].filter(Boolean).join(' · ')
           aplicar(final, partes, modoEstado(true, salvacion))
@@ -274,27 +278,27 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
     const supera = respuesta ? respuesta.total >= Number(tirada.dificultad) : null
     const nombreE = etiquetaEstado(estadoMov.estado).toLowerCase()
     const cerrarCon = async (fallo) => {
-      const estadoTxt = fallo ? await ponerEstado() : ' · no le afecta'
+      const estadoTxt = fallo ? await ponerEstado() : i18next.t('sala:AtaqueDm.noLeAfecta')
       anunciar(`${contra} ${fallo ? 'falló' : 'superó'} la salvación de ${atributoSalv} contra ${move.move_name} (DC ${tirada.dificultad})${textoTiradaSalv}${estadoTxt}`)
       if (fallo) onAplicado?.()
       onCerrar()
     }
     return (
-      <Hoja titulo="Salvación por el efecto" z="z-[126]" ancho="sm:max-w-sm" onClose={onCerrar}>
+      <Hoja titulo={i18next.t('sala:AtaqueDm.salvacionPorElEfecto')} z="z-[126]" ancho="sm:max-w-sm" onClose={onCerrar}>
         <p className="text-[15px]">
-          <b>{move.move_name}</b> acertó. Para no quedar <b>{nombreE}</b>, <b>{contra}</b> tira salvación de <b>{atributoSalv}</b> contra <b>DC {tirada.dificultad}</b>
+          <b>{move.move_name}</b> {' '}{i18next.t('sala:AtaqueDm.acertoParaNoQuedar')}{' '} <b>{nombreE}</b>, <b>{contra}</b> {' '}{i18next.t('sala:AtaqueDm.tiraSalvacionDe')}{' '} <b>{atributoSalv}</b> {' '}{i18next.t('sala:AtaqueDm.contra')}{' '} <b>DC {tirada.dificultad}</b>
           <span className="text-texto-2"> ({bonoSalv >= 0 ? '+' : ''}{bonoSalv})</span>.
         </p>
         {respuesta ? (
           <p className={`mt-3 rounded-xl px-3 py-2 text-[15px] font-semibold ${supera ? 'bg-ok/15 text-ok' : 'bg-peligro/15 text-peligro'}`}>
-            Sacó {respuesta.total} (d20 {respuesta.d20} {respuesta.bono >= 0 ? '+' : '−'} {Math.abs(respuesta.bono)}): {supera ? 'la superó' : 'la falló'}
+            {i18next.t('sala:AtaqueDm.sacoD202', { total: respuesta.total, d20: respuesta.d20, v: respuesta.bono >= 0 ? '+' : '−', v2: Math.abs(respuesta.bono) })}{' '} {supera ? i18next.t('sala:AtaqueDm.laSupero') : i18next.t('sala:AtaqueDm.laFallo')}
           </p>
         ) : (
-          <p className="mt-3 text-[13px] text-texto-2">Esperando la tirada del jugador… Si no está conectado, márcalo a mano.</p>
+          <p className="mt-3 text-[13px] text-texto-2">{i18next.t('sala:AtaqueDm.esperandoLaTiradaDel')}</p>
         )}
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <Boton variante={respuesta && !supera ? 'relleno' : 'tintado'} onClick={() => cerrarCon(true)}><Equis size={16} /> La falló</Boton>
-          <Boton variante={respuesta && supera ? 'relleno' : 'tintado'} onClick={() => cerrarCon(false)}><Check size={16} /> La superó</Boton>
+          <Boton variante={respuesta && !supera ? 'relleno' : 'tintado'} onClick={() => cerrarCon(true)}><Equis size={16} /> {' '}{i18next.t('sala:AtaqueDm.laFallo2')}</Boton>
+          <Boton variante={respuesta && supera ? 'relleno' : 'tintado'} onClick={() => cerrarCon(false)}><Check size={16} /> {' '}{i18next.t('sala:AtaqueDm.laSupero2')}</Boton>
         </div>
       </Hoja>
     )
@@ -304,7 +308,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
     const resolver = (s) => {
       setSalvacion(s)
       if (s === 'nada' || !tieneDano(move) || esCuracion(move)) {
-        soloEfecto(`${nombreAtacante} usó ${move.move_name} contra ${contra}: ${s === 'fallo' ? 'falló' : 'superó'} la salvación de ${atributoSalv} (DC ${tirada.dificultad})${textoTiradaSalv}${s === 'nada' && tieneDano(move) ? ' · sin daño' : ''}`,
+        soloEfecto(`${nombreAtacante} usó ${move.move_name} contra ${contra}: ${s === 'fallo' ? 'falló' : 'superó'} la salvación de ${atributoSalv} (DC ${tirada.dificultad})${textoTiradaSalv}${s === 'nada' && tieneDano(move) ? i18next.t('sala:AtaqueDm.sinDano2') : ''}`,
           modoEstado(false, s))
         return
       }
@@ -312,31 +316,31 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
     }
     const supera = respuesta ? respuesta.total >= Number(tirada.dificultad) : null
     return (
-      <Hoja titulo="Tirada de salvación" z="z-[126]" ancho="sm:max-w-sm" onClose={onCerrar}>
+      <Hoja titulo={i18next.t('sala:AtaqueDm.tiradaDeSalvacion')} z="z-[126]" ancho="sm:max-w-sm" onClose={onCerrar}>
         <p className="text-[15px]">
-          <b>{contra}</b> tira salvación de <b>{atributoSalv}</b> contra <b>DC {tirada.dificultad}</b>
+          <b>{contra}</b> {' '}{i18next.t('sala:AtaqueDm.tiraSalvacionDe')}{' '} <b>{atributoSalv}</b> {' '}{i18next.t('sala:AtaqueDm.contra')}{' '} <b>DC {tirada.dificultad}</b>
           <span className="text-texto-2"> ({bonoSalv >= 0 ? '+' : ''}{bonoSalv})</span>.
         </p>
         {respuesta ? (
           <p className={`mt-3 rounded-xl px-3 py-2 text-[15px] font-semibold ${supera ? 'bg-ok/15 text-ok' : 'bg-peligro/15 text-peligro'}`}>
-            Sacó {respuesta.total} (d20 {respuesta.d20} {respuesta.bono >= 0 ? '+' : '−'} {Math.abs(respuesta.bono)}): {supera ? 'la superó' : 'la falló'}
+            {i18next.t('sala:AtaqueDm.sacoD202', { total: respuesta.total, d20: respuesta.d20, v: respuesta.bono >= 0 ? '+' : '−', v2: Math.abs(respuesta.bono) })}{' '} {supera ? i18next.t('sala:AtaqueDm.laSupero') : i18next.t('sala:AtaqueDm.laFallo')}
           </p>
         ) : (
-          <p className="mt-3 text-[13px] text-texto-2">Esperando la tirada del jugador… Si no está conectado, márcalo a mano.</p>
+          <p className="mt-3 text-[13px] text-texto-2">{i18next.t('sala:AtaqueDm.esperandoLaTiradaDel')}</p>
         )}
         <div className="mt-4 space-y-2">
           {(!respuesta || !supera) && (
             <Boton tamano="lg" variante={respuesta ? 'relleno' : 'tintado'} onClick={() => resolver('fallo')}>
-              <Equis size={18} /> {respuesta ? 'Aplicar efecto completo' : 'La falló: efecto completo'}
+              <Equis size={18} /> {respuesta ? i18next.t('sala:AtaqueDm.aplicarEfectoCompleto') : i18next.t('sala:AtaqueDm.laFalloEfectoCompleto')}
             </Boton>
           )}
           {(!respuesta || supera) && (
             <>
-              <p className="text-[12px] font-semibold uppercase tracking-[.06em] text-texto-2 pt-2">La superó: ¿qué le hace?</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[.06em] text-texto-2 pt-2">{i18next.t('sala:AtaqueDm.laSuperoQueLe')}</p>
               <div className="grid grid-cols-3 gap-2">
-                <Boton variante="tintado" onClick={() => resolver('completo')}>Completo</Boton>
-                <Boton variante="tintado" onClick={() => resolver('mitad')}>Mitad</Boton>
-                <Boton variante="tintado" onClick={() => resolver('nada')}>Nada</Boton>
+                <Boton variante="tintado" onClick={() => resolver('completo')}>{i18next.t('sala:AtaqueDm.completo')}</Boton>
+                <Boton variante="tintado" onClick={() => resolver('mitad')}>{i18next.t('sala:AtaqueDm.mitad')}</Boton>
+                <Boton variante="tintado" onClick={() => resolver('nada')}>{i18next.t('sala:AtaqueDm.nada')}</Boton>
               </div>
             </>
           )}
@@ -349,15 +353,15 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   return (
     <Hoja z="z-[126]" ancho="sm:max-w-md" onClose={onCerrar}
       titulo={<span className="flex items-center gap-2"><Crosshair size={18} className="text-tinte" /> {move.move_name}</span>}>
-      <p className="text-[13px] text-texto-2 -mt-1 mb-3">{atacante.name}{atacante.hidden ? ' (oculto)' : ''} · ¿a quién ataca?</p>
+      <p className="text-[13px] text-texto-2 -mt-1 mb-3">{atacante.name}{atacante.hidden ? i18next.t('sala:AtaqueDm.oculto') : ''} {' '}{i18next.t('sala:AtaqueDm.aQuienAtaca')}</p>
       <ListaObjetivosDm objetivos={objetivos} listo={listo} deshabilitado={cargando || !datosAtacante} onElegir={elegir} />
       <div className="mt-3 flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1 text-[12px] text-texto-2"><Shield size={12} /> La AC se lee de su ficha al elegirlo</span>
-        <Boton variante="tintado" tamano="sm" onClick={() => { anunciar(`${nombreAtacante} ha usado el movimiento ${move.move_name}`, { objetivo: null }); onCerrar() }}>
-          <Megaphone size={14} /> Solo anunciar
+        <span className="flex items-center gap-1 text-[12px] text-texto-2"><Shield size={12} /> {' '}{i18next.t('sala:AtaqueDm.laAcSeLee')}</span>
+        <Boton variante="tintado" tamano="sm" onClick={() => { anunciar(i18next.t('sala:AtaqueDm.haUsadoElMovimiento', { nombreAtacante, move_name: move.move_name }), { objetivo: null }); onCerrar() }}>
+          <Megaphone size={14} /> {' '}{i18next.t('sala:AtaqueDm.soloAnunciar')}
         </Boton>
       </div>
-      {cargando && <p className="mt-2 flex items-center gap-1.5 text-[12px] text-texto-2"><Check size={12} /> Leyendo su ficha…</p>}
+      {cargando && <p className="mt-2 flex items-center gap-1.5 text-[12px] text-texto-2"><Check size={12} /> {' '}{i18next.t('sala:AtaqueDm.leyendoSuFicha')}</p>}
     </Hoja>
   )
 }

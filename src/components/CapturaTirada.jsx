@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { txt } from '../lib/txt'
+import i18next from 'i18next'
 import { Check, Dices, X } from 'lucide-react'
 import { apiFetch } from '../api'
 import { construirSkillsTrainer, statModPokemon } from '../lib/trainerStats'
@@ -27,6 +29,9 @@ export default function CapturaTirada({ partidaId, personajeId, pokemonInvocado 
   const [cargando, setCargando] = useState(true)
   const [animal, setAnimal] = useState(0)
   const [bonoBola, setBonoBola] = useState(0)
+  // Ranger nv 5 (Capture Styler): +N si le dio la vuelta completa
+  const [bonoStyler, setBonoStyler] = useState(0)
+  const [styler, setStyler] = useState(false)
   // Estado alterado del Pokémon: la app lo sabe (lo pone el DM en el campo),
   // así que la ventaja ya no se marca a mano, solo se avisa
   const estadosTarget = leerEstados(target?.estados)
@@ -51,6 +56,7 @@ export default function CapturaTirada({ partidaId, personajeId, pokemonInvocado 
       const { skills } = construirSkillsTrainer(d)
       const mod = (nombre) => skills.find(s => s.name?.toLowerCase() === nombre.toLowerCase())?.mod ?? 0
       setAnimal(mod('Animal Handling'))
+      setBonoStyler(Number(d.bono_captura_ruta) || 0)
       setDesvEstado(desventajaPrueba(d.personaje_estados))
       if (skillBola) setBonoBola(mod(skillBola))
     })
@@ -59,7 +65,7 @@ export default function CapturaTirada({ partidaId, personajeId, pokemonInvocado 
           .then(d => { if (!cancelado) setBonoBola(2 * statModPokemon(d, 'cha')) })
       : Promise.resolve()
     Promise.all([pedirFicha, pedirPoke])
-      .catch(() => { if (!cancelado) setError('No se pudo leer tu ficha: el bono queda en 0') })
+      .catch(() => { if (!cancelado) setError(i18next.t('sala:CapturaTirada.noSePudoLeer')) })
       .finally(() => { if (!cancelado) setCargando(false) })
     return () => { cancelado = true }
   }, [personajeId, pokemonInvocado, clave, skillBola])
@@ -83,14 +89,14 @@ export default function CapturaTirada({ partidaId, personajeId, pokemonInvocado 
         body: JSON.stringify({
           id_campo: target.uid, id_personaje: personajeId, id_personaje_equipo: ball.id_personaje_equipo,
           d20: esMaster ? 0 : dado, bono: animal, ventaja: conVentaja && !desvEstado,
-          condicion: cumple, turnos: Number(turnos) || 0, bono_bola: bonoBola,
+          condicion: cumple, turnos: Number(turnos) || 0, bono_bola: bonoBola, styler: styler && bonoStyler > 0,
         }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'No se pudo lanzar la pokébola')
+      if (!res.ok) throw new Error(data.error || i18next.t('sala:CapturaTirada.noSePudoLanzar'))
       onResultado(data)
     } catch (e) {
-      setError(e.message || 'No se pudo lanzar la pokébola')
+      setError(e.message || i18next.t('sala:CapturaTirada.noSePudoLanzar'))
       setBusy(false)
     }
   }
@@ -105,17 +111,17 @@ export default function CapturaTirada({ partidaId, personajeId, pokemonInvocado 
             ? <img src={ball.item_media_sprite} alt="" className="w-8 h-8 object-contain shrink-0" />
             : <Dices size={18} className="text-tinte shrink-0" />}
           <div className="min-w-0 flex-1">
-            <h3 className="font-bold text-white text-sm leading-tight">Captura</h3>
-            <p className="text-[12px] text-texto-2 truncate">{ball?.item_name} a {nombre}</p>
+            <h3 className="font-bold text-white text-sm leading-tight">{i18next.t('sala:CapturaTirada.captura')}</h3>
+            <p className="text-[12px] text-texto-2 truncate">{txt(ball, 'item_name')} a {nombre}</p>
           </div>
-          <button onClick={onCancelar} disabled={busy} title="Cancelar" className="shrink-0 text-texto-2 hover:text-white disabled:opacity-40">
+          <button onClick={onCancelar} disabled={busy} title={i18next.t('sala:CapturaTirada.cancelar')} className="shrink-0 text-texto-2 hover:text-white disabled:opacity-40">
             <X size={18} />
           </button>
         </div>
 
         {cargando ? (
           <div className="flex items-center justify-center py-10 text-texto-2 text-sm">
-            <PokeballSpinner size={16} className="mr-2" /> Leyendo tu ficha...
+            <PokeballSpinner size={16} className="mr-2" /> {' '}{i18next.t('sala:CapturaTirada.leyendoTuFicha')}
           </div>
         ) : (
           <div className="px-5 py-4 space-y-3">
@@ -126,15 +132,15 @@ export default function CapturaTirada({ partidaId, personajeId, pokemonInvocado 
                 {ventaja ? (
                   <p className="text-xs text-ok">
                     {/* Oculto: no se dice cuál, para no revelar nada del Pokémon */}
-                    ✔ {target?.hidden ? 'Tiene' : `${estadosTarget.map(e => `${e.icono} ${e.label}`).join(' · ')}: tiene`} un estado alterado, tiras con ventaja.
+                    ✔ {target?.hidden ? i18next.t('sala:CapturaTirada.tiene') : `${estadosTarget.map(e => `${e.icono} ${e.label}`).join(' · ')}: tiene`} {' '}{i18next.t('sala:CapturaTirada.unEstadoAlteradoTiras')}
                   </p>
                 ) : (
-                  <p className="text-xs text-texto-2">Sin estado alterado: tirada normal.</p>
+                  <p className="text-xs text-texto-2">{i18next.t('sala:CapturaTirada.sinEstadoAlteradoTirada')}</p>
                 )}
 
                 {clave === 'dream' && (
                   <p className={`text-xs ${dormido ? 'text-ok' : 'text-texto-2'}`}>
-                    {dormido ? `✔ Está dormido: DC −${condicion.descuento}.` : 'No está dormido: la Dream Ball no descuenta.'}
+                    {dormido ? i18next.t('sala:CapturaTirada.estaDormidoDc', { descuento: condicion.descuento }) : i18next.t('sala:CapturaTirada.noEstaDormidoLa')}
                   </p>
                 )}
 
@@ -145,9 +151,16 @@ export default function CapturaTirada({ partidaId, personajeId, pokemonInvocado 
                   </label>
                 )}
 
+                {bonoStyler > 0 && !esMaster && (
+                  <label className="flex items-start gap-2 text-xs text-texto cursor-pointer">
+                    <input type="checkbox" checked={styler} onChange={e => setStyler(e.target.checked)} className="mt-0.5 accent-violet-500" />
+                    <span>{i18next.t('sala:CapturaTirada.captureStylerLeDiste')}{' '} <span className="text-texto-2">{i18next.t('sala:CapturaTirada.aLaTirada', { bonoStyler })}</span></span>
+                  </label>
+                )}
+
                 {clave === 'timer' && (
                   <label className="flex items-center justify-between gap-2 text-xs text-texto">
-                    <span>Turnos concentrado</span>
+                    <span>{i18next.t('sala:CapturaTirada.turnosConcentrado')}</span>
                     <input type="number" min="0" max="10" value={turnos}
                       onChange={e => setTurnos(e.target.value.replace(/[^0-9]/g, ''))}
                       className="w-16 px-2 py-1 text-center text-white bg-superficie border border-separador rounded-lg" />
@@ -157,13 +170,13 @@ export default function CapturaTirada({ partidaId, personajeId, pokemonInvocado 
                 {(skillBola || clave === 'love') && (
                   <p className="text-[12px] text-texto-2">
                     {clave === 'love'
-                      ? (pokemonInvocado == null ? 'No tienes un Pokémon invocado: la Love Ball no descuenta nada.' : `Tu Pokémon descuenta ${fmt(bonoBola)} a la DC.`)
-                      : `Tu ${skillBola} descuenta ${fmt(bonoBola)} a la DC.`}
+                      ? (pokemonInvocado == null ? i18next.t('sala:CapturaTirada.noTienesUnPokemon') : i18next.t('sala:CapturaTirada.tuPokemonDescuentaA', { v: fmt(bonoBola) }))
+                      : i18next.t('sala:CapturaTirada.tuDescuentaALa', { skillBola, v: fmt(bonoBola) })}
                   </p>
                 )}
 
                 <div>
-                  <label className="block text-[11px] font-bold text-texto-2 uppercase tracking-wide mb-1">Resultado del d20</label>
+                  <label className="block text-[11px] font-bold text-texto-2 uppercase tracking-wide mb-1">{i18next.t('sala:CapturaTirada.resultadoDelD20')}</label>
                   <div className="flex items-center gap-2">
                     <input type="number" min="1" max="20" value={d20} autoFocus
                       onChange={e => setD20(e.target.value.replace(/[^0-9]/g, ''))}
@@ -172,24 +185,24 @@ export default function CapturaTirada({ partidaId, personajeId, pokemonInvocado 
                       className="w-full px-3 py-2 text-lg font-black text-center text-white bg-superficie border border-separador rounded-xl focus:outline-none focus:ring-2 focus:ring-tinte/60" />
                     {dados && (
                       <button type="button" onClick={tirarDado} disabled={dados.tirando}
-                        title={conVentaja ? 'Tirar 2d20 y quedarse con el mayor' : 'Tirar 1d20'}
+                        title={conVentaja ? i18next.t('sala:CapturaTirada.tirar2d20YQuedarse') : i18next.t('sala:CapturaTirada.tirar1d20')}
                         className="shrink-0 w-11 h-11 inline-flex items-center justify-center rounded-lg bg-acento hover:bg-acento-hover text-white shadow disabled:opacity-40 transition-colors">
                         <Dices size={18} />
                       </button>
                     )}
                   </div>
-                  {conVentaja && !desvEstado && <p className="mt-1 text-[12px] text-tinte">Con ventaja: tira dos d20 y anota el mayor.</p>}
-                  {desvEstado && !conVentaja && <p className="mt-1 text-[12px] text-amber-300">⬇ Desventaja · {desvEstado}: tira dos d20 y anota el menor.</p>}
-                  {desvEstado && conVentaja && <p className="mt-1 text-[12px] text-texto-2">Ventaja y desventaja ({desvEstado}) se anulan: un solo d20.</p>}
+                  {conVentaja && !desvEstado && <p className="mt-1 text-[12px] text-tinte">{i18next.t('sala:CapturaTirada.conVentajaTiraDos')}</p>}
+                  {desvEstado && !conVentaja && <p className="mt-1 text-[12px] text-amber-300">{i18next.t('sala:CapturaTirada.desventajaTiraDosD20', { desvEstado })}</p>}
+                  {desvEstado && conVentaja && <p className="mt-1 text-[12px] text-texto-2">{i18next.t('sala:CapturaTirada.ventajaYDesventajaSe', { desvEstado })}</p>}
                 </div>
 
                 <p className="text-[12px] text-texto-2">
-                  Tu Animal Handling es <span className="font-bold text-tinte">{fmt(animal)}</span>, se suma solo.
+                  {i18next.t('sala:CapturaTirada.tuAnimalHandlingEs')}{' '} <span className="font-bold text-tinte">{fmt(animal)}</span>{i18next.t('sala:CapturaTirada.seSumaSolo')}
                 </p>
                 <div className="flex items-center justify-center gap-2 py-1">
-                  <span className="text-[12px] text-texto-2">Total</span>
+                  <span className="text-[12px] text-texto-2">{i18next.t('sala:CapturaTirada.total')}</span>
                   <span className={`text-2xl font-black tabular-nums ${valido ? 'text-tinte' : 'text-texto-2'}`}>
-                    {valido ? dado + animal : '—'}
+                    {valido ? dado + animal + (styler ? bonoStyler : 0) : '—'}
                   </span>
                 </div>
               </>
@@ -202,12 +215,12 @@ export default function CapturaTirada({ partidaId, personajeId, pokemonInvocado 
         <div className="px-5 py-3 border-t border-separador flex gap-2">
           <button onClick={onCancelar} disabled={busy}
             className="flex-1 text-sm font-bold text-texto bg-superficie hover:bg-relleno-2 disabled:opacity-40 px-4 py-2 rounded-xl transition-colors">
-            Cancelar
+            {i18next.t('sala:CapturaTirada.cancelar')}
           </button>
           <button onClick={lanzar} disabled={!valido || busy || cargando}
             className="flex-1 flex items-center justify-center gap-1.5 text-sm font-bold text-white bg-acento hover:bg-acento-hover
                        disabled:opacity-40 disabled:cursor-not-allowed px-4 py-2 rounded-xl transition-colors">
-            {busy ? <PokeballSpinner size={15} /> : <Check size={15} />} Lanzar
+            {busy ? <PokeballSpinner size={15} /> : <Check size={15} />} {' '}{i18next.t('sala:CapturaTirada.lanzar')}
           </button>
         </div>
       </div>

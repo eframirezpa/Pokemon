@@ -839,7 +839,8 @@ body {
    botón "?" de la sala. */
 .etiqueta-flotante {
   position: fixed;
-  z-index: 200;
+  /* 49: sobre los iconos y el campo (hasta 49), debajo de cualquier ventana (desde 50) */
+  z-index: 49;
   transform: translateY(-50%);
   white-space: nowrap;
   padding: 5px 11px;

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import i18next from 'i18next'
 import { X, Dices, Play, ChevronRight, ChevronLeft, Square, Crown } from 'lucide-react'
 import { apiFetch } from '../api'
 import PokeballSpinner from './PokeballSpinner'
@@ -25,11 +26,11 @@ export default function IniciativaPanel({ partidaId, iniciativa, presentes, nomb
       if (vistos.has(p.user_id)) continue
       vistos.add(p.user_id)
       if (p.role === 'master') {
-        lista.push({ clave: `u${p.user_id}`, user_id: p.user_id, nombre: p.user_name || 'Máster', es_master: true, mod: 0 })
+        lista.push({ clave: `u${p.user_id}`, user_id: p.user_id, nombre: p.user_name || i18next.t('comun:nombres.master'), es_master: true, mod: 0 })
       } else if (p.personaje_id != null) {
         lista.push({
           clave: `u${p.user_id}`, user_id: p.user_id, personaje_id: p.personaje_id,
-          nombre: nombresPersonaje[String(p.personaje_id)] || p.user_name || 'Sin nombre',
+          nombre: nombresPersonaje[String(p.personaje_id)] || p.user_name || i18next.t('sala:IniciativaPanel.sinNombre'),
           es_master: false, mod: 0,
         })
       }
@@ -44,11 +45,11 @@ export default function IniciativaPanel({ partidaId, iniciativa, presentes, nomb
         method: metodo, body: cuerpo ? JSON.stringify(cuerpo) : undefined,
       })
       const d = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(d.error || 'No se pudo actualizar la iniciativa')
+      if (!res.ok) throw new Error(d.error || i18next.t('sala:IniciativaPanel.noSePudoActualizar'))
       onCambio?.(d.iniciativa ?? null)
       return true
     } catch (e) {
-      setError(e.message || 'No se pudo actualizar la iniciativa')
+      setError(e.message || i18next.t('sala:IniciativaPanel.noSePudoActualizar'))
       return false
     } finally { setBusy(false) }
   }
@@ -67,10 +68,10 @@ export default function IniciativaPanel({ partidaId, iniciativa, presentes, nomb
         <div className="px-5 py-4 border-b border-separador flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <Dices size={18} className="text-tinte shrink-0" />
-            <h3 className="font-bold text-white text-sm">Iniciativa</h3>
+            <h3 className="font-bold text-white text-sm">{i18next.t('sala:IniciativaPanel.iniciativa')}</h3>
             {estado === 'activa' && (
               <span className="text-[12px] font-bold text-tinte bg-tinte/10 border border-tinte/40 rounded px-1.5 py-0.5 shrink-0">
-                Ronda {iniciativa?.ronda ?? 1}
+                {i18next.t('sala:IniciativaPanel.ronda', { v: iniciativa?.ronda ?? 1 })}
               </span>
             )}
           </div>
@@ -81,11 +82,10 @@ export default function IniciativaPanel({ partidaId, iniciativa, presentes, nomb
           {!estado && (
             <>
               <p className="text-xs text-texto-2">
-                Se le pedirá el dado a los {candidatos.length} conectados con personaje, y a ti.
-                Tus Pokémon y NPC no tiran: juegas en tu turno.
+                {i18next.t('sala:IniciativaPanel.seLePediraEl', { length: candidatos.length })}
               </p>
               {candidatos.length === 0 && (
-                <p className="text-xs text-tinte">No hay nadie conectado a quien pedirle iniciativa.</p>
+                <p className="text-xs text-tinte">{i18next.t('sala:IniciativaPanel.noHayNadieConectado')}</p>
               )}
             </>
           )}
@@ -113,7 +113,7 @@ export default function IniciativaPanel({ partidaId, iniciativa, presentes, nomb
                         </span>
                       </span>
                     ) : (
-                      <span className="shrink-0 text-[12px] font-bold text-texto-2">esperando…</span>
+                      <span className="shrink-0 text-[12px] font-bold text-texto-2">{i18next.t('sala:IniciativaPanel.esperando')}</span>
                     )}
                   </div>
                 )
@@ -123,7 +123,7 @@ export default function IniciativaPanel({ partidaId, iniciativa, presentes, nomb
 
           {estado === 'pidiendo' && faltan.length > 0 && (
             <p className="text-[12px] text-texto-2">
-              Puedes comenzar sin esperar a {faltan.length === 1 ? 'quien falta' : 'los que faltan'}: quedarán de últimos.
+              {i18next.t('sala:IniciativaPanel.puedesComenzarSinEsperar')}{' '} {faltan.length === 1 ? i18next.t('sala:IniciativaPanel.quienFalta') : i18next.t('sala:IniciativaPanel.losQueFaltan')}{i18next.t('sala:IniciativaPanel.quedaranDeUltimos')}
             </p>
           )}
 
@@ -135,34 +135,34 @@ export default function IniciativaPanel({ partidaId, iniciativa, presentes, nomb
             <button onClick={pedir} disabled={busy || candidatos.length === 0}
               className="flex-1 flex items-center justify-center gap-1.5 text-sm font-bold text-white bg-acento hover:bg-acento-hover
                          disabled:opacity-40 px-4 py-2 rounded-xl transition-colors">
-              {busy ? <PokeballSpinner size={15} /> : <Dices size={15} />} Pedir iniciativa
+              {busy ? <PokeballSpinner size={15} /> : <Dices size={15} />} {' '}{i18next.t('sala:IniciativaPanel.pedirIniciativa')}
             </button>
           )}
 
           {estado === 'pidiendo' && (
             <>
               <button onClick={terminar} disabled={busy}
-                className="text-sm font-semibold text-texto-2 hover:text-white px-3 py-2 rounded-xl disabled:opacity-40">Cancelar</button>
+                className="text-sm font-semibold text-texto-2 hover:text-white px-3 py-2 rounded-xl disabled:opacity-40">{i18next.t('sala:IniciativaPanel.cancelar')}</button>
               <button onClick={comenzar} disabled={busy || !participantes.some(p => p.listo)}
                 className="flex-1 flex items-center justify-center gap-1.5 text-sm font-bold text-white bg-ok hover:brightness-110
                            disabled:opacity-40 px-4 py-2 rounded-xl transition-colors">
-                <Play size={15} /> Comenzar
+                <Play size={15} /> {' '}{i18next.t('sala:IniciativaPanel.comenzar')}
               </button>
             </>
           )}
 
           {estado === 'activa' && (
             <>
-              <button onClick={() => mover('anterior')} disabled={busy} title="Turno anterior"
+              <button onClick={() => mover('anterior')} disabled={busy} title={i18next.t('sala:IniciativaPanel.turnoAnterior')}
                 className="shrink-0 p-2 rounded-xl bg-superficie hover:bg-relleno-2 text-texto border border-separador disabled:opacity-40">
                 <ChevronLeft size={16} />
               </button>
               <button onClick={() => mover('siguiente')} disabled={busy}
                 className="flex-1 flex items-center justify-center gap-1.5 text-sm font-bold text-white bg-acento hover:bg-acento-hover
                            disabled:opacity-40 px-3 py-2 rounded-xl transition-colors">
-                Siguiente <ChevronRight size={15} />
+                {i18next.t('sala:IniciativaPanel.siguiente')}{' '} <ChevronRight size={15} />
               </button>
-              <button onClick={terminar} disabled={busy} title="Terminar el combate"
+              <button onClick={terminar} disabled={busy} title={i18next.t('sala:IniciativaPanel.terminarElCombate')}
                 className="shrink-0 p-2 rounded-xl bg-superficie hover:bg-acento-hover text-texto hover:text-white border border-separador disabled:opacity-40">
                 <Square size={16} />
               </button>

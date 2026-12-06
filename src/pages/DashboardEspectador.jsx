@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import i18next from 'i18next'
 import { useNavigate } from 'react-router-dom'
 import { AlertCircle } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
@@ -33,9 +34,9 @@ export default function DashboardEspectador() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-8">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Mis Partidas</h1>
+        <h1 className="text-2xl font-bold text-gray-900">{i18next.t('sala:DashboardEspectador.misPartidas')}</h1>
         <p className="text-sm text-texto-2 mt-0.5">
-          Bienvenido, <span className="font-medium text-gray-700">{user?.user_name}</span>
+          {i18next.t('sala:DashboardEspectador.bienvenido')}{' '} <span className="font-medium text-gray-700">{user?.user_name}</span>
         </p>
       </div>
 
@@ -52,9 +53,9 @@ export default function DashboardEspectador() {
         <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-2xl p-5">
           <AlertCircle size={20} className="text-amber-500 shrink-0 mt-0.5" />
           <div>
-            <p className="font-semibold text-amber-800 text-sm">Sin partidas asignadas</p>
+            <p className="font-semibold text-amber-800 text-sm">{i18next.t('sala:DashboardEspectador.sinPartidasAsignadas')}</p>
             <p className="text-amber-700 text-xs mt-1 leading-relaxed">
-              Comunícate con tu Master para que te agregue a una partida.
+              {i18next.t('sala:DashboardEspectador.comunicateConTuMaster')}
             </p>
           </div>
         </div>

@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react'
+import { txt } from '../lib/txt'
+import { useTranslation } from 'react-i18next'
 import { X, Package } from 'lucide-react'
 import { apiFetch } from '../api'
-import { tipoItem } from '../lib/tiposItem'
+import { etiquetaTipoItem } from '../lib/tiposItem'
 import ItemTypeBadge from './pokedex/ItemTypeBadge'
 import { ListaAgrupada } from './ui/ListaAgrupada'
 import { FilaDato } from './pokedex/FichaPokemon'
@@ -10,6 +12,7 @@ import { FilaDato } from './pokedex/FichaPokemon'
 
 export default function ItemDetailPanel({ id, onClose }) {
   const [item,    setItem]    = useState(null)
+  const { t } = useTranslation(['catalogo', 'comun'])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -28,7 +31,7 @@ export default function ItemDetailPanel({ id, onClose }) {
         <span className="font-semibold text-[15px] text-texto truncate">{titulo}</span>
         {extra}
       </div>
-      <button type="button" onClick={onClose} title="Cerrar" aria-label="Cerrar"
+      <button type="button" onClick={onClose} title={t('comun:acciones.cerrar')} aria-label={t('comun:acciones.cerrar')}
         className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 hover:text-texto transition-colors shrink-0">
         <X size={16} strokeWidth={2.4} />
       </button>
@@ -45,7 +48,7 @@ export default function ItemDetailPanel({ id, onClose }) {
 
   if (!item || item.error) return (
     <div className="flex flex-col h-full bg-fondo text-texto">
-      {barra('No encontrado')}
+      {barra(t('itemInfo.noEncontrado'))}
     </div>
   )
 
@@ -57,7 +60,7 @@ export default function ItemDetailPanel({ id, onClose }) {
         {/* Sprite y nombre */}
         <div className="bg-superficie rounded-tarjeta py-6 flex flex-col items-center gap-2">
           {item.item_media_sprite ? (
-            <img src={item.item_media_sprite} alt={item.item_name}
+            <img src={item.item_media_sprite} alt={txt(item, 'item_name')}
               className="w-24 h-24 object-contain [image-rendering:pixelated]"
               onError={e => { e.currentTarget.style.display = 'none' }} />
           ) : (
@@ -65,22 +68,22 @@ export default function ItemDetailPanel({ id, onClose }) {
               <Package size={40} className="text-texto-2" aria-hidden />
             </div>
           )}
-          <span className="text-[22px] font-bold tracking-[-.02em] text-center px-4">{item.item_name}</span>
+          <span className="text-[22px] font-bold tracking-[-.02em] text-center px-4">{txt(item, 'item_name')}</span>
         </div>
 
         <ListaAgrupada>
-          {item.item_type && <FilaDato etiqueta="Tipo">{tipoItem(item.item_type)?.label ?? item.item_type}</FilaDato>}
-          {item.item_cost != null && <FilaDato etiqueta="Costo">{item.item_cost.toLocaleString()} po</FilaDato>}
+          {item.item_type && <FilaDato etiqueta={t('itemInfo.tipo')}>{etiquetaTipoItem(item.item_type)}</FilaDato>}
+          {item.item_cost != null && <FilaDato etiqueta={t('itemInfo.costo')}>{t('itemInfo.costoValor', { costo: item.item_cost.toLocaleString() })}</FilaDato>}
         </ListaAgrupada>
 
         {item.item_description && (
-          <ListaAgrupada titulo="Descripción">
-            <p className="px-4 py-3 text-[14px] leading-relaxed text-texto">{item.item_description}</p>
+          <ListaAgrupada titulo={t('itemInfo.descripcion')}>
+            <p className="px-4 py-3 text-[14px] leading-relaxed text-texto">{txt(item, 'item_description')}</p>
           </ListaAgrupada>
         )}
 
         {item.item_notes && (
-          <ListaAgrupada titulo="Notas">
+          <ListaAgrupada titulo={t('notas')}>
             <p className="px-4 py-3 text-[14px] leading-relaxed text-texto-2">{item.item_notes}</p>
           </ListaAgrupada>
         )}

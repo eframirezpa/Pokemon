@@ -1,6 +1,7 @@
 // Fórmula de ataque y de habilidad del entrenador (con arma, munición y objetivo) del panel de combate.
 // Salió de CombatePanel.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { Check, RefreshCw, Sword, X } from 'lucide-react'
+import i18next from 'i18next'
 import BotonDado from '../../dados/BotonDado'
 import { AvisoDesventaja } from '../../dados/BotonDado'
 import { desventajaAtaque } from '../../../lib/estados'
@@ -25,54 +26,54 @@ export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida
             recursos ? 'max-w-md' : 'max-w-sm'}`}>
             <div className="px-4 py-3 border-b border-separador flex items-center justify-between gap-2">
               <h4 className="font-bold text-white text-sm flex items-center gap-2 min-w-0">
-                <Sword size={15} className="text-tinte shrink-0" /> Formula
+                <Sword size={15} className="text-tinte shrink-0" /> {' '}{i18next.t('sala:FormulaEntrenador.formula')}
               </h4>
               <button onClick={() => setVerFormula(null)} className="text-texto-2 hover:text-white shrink-0"><X size={16} /></button>
             </div>
             <div className="px-4 py-4">
               <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2 font-black">
-                <span className="text-texto text-sm">Attack</span>
+                <span className="text-texto text-sm">{i18next.t('sala:FormulaEntrenador.attack')}</span>
                 <span className="text-texto-2 text-sm">=</span>
                 <span className="text-[12px] text-tinte bg-tinte/10 border border-tinte/40 rounded-md px-2 py-1">
                   1d20
                 </span>
                 <span className="text-texto-2 text-sm">+</span>
                 <span className="text-[12px] text-sky-300 bg-sky-500/10 border border-sky-500/40 rounded-md px-2 py-1">
-                  Stat Mod
+                  {i18next.t('sala:FormulaEntrenador.statMod')}
                 </span>
                 <span className="text-texto-2 text-sm">+</span>
                 <span className="text-[12px] text-emerald-300 bg-emerald-500/10 border border-dashed border-emerald-500/50 rounded-md px-2 py-1">
-                  +{Number(v.prof) || 0} If weapon prof
+                  {i18next.t('sala:FormulaEntrenador.ifWeaponProf', { v: Number(v.prof) || 0 })}
                 </span>
                 <span className="text-texto-2 text-sm">+</span>
                 <span className="text-[12px] text-violet-300 bg-violet-500/10 border border-violet-500/40 rounded-md px-2 py-1">
-                  Bonus
+                  {i18next.t('sala:FormulaEntrenador.bonus')}
                 </span>
               </div>
               {/* Move DC: la misma fórmula que Attack, solo que el 1d20 se
                   reemplaza por un 8 fijo. Reutiliza el mismo Stat/prof/Bonus ya
                   elegidos arriba, no son controles aparte. */}
               <div className="mt-2 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2 font-black">
-                <span className="text-texto text-sm">Move DC</span>
+                <span className="text-texto text-sm">{i18next.t('sala:FormulaEntrenador.moveDc')}</span>
                 <span className="text-texto-2 text-sm">=</span>
                 <span className="text-[12px] text-rose-300 bg-rose-500/10 border border-rose-500/40 rounded-md px-2 py-1">
                   8
                 </span>
                 <span className="text-texto-2 text-sm">+</span>
                 <span className="text-[12px] text-sky-300 bg-sky-500/10 border border-sky-500/40 rounded-md px-2 py-1">
-                  Stat Mod
+                  {i18next.t('sala:FormulaEntrenador.statMod')}
                 </span>
                 <span className="text-texto-2 text-sm">+</span>
                 <span className="text-[12px] text-emerald-300 bg-emerald-500/10 border border-dashed border-emerald-500/50 rounded-md px-2 py-1">
-                  +{Number(v.prof) || 0} If weapon prof
+                  {i18next.t('sala:FormulaEntrenador.ifWeaponProf', { v: Number(v.prof) || 0 })}
                 </span>
                 <span className="text-texto-2 text-sm">+</span>
                 <span className="text-[12px] text-violet-300 bg-violet-500/10 border border-violet-500/40 rounded-md px-2 py-1">
-                  Bonus
+                  {i18next.t('sala:FormulaEntrenador.bonus')}
                 </span>
               </div>
               <p className="mt-3 text-[12px] text-texto-2 text-center leading-relaxed">
-                El stat sale del arma: de rango DEX, cuerpo a cuerpo STR, Finesse el mayor; sin arma STR. Tócalo para cambiarlo.
+                {i18next.t('sala:FormulaEntrenador.elStatSaleDel')}
               </p>
 
               {/* Calculadora, solo en el panel del entrenador: es quien ataca con
@@ -141,7 +142,7 @@ export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida
                                     focus:outline-none focus:ring-2 focus:ring-tinte/60 transition-colors ${
                           critico ? 'border-tinte/60' : 'border-separador'}`} />
                       {/* Solo el d20: el resto lo suma la fórmula */}
-                      <BotonDado notacion="1d20" usar="dado" etiqueta="Ataque" className="w-9 h-9 rounded-xl"
+                      <BotonDado notacion="1d20" usar="dado" etiqueta={i18next.t('sala:FormulaEntrenador.ataque')} className="w-9 h-9 rounded-xl"
                         modo={desventajaAtaque(estados) ? 'desventaja' : null} motivo={desventajaAtaque(estados)}
                         onResultado={v => { setDado(String(v)); autoAtaque.armar() }} />
 
@@ -150,24 +151,24 @@ export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida
                       {/* Sin elegir dice Stat; elegido, muestra su modificador y
                           sigue abriendo la lista para poder cambiarlo. */}
                       <button onClick={() => setEligiendoStat(v => !v)}
-                        title={statSel ? statSel.key : 'Elegir stat'}
+                        title={statSel ? statSel.key : i18next.t('sala:FormulaEntrenador.elegirStat')}
                         className={`shrink-0 h-9 min-w-[2rem] px-0.5 rounded-xl border-2 font-black tabular-nums
                                     transition-colors ${
                           statSel
                             ? `bg-sky-500/15 border-sky-500/60 ${modStat < 0 ? 'text-tinte' : 'text-sky-200'}`
                             : 'bg-superficie border-separador border-dashed text-texto hover:border-separador text-xs'}`}>
-                        {statSel ? signo(modStat) : 'Stat'}
+                        {statSel ? signo(modStat) : i18next.t('sala:FormulaEntrenador.stat')}
                       </button>
 
                       <span className="text-texto-2 font-black shrink-0 text-xs">+</span>
 
                       <select value={conProf ? 'si' : 'no'} onChange={e => setProfManual(e.target.value === 'si')}
-                        title={profManual === null ? 'Calculada según el arma elegida' : 'Cambiada a mano'}
+                        title={profManual === null ? i18next.t('sala:FormulaEntrenador.calculadaSegunElArma') : i18next.t('sala:FormulaEntrenador.cambiadaAMano')}
                         className={`shrink-0 h-9 px-0.5 rounded-xl border-2 bg-superficie text-[10px] font-black
                                     focus:outline-none focus:ring-2 focus:ring-emerald-400/50 transition-colors ${
                           conProf ? 'border-emerald-500/60 text-emerald-200' : 'border-separador text-texto'}`}>
-                        <option value="no">No prof</option>
-                        <option value="si">Prof +{Number(v.prof) || 0}</option>
+                        <option value="no">{i18next.t('sala:FormulaEntrenador.noProf')}</option>
+                        <option value="si">{i18next.t('sala:FormulaEntrenador.prof', { v: Number(v.prof) || 0 })}</option>
                       </select>
 
                       <span className="text-texto-2 font-black shrink-0 text-xs">+</span>
@@ -179,7 +180,7 @@ export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida
                         onChange={e => setBonus(e.target.value)}
                         title={bonoRuta.detalle.length
                           ? bonoRuta.detalle.map(d => `Nv ${d.nivel} ${d.nombre}: ${d.valor >= 0 ? '+' : ''}${d.valor}`).join(' · ')
-                          : 'Bonus adicional'}
+                          : i18next.t('sala:FormulaEntrenador.bonusAdicional')}
                         className={`shrink-0 w-11 h-9 text-center rounded-xl border-2 bg-superficie font-black tabular-nums
                                     text-white focus:outline-none focus:ring-2 focus:ring-violet-400/60 transition-colors ${
                           bonoRuta.total ? 'border-violet-500/60' : 'border-separador'}`} />
@@ -198,7 +199,7 @@ export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida
                       <div className="flex items-center gap-0.5 flex-wrap justify-center">
                         <span className="shrink-0 w-11 h-9 rounded-xl border-2 border-rose-500/60 bg-rose-500/15
                                          text-rose-200 font-black tabular-nums flex items-center justify-center"
-                          title="La Move DC no se tira: es un valor fijo">
+                          title={i18next.t('sala:FormulaEntrenador.laMoveDcNo')}>
                           8
                         </span>
                         <span className="text-texto-2 font-black shrink-0 text-xs">+</span>
@@ -226,10 +227,10 @@ export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida
 
                     {critico && (
                       <p className="mt-2 text-center text-[10px] font-black uppercase tracking-widest text-tinte">
-                        ¡Golpe crítico!
+                        {i18next.t('sala:FormulaEntrenador.golpeCritico')}
                       </p>
                     )}
-                    {onAtaque && <AvisoDesventaja motivo={desventajaAtaque(estados)} texto="Ataque con desventaja" className="mt-2" />}
+                    {onAtaque && <AvisoDesventaja motivo={desventajaAtaque(estados)} texto={i18next.t('sala:FormulaEntrenador.ataqueConDesventaja')} className="mt-2" />}
 
                     {/* Atacar cierra la fórmula y lo anuncia a la partida. Pide el
                         dado: sin tirada no hay ataque, y un 'poder de 0' en el
@@ -245,13 +246,13 @@ export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida
                               className={`flex items-center gap-1 rounded-lg pl-1 pr-2 py-0.5 text-[12px] font-bold transition-colors ${
                                 activa ? 'bg-tinte/15 ring-1 ring-tinte/60 text-tinte' : 'bg-superficie text-texto hover:bg-relleno-2'}`}>
                               <img src={spriteArma(armaFx(a).sprite)} alt="" className="w-5 h-5" />
-                              {a ? a.weapon_type_name : 'Sin arma'}
+                              {a ? a.weapon_type_name : i18next.t('sala:FormulaEntrenador.sinArma')}
                             </button>
                           )
                         })}
                         {/* Cambiar de arma: la lista de la Mochila */}
                         <button type="button" onClick={() => { setAvisoArma(''); setEligiendoArma(true) }}
-                          title="Cambiar de arma" aria-label="Cambiar de arma"
+                          title={i18next.t('sala:FormulaEntrenador.cambiarDeArma')} aria-label={i18next.t('sala:FormulaEntrenador.cambiarDeArma')}
                           className="group w-7 h-7 rounded-full bg-acento/20 text-tinte grid place-items-center hover:bg-acento hover:text-white transition-colors">
                           <RefreshCw size={14} className="animate-[spin_3s_linear_infinite] group-hover:animate-[spin_1s_linear_infinite]" />
                         </button>
@@ -261,16 +262,16 @@ export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida
                     {eligiendoArma && (
                       <div className="fixed inset-0 z-[130] flex items-end sm:items-center justify-center sm:p-4 bg-black/50 animate-velo"
                         onClick={e => { if (e.target === e.currentTarget) setEligiendoArma(false) }}>
-                        <div role="dialog" aria-label="Cambiar de arma"
+                        <div role="dialog" aria-label={i18next.t('sala:FormulaEntrenador.cambiarDeArma')}
                           className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full sm:max-w-sm max-h-[80dvh] flex flex-col shadow-hoja overflow-hidden">
                           <div className="px-5 py-3.5 border-b border-separador flex items-center justify-between">
-                            <h4 className="font-bold text-[17px]">Cambiar de arma</h4>
-                            <button onClick={() => setEligiendoArma(false)} aria-label="Cerrar"
+                            <h4 className="font-bold text-[17px]">{i18next.t('sala:FormulaEntrenador.cambiarDeArma')}</h4>
+                            <button onClick={() => setEligiendoArma(false)} aria-label={i18next.t('sala:FormulaEntrenador.cerrar')}
                               className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2"><X size={16} strokeWidth={2.4} /></button>
                           </div>
                           {avisoArma && <p className="px-5 pt-2 text-[13px] text-aviso">{avisoArma}</p>}
                           <div className="px-5 py-1.5 grid grid-cols-[auto_1fr] gap-x-3 text-[10px] font-bold text-texto-2 uppercase">
-                            <span>En uso</span><span>Arma · toca para atacar con ella</span>
+                            <span>{i18next.t('sala:FormulaEntrenador.enUso')}</span><span>{i18next.t('sala:FormulaEntrenador.armaTocaParaAtacar')}</span>
                           </div>
                           <div className="flex-1 overflow-y-auto divide-y divide-separador">
                             {[...todasArmas, null].map(w => {
@@ -279,7 +280,7 @@ export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida
                               return (
                                 <div key={w ? w.id_personaje_weapon : 'ninguna'} className="grid grid-cols-[auto_1fr] gap-x-3 items-center px-5 py-2.5">
                                   {w ? (
-                                    <button onClick={() => alternarEnUso(w)} aria-label={w.personaje_weapon_in_use ? 'Desequipar' : 'Equipar'}
+                                    <button onClick={() => alternarEnUso(w)} aria-label={w.personaje_weapon_in_use ? i18next.t('sala:FormulaEntrenador.desequipar') : i18next.t('sala:FormulaEntrenador.equipar')}
                                       className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors ${
                                         w.personaje_weapon_in_use ? 'bg-acento border-acento' : 'border-separador bg-superficie hover:border-tinte/60'}`}>
                                       {w.personaje_weapon_in_use && <Check size={13} className="text-white" strokeWidth={3} />}
@@ -289,10 +290,10 @@ export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida
                                     className={`min-w-0 text-left flex items-center gap-2 rounded-lg px-1.5 py-1 -mx-1.5 transition-colors ${activa ? 'bg-tinte/15' : 'hover:bg-relleno'}`}>
                                     <img src={spriteArma(armaFx(w).sprite)} alt="" className="w-6 h-6 shrink-0" />
                                     <span className="min-w-0">
-                                      <span className="block font-semibold text-sm truncate">{w ? w.weapon_type_name : 'Sin arma'}</span>
+                                      <span className="block font-semibold text-sm truncate">{w ? w.weapon_type_name : i18next.t('sala:FormulaEntrenador.sinArma')}</span>
                                       <span className="block text-[12px] text-texto-2 truncate">
                                         {w ? `${w.weapon_type_dnd_category} · ${w.weapon_type_damage_dice} ${w.weapon_type_damage_type}` : `1 + STR · ${TIPO_GOLPE_SIN_ARMA}`}
-                                        {w && <> · <span className={prof ? 'text-ok' : 'text-texto-2'}>{prof ? 'proficiente' : 'no proficiente'}</span></>}
+                                        {w && <> · <span className={prof ? 'text-ok' : 'text-texto-2'}>{prof ? i18next.t('sala:FormulaEntrenador.proficiente') : i18next.t('sala:FormulaEntrenador.noProficiente')}</span></>}
                                       </span>
                                     </span>
                                   </button>
@@ -308,7 +309,7 @@ export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida
                         no descuenta nada (piedras, lo que haya a mano). */}
                     {onAtaque && usaMunicion(armaElegida) && (
                       <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-texto-2">Munición</span>
+                        <span className="text-[10px] font-black uppercase tracking-widest text-texto-2">{i18next.t('sala:FormulaEntrenador.municion')}</span>
                         {[...municionesArma, null].map(m => {
                           const clave = m ? m.id_personaje_equipo : 'otra'
                           const activa = municionElegida ? municionElegida.id_personaje_equipo === clave : clave === 'otra'
@@ -317,8 +318,8 @@ export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida
                               className={`flex items-center gap-1 rounded-lg px-2 py-0.5 text-[12px] font-bold transition-colors ${
                                 activa ? 'bg-tinte/15 ring-1 ring-tinte/60 text-tinte' : 'bg-superficie text-texto hover:bg-relleno-2'}`}>
                               {m?.item_media_sprite && <img src={m.item_media_sprite} alt="" className="w-4 h-4 object-contain" />}
-                              {m ? `${m.item_name} ×${m.cantidad}` : 'Otra (no descuenta)'}
-                              {elementoDeProyectil(m) && <span className="text-[10px] font-black uppercase opacity-70">· tipo {elementoDeProyectil(m)}</span>}
+                              {m ? `${m.item_name} ×${m.cantidad}` : i18next.t('sala:FormulaEntrenador.otraNoDescuenta')}
+                              {elementoDeProyectil(m) && <span className="text-[10px] font-black uppercase opacity-70">{i18next.t('sala:FormulaEntrenador.tipo', { v: elementoDeProyectil(m) })}</span>}
                             </button>
                           )
                         })}
@@ -351,12 +352,12 @@ export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida
                           setDanoPend({ total, datos, topFormula, dados: dadosArmaSel, tipo: elementoMunicion || tipoDano || null, elemental: !!elementoMunicion, mod: modStat, statKey: statSel?.key || null })
                         }}
                         disabled={dado === '' || !objetivo || !!bloqueo}
-                        title={bloqueo || dado === '' ? (bloqueo || 'Escribe primero el resultado del d20')
-                          : !objetivo ? 'Elige a quién atacas' : 'Anunciar el ataque a la partida'}
+                        title={bloqueo || dado === '' ? (bloqueo || i18next.t('sala:FormulaEntrenador.escribePrimeroElResultado'))
+                          : !objetivo ? i18next.t('sala:FormulaEntrenador.eligeAQuienAtacas') : i18next.t('sala:FormulaEntrenador.anunciarElAtaqueA')}
                         className="mt-3 w-full flex items-center justify-center gap-1.5 h-10 rounded-xl
                                    text-xs font-black uppercase tracking-widest text-white transition-colors
                                    bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed">
-                        <Sword size={14} /> Atacar
+                        <Sword size={14} /> {' '}{i18next.t('sala:FormulaEntrenador.atacar')}
                       </button>
                     )}
 

@@ -1,3 +1,4 @@
+import i18next from 'i18next'
 // Estados alterados (poke5e, Status Conditions). Los ven todos en la mesa;
 // lo que dicen las reglas se aplica solo donde la app tiene los datos: daño
 // al final del turno, tiradas de inicio y final de turno, desventajas en las
@@ -14,14 +15,14 @@
 //   gracia = tras curarse no puede volver a sufrirlo hasta el final de su siguiente turno
 // - Los turnos son por usuario: el de un Pokémon es el de su entrenador (o el del DM).
 export const ESTADOS = [
-  { clave: 'paralizado',       label: 'Paralizado',       icono: '⚡', color: '#F8D030' },
-  { clave: 'dormido',          label: 'Dormido',          icono: '💤', color: '#A890F0' },
-  { clave: 'envenenado',       label: 'Envenenado',       icono: '☠️', color: '#A040A0' },
-  { clave: 'envenenado_grave', label: 'Envenenado grave', icono: '💀', color: '#7B1FA2' },
-  { clave: 'quemado',          label: 'Quemado',          icono: '🔥', color: '#F08030' },
-  { clave: 'congelado',        label: 'Congelado',        icono: '❄️', color: '#98D8D8' },
-  { clave: 'confuso',          label: 'Confuso',          icono: '💫', color: '#F85888', volatil: true },
-  { clave: 'retroceso',        label: 'Retroceso',        icono: '😵', color: '#9CA3AF', volatil: true },
+  { clave: 'paralizado',       get label() { return i18next.t('reglas:estados.paralizado') },       icono: '⚡', color: '#F8D030' },
+  { clave: 'dormido',          get label() { return i18next.t('reglas:estados.dormido') },          icono: '💤', color: '#A890F0' },
+  { clave: 'envenenado',       get label() { return i18next.t('reglas:estados.envenenado') },       icono: '☠️', color: '#A040A0' },
+  { clave: 'envenenado_grave', get label() { return i18next.t('reglas:estados.envenenadoGrave') }, icono: '💀', color: '#7B1FA2' },
+  { clave: 'quemado',          get label() { return i18next.t('reglas:estados.quemado') },          icono: '🔥', color: '#F08030' },
+  { clave: 'congelado',        get label() { return i18next.t('reglas:estados.congelado') },        icono: '❄️', color: '#98D8D8' },
+  { clave: 'confuso',          get label() { return i18next.t('reglas:estados.confuso') },          icono: '💫', color: '#F85888', volatil: true },
+  { clave: 'retroceso',        get label() { return i18next.t('reglas:estados.retroceso') },        icono: '😵', color: '#9CA3AF', volatil: true },
 ]
 
 const PORCLAVE = new Map(ESTADOS.map(e => [e.clave, e]))
@@ -136,9 +137,9 @@ export const velocidadAMitad = (claves) => clavesEstados(claves).includes('paral
  */
 export const incapacitado = (claves, meta) => {
   const cs = clavesEstados(claves)
-  if (cs.includes('dormido')) return 'Dormido: no puede actuar mientras siga dormido.'
-  if (cs.includes('congelado')) return 'Congelado: no puede actuar hasta liberarse.'
-  if (cs.includes('paralizado') && meta?.paralizado?.incapacitado) return 'Paralizado (sacó 1 en el d4): no puede actuar hasta el inicio de su siguiente turno.'
+  if (cs.includes('dormido')) return i18next.t('reglas:estados.dormidoNoPuedeActuar')
+  if (cs.includes('congelado')) return i18next.t('reglas:estados.congeladoNoPuedeActuar')
+  if (cs.includes('paralizado') && meta?.paralizado?.incapacitado) return i18next.t('reglas:estados.paralizadoSaco1En')
   return null
 }
 
@@ -176,10 +177,10 @@ export const danoPorTurno = (c) => {
 export const tiradasFinTurno = (c) => {
   const cs = clavesEstados(c.claves)
   const out = []
-  if (cs.includes('dormido')) out.push({ estado: 'dormido', dado: '1d20', meta: 11, texto: 'd20: con 11 o más se despierta' })
+  if (cs.includes('dormido')) out.push({ estado: 'dormido', dado: '1d20', meta: 11, texto: i18next.t('reglas:estados.d20Con11O') })
   if (cs.includes('congelado')) {
     const dc = Number(c.meta?.congelado?.dc) || 12
-    out.push({ estado: 'congelado', dado: '1d20', salvacion: 'STR', meta: dc, texto: `Salvación de STR contra DC ${dc} para liberarse` })
+    out.push({ estado: 'congelado', dado: '1d20', salvacion: 'STR', meta: dc, texto: i18next.t('reglas:estados.salvacionDeStrContra', { dc }) })
   }
   return out
 }
@@ -189,7 +190,11 @@ export const tiradasInicioTurno = (c) => {
   const cs = clavesEstados(c.claves)
   const out = []
   if (cs.includes('paralizado')) out.push({ estado: 'paralizado', dado: '1d4', texto: 'd4: con 1 no puede actuar hasta el inicio de su siguiente turno' })
-  if (cs.includes('confuso')) out.push({ estado: 'confuso', dado: '1d8', texto: 'd8: tabla de Confuso' })
+  if (cs.includes('confuso')) {
+    out.push(c.confusoMayor
+      ? { estado: 'confuso', dado: '1d8', mayorDeDos: true, motivo: 'Guru', texto: i18next.t('reglas:estados.d8TablaDeConfuso') }
+      : { estado: 'confuso', dado: '1d8', texto: i18next.t('reglas:estados.d8TablaDeConfuso2') })
+  }
   return out
 }
 
@@ -197,19 +202,19 @@ export const tiradasInicioTurno = (c) => {
 export const avisosInicioTurno = (c) => {
   const cs = clavesEstados(c.claves)
   const out = []
-  if (cs.includes('dormido')) out.push('Está dormido: no puede actuar (incapacitado y apresado).')
-  if (cs.includes('congelado')) out.push('Está congelado: no puede actuar (incapacitado y apresado).')
-  if (cs.includes('paralizado')) out.push('Paralizado: se mueve a la mitad de velocidad.')
-  if (cs.includes('confuso')) out.push('Confuso: no puede usar reacciones.')
+  if (cs.includes('dormido')) out.push(i18next.t('reglas:estados.estaDormidoNoPuede'))
+  if (cs.includes('congelado')) out.push(i18next.t('reglas:estados.estaCongeladoNoPuede'))
+  if (cs.includes('paralizado')) out.push(i18next.t('reglas:estados.paralizadoSeMueveA'))
+  if (cs.includes('confuso')) out.push(i18next.t('reglas:estados.confusoNoPuedeUsar'))
   return out
 }
 
 export const CONFUSO_D8 = {
-  1: 'usa Struggle contra sí mismo y acierta solo',
-  2: 'usa Struggle contra el Pokémon más cercano (si no hay, contra sí mismo y acierta)',
-  3: 'no se mueve ni actúa',
-  4: 'elige qué hace', 5: 'elige qué hace', 6: 'elige qué hace', 7: 'elige qué hace',
-  8: 'se le pasa la confusión',
+  get 1() { return i18next.t('reglas:estados.usaStruggleContraSi') },
+  get 2() { return i18next.t('reglas:estados.usaStruggleContraEl') },
+  get 3() { return i18next.t('reglas:estados.noSeMueveNi') },
+  get 4() { return i18next.t('reglas:estados.eligeQueHace') }, get 5() { return i18next.t('reglas:estados.eligeQueHace') }, get 6() { return i18next.t('reglas:estados.eligeQueHace') }, get 7() { return i18next.t('reglas:estados.eligeQueHace') },
+  get 8() { return i18next.t('reglas:estados.seLePasaLa') },
 }
 
 const quitar = (st, clave, textos, por) => {
@@ -234,7 +239,7 @@ export const resolverFinTurno = (c, resultados = {}) => {
   const st = { claves: clavesEstados(c.claves), meta: JSON.parse(JSON.stringify(c.meta || {})), nuevaGracia: [] }
   const textos = []
   const danos = danoPorTurno(c)
-  for (const d of danos) textos.push(`${etiquetaEstado(d.estado)}: pierde ${d.cantidad} de vida`)
+  for (const d of danos) textos.push(i18next.t('reglas:estados.pierdeVida', { estado: etiquetaEstado(d.estado), cantidad: d.cantidad }))
   // La gracia que ya tenía avanza un turno (la de ahora empieza después)
   const g = { ...(st.meta.gracia || {}) }
   for (const k of Object.keys(g)) { g[k] -= 1; if (g[k] <= 0) delete g[k] }
@@ -243,20 +248,20 @@ export const resolverFinTurno = (c, resultados = {}) => {
   if (st.claves.includes('dormido')) {
     const v = Number(resultados.dormido)
     const r = (Number(st.meta.dormido?.restantes) || 3) - 1
-    if (v >= 11) quitar(st, 'dormido', textos, `se despierta (d20 = ${v})`)
-    else if (r <= 0) quitar(st, 'dormido', textos, `se despierta: pasaron 3 rondas (d20 = ${v})`)
-    else { st.meta.dormido = { restantes: r }; textos.push(`Dormido: sigue dormido (d20 = ${v}, quedan ${r} ronda${r === 1 ? '' : 's'})`) }
+    if (v >= 11) quitar(st, 'dormido', textos, i18next.t('reglas:estados.seDespiertaD20', { v }))
+    else if (r <= 0) quitar(st, 'dormido', textos, i18next.t('reglas:estados.despiertaPorRondas', { v }))
+    else { st.meta.dormido = { restantes: r }; textos.push(i18next.t('reglas:estados.sigueDormido', { v, count: r })) }
   }
   if (st.claves.includes('congelado')) {
     const dc = Number(st.meta.congelado?.dc) || 12
     const t = Number(resultados.congelado)
-    if (t >= dc) quitar(st, 'congelado', textos, `se libera (STR ${t} contra DC ${dc})`)
+    if (t >= dc) quitar(st, 'congelado', textos, i18next.t('reglas:estados.seLiberaStrContra', { t, dc }))
     else textos.push(`Congelado: sigue congelado (STR ${t} contra DC ${dc})`)
   }
   for (const vol of ['confuso', 'retroceso']) {
     if (!st.claves.includes(vol)) continue
     const r = (Number(st.meta[vol]?.restantes) || (vol === 'confuso' ? 3 : 1)) - 1
-    if (r <= 0) quitar(st, vol, textos, vol === 'confuso' ? 'se le pasa (3 rondas)' : 'se le pasa')
+    if (r <= 0) quitar(st, vol, textos, vol === 'confuso' ? i18next.t('reglas:estados.seLePasa3') : i18next.t('reglas:estados.seLePasa'))
     else st.meta[vol] = { restantes: r }
   }
   return { ...cerrar(st), dano: danos.reduce((a, d) => a + d.cantidad, 0), textos }
@@ -272,7 +277,7 @@ export const resolverInicioTurno = (c, resultados = {}) => {
   let dano = 0
   if (st.claves.includes('paralizado')) {
     const v = Number(resultados.paralizado)
-    textos.push(v === 1 ? `Paralizado (d4 = 1): no puede actuar hasta el inicio de su siguiente turno` : `Paralizado (d4 = ${v}): puede actuar`)
+    textos.push(v === 1 ? i18next.t('reglas:estados.paralizadoD41No') : `Paralizado (d4 = ${v}): puede actuar`)
     // Con 1 queda incapacitado hasta el próximo inicio de turno (que vuelve a tirar)
     const resto = { ...(st.meta.paralizado || {}) }
     delete resto.incapacitado
@@ -280,12 +285,12 @@ export const resolverInicioTurno = (c, resultados = {}) => {
   }
   if (st.claves.includes('confuso')) {
     const v = Number(resultados.confuso)
-    if (v === 8) quitar(st, 'confuso', textos, 'se le pasa (d8 = 8)')
+    if (v === 8) quitar(st, 'confuso', textos, i18next.t('reglas:estados.seLePasaD8'))
     else {
-      textos.push(`Confuso (d8 = ${v}): ${CONFUSO_D8[v] || 'elige qué hace'}`)
+      textos.push(`Confuso (d8 = ${v}): ${CONFUSO_D8[v] || i18next.t('reglas:estados.eligeQueHace')}`)
       if (v === 1) {
         dano = Math.max(0, Math.floor(Number(resultados.struggle) || 0))
-        if (dano) textos.push(`Struggle contra sí mismo: pierde ${dano} de vida`)
+        if (dano) textos.push(i18next.t('reglas:estados.struggleContraSiMismo', { dano }))
       }
     }
   }

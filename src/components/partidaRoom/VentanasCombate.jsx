@@ -1,6 +1,7 @@
 // Ventanas del combate en la sala: experiencia, ataques por resolver, estados del campo, resultado, salvaciones, registro, ayuda y pendientes del DM.
 // Salió de PartidaRoom.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { useSala } from './salaContext'
+import i18next from 'i18next'
 import AvisoResultado from './AvisoResultado'
 import { ROLE_DASHBOARD } from '../../lib/rutasRol'
 import { X, ScrollText, PanelLeftClose, PanelLeftOpen, Smartphone, CircleHelp } from 'lucide-react'
@@ -32,7 +33,7 @@ export default function VentanasCombate({ anunciarAtaqueNpc, ataqueNpc, fichaNpc
         <RepartoXpDm partidaId={id} revisar={`${xpRevisar}-${iniciativa?.estado ?? 'sin'}-${capturaFx ? 1 : 0}`}
           presentes={presentes} invocados={invocados}
           onConfirmada={(xp, reparto) => {
-            sendActivity(`Experiencia por ${xp.xp_pokemon}: ${reparto.map(r => `${r.nombre || 'Entrenador'} ${Number(r.xp).toLocaleString('es')} XP`).join(', ')}`, 'master', 'experiencia')
+            sendActivity(i18next.t('comun:nombres.anuncioXp', { xp: xp.xp_pokemon, reparto: reparto.map(r => `${r.nombre || i18next.t('comun:nombres.entrenador')} ${Number(r.xp).toLocaleString(i18next.language)} XP`).join(', ') }), 'master', 'experiencia')
             sendPartyUpdate()
           }} />
       )}
@@ -110,15 +111,15 @@ export default function VentanasCombate({ anunciarAtaqueNpc, ataqueNpc, fichaNpc
           onConfirmar={res => { aplicarEstadosTurno(res); setColaEstadosTurno(q => q.slice(1)) }} />
       )}
       {avisoBloqueo && (
-        <Hoja titulo="No puedes actuar" onClose={() => setAvisoBloqueo(null)} ancho="sm:max-w-sm" z="z-[96]"
-          pie={<div className="flex justify-end"><Boton onClick={() => setAvisoBloqueo(null)}>Aceptar</Boton></div>}>
+        <Hoja titulo={i18next.t('sala:VentanasCombate.noPuedesActuar')} onClose={() => setAvisoBloqueo(null)} ancho="sm:max-w-sm" z="z-[96]"
+          pie={<div className="flex justify-end"><Boton onClick={() => setAvisoBloqueo(null)}>{i18next.t('sala:VentanasCombate.aceptar')}</Boton></div>}>
           <p className="text-[15px]">{avisoBloqueo}</p>
         </Hoja>
       )}
       {entEstadosCampo && (
-        <EstadosPopup titulo={`Estados de ${entEstadosCampo.name}`} estados={entEstadosCampo.estados} meta={entEstadosCampo.estadosMeta}
+        <EstadosPopup titulo={i18next.t('sala:VentanasCombate.estadosDe', { name: entEstadosCampo.name })} estados={entEstadosCampo.estados} meta={entEstadosCampo.estadosMeta}
           inmunes={inmunesEstadosCampo}
-          nota={inmunesEstadosCampo.length ? 'Los estados tachados no le afectan por su tipo.' : null}
+          nota={inmunesEstadosCampo.length ? i18next.t('sala:VentanasCombate.losEstadosTachadosNo') : null}
           onChange={(l, o) => setEstadoCampo(estadosCampo.tipo, estadosCampo.uid, l, o)}
           onClose={() => setEstadosCampo(null)} />
       )}
@@ -134,23 +135,23 @@ export default function VentanasCombate({ anunciarAtaqueNpc, ataqueNpc, fichaNpc
       )}
 
       {confirmarSalir && (
-        <Hoja titulo="¿Salir de la partida?" onClose={() => setConfirmarSalir(false)} ancho="sm:max-w-sm" z="z-[95]"
+        <Hoja titulo={i18next.t('sala:VentanasCombate.salirDeLaPartida')} onClose={() => setConfirmarSalir(false)} ancho="sm:max-w-sm" z="z-[95]"
           pie={
             <div className="flex gap-2 justify-end">
-              <Boton variante="tintado" onClick={() => setConfirmarSalir(false)}>Quedarme</Boton>
-              <Boton variante="peligro" onClick={() => navigate(ROLE_DASHBOARD[user?.role] ?? '/')}>Salir</Boton>
+              <Boton variante="tintado" onClick={() => setConfirmarSalir(false)}>{i18next.t('sala:VentanasCombate.quedarme')}</Boton>
+              <Boton variante="peligro" onClick={() => navigate(ROLE_DASHBOARD[user?.role] ?? '/')}>{i18next.t('sala:VentanasCombate.salir')}</Boton>
             </div>
           }>
-          <p className="text-[15px] text-texto-2">Puedes volver a entrar cuando quieras desde tus partidas.</p>
+          <p className="text-[15px] text-texto-2">{i18next.t('sala:VentanasCombate.puedesVolverAEntrar')}</p>
         </Hoja>
       )}
 
       {isPhoneLandscape && (
-        <div role="alertdialog" aria-label="Gira el teléfono"
+        <div role="alertdialog" aria-label={i18next.t('sala:VentanasCombate.giraElTelefono')}
           className="modo-oscuro fixed inset-0 z-[300] bg-fondo text-texto flex flex-col items-center justify-center gap-4 p-6 text-center">
           <Smartphone size={44} className="text-tinte animate-girar-telefono" />
-          <p className="text-[17px] font-semibold text-white">Gira el teléfono</p>
-          <p className="text-[14px] text-texto-2 max-w-xs">La mesa está pensada para jugarse en vertical.</p>
+          <p className="text-[17px] font-semibold text-white">{i18next.t('sala:VentanasCombate.giraElTelefono')}</p>
+          <p className="text-[14px] text-texto-2 max-w-xs">{i18next.t('sala:VentanasCombate.laMesaEstaPensada')}</p>
         </div>
       )}
 
@@ -158,7 +159,7 @@ export default function VentanasCombate({ anunciarAtaqueNpc, ataqueNpc, fichaNpc
           esconder iconos. El registro se abre al lado de los botones. z-[49]: por encima de los avatares
           del campo (z-[48]), que lo tapaban, y por debajo de los modales (z-50). */}
       <BotonIcono onClick={abrirCerrarLog} activo={logOpen} tamano="lg" className="fixed left-3 bottom-[4.25rem] z-[49]"
-        title={logOpen ? 'Cerrar la actividad' : 'Ver la actividad'}>
+        title={logOpen ? i18next.t('sala:VentanasCombate.cerrarLaActividad') : i18next.t('sala:VentanasCombate.verLaActividad')}>
         <ScrollText size={20} />
         {nuevasLog > 0 && (
           <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#FF453A] text-white text-[12px] font-bold grid place-items-center tabular-nums">
@@ -171,11 +172,11 @@ export default function VentanasCombate({ anunciarAtaqueNpc, ataqueNpc, fichaNpc
                         flex flex-col rounded-[20px] text-texto overflow-hidden">
           <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-2 border-b border-separador shrink-0">
             <div className="flex items-center gap-3 min-w-0">
-              <p className="text-[13px] font-semibold text-white">Actividad</p>
+              <p className="text-[13px] font-semibold text-white">{i18next.t('sala:VentanasCombate.actividad')}</p>
               <ResumenSesion partidaId={id} userId={user?.user_id} />
               <BotonParche />
             </div>
-            <button onClick={abrirCerrarLog} aria-label="Cerrar" title="Cerrar"
+            <button onClick={abrirCerrarLog} aria-label={i18next.t('sala:VentanasCombate.cerrar')} title={i18next.t('sala:VentanasCombate.cerrar')}
               className="w-7 h-7 rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 shrink-0"><X size={14} strokeWidth={2.4} /></button>
           </div>
           <RegistroActividad log={log} finRef={logEndRef} />
@@ -184,12 +185,12 @@ export default function VentanasCombate({ anunciarAtaqueNpc, ataqueNpc, fichaNpc
 
       {/* Mostrar / esconder los iconos de la izquierda */}
       <BotonIcono onClick={alternarIconos} tamano="lg" className="fixed left-3 bottom-3 z-[46]" data-solo-al-pasar=""
-        title={ocultarIconos ? 'Mostrar los iconos' : 'Esconder los iconos'}>
+        title={ocultarIconos ? i18next.t('sala:VentanasCombate.mostrarLosIconos') : i18next.t('sala:VentanasCombate.esconderLosIconos')}>
         {ocultarIconos ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
       </BotonIcono>
 
       {/* Ayuda y ajustes: sonido, animaciones, nombres de los iconos, cómo se juega */}
-      <BotonIcono onClick={() => setShowAyuda(true)} tamano="lg" title="Ayuda y ajustes"
+      <BotonIcono onClick={() => setShowAyuda(true)} tamano="lg" title={i18next.t('sala:VentanasCombate.ayudaYAjustes')}
         className="fixed left-3 bottom-[7.5rem] z-[49]">
         <CircleHelp size={20} />
       </BotonIcono>
@@ -199,25 +200,25 @@ export default function VentanasCombate({ anunciarAtaqueNpc, ataqueNpc, fichaNpc
 
       {/* Pendientes del DM */}
       {showPendientes && isMaster && (
-        <Hoja titulo="Pendientes" onClose={() => setShowPendientes(false)} ancho="sm:max-w-sm" z="z-[96]"
-          pie={<div className="flex justify-end"><Boton onClick={() => setShowPendientes(false)}>Cerrar</Boton></div>}>
+        <Hoja titulo={i18next.t('sala:VentanasCombate.pendientes')} onClose={() => setShowPendientes(false)} ancho="sm:max-w-sm" z="z-[96]"
+          pie={<div className="flex justify-end"><Boton onClick={() => setShowPendientes(false)}>{i18next.t('sala:VentanasCombate.cerrar')}</Boton></div>}>
           {totalPendientes === 0 ? (
-            <p className="text-[15px] text-texto-2">No hay nada esperando tu decisión.</p>
+            <p className="text-[15px] text-texto-2">{i18next.t('sala:VentanasCombate.noHayNadaEsperando')}</p>
           ) : (
             <ul className="space-y-3">
               {ataquesJugador.length > 0 && (
                 <li>
-                  <p className="text-[15px] font-semibold">{ataquesJugador.length} ataque{ataquesJugador.length === 1 ? '' : 's'} de jugadores por resolver</p>
-                  <p className="text-[13px] text-texto-2">Se abren solos, uno tras otro: {ataquesJugador.map(a => `${a.quien} (${a.move})`).join(', ')}.</p>
+                  <p className="text-[15px] font-semibold">{i18next.t('sala:VentanasCombate.ataqueDeJugadoresPor', { length: ataquesJugador.length, v: ataquesJugador.length === 1 ? '' : 's' })}</p>
+                  <p className="text-[13px] text-texto-2">{i18next.t('sala:VentanasCombate.seAbrenSolosUno', { v: ataquesJugador.map(a => `${a.quien} (${a.move})`).join(', ') })}</p>
                 </li>
               )}
               {xpPendientes > 0 && (
                 <li>
-                  <p className="text-[15px] font-semibold">{xpPendientes} Pokémon con experiencia por repartir</p>
+                  <p className="text-[15px] font-semibold">{i18next.t('sala:VentanasCombate.pokemonConExperienciaPor', { xpPendientes })}</p>
                   <p className="text-[13px] text-texto-2">
                     {iniciativa?.estado === 'activa'
-                      ? 'La ventana de reparto sale al cerrar la iniciativa.'
-                      : 'La ventana de reparto ya está abierta o sale en cuanto cierres esta.'}
+                      ? i18next.t('sala:VentanasCombate.laVentanaDeReparto')
+                      : i18next.t('sala:VentanasCombate.laVentanaDeReparto2')}
                   </p>
                 </li>
               )}

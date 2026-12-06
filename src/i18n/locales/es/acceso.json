@@ -1,0 +1,52 @@
+{
+  "titulos": { "login": "Iniciar sesión", "registro": "Crear cuenta", "olvide": "Recuperar contraseña" },
+  "olvideAyuda": "Escribe tu usuario o tu correo y te mandamos un enlace.",
+  "campos": {
+    "usuario": "Usuario",
+    "correo": "Correo",
+    "contrasena": "Contraseña",
+    "repetir": "Repetir",
+    "nueva": "Nueva"
+  },
+  "placeholders": {
+    "usuarioRegistro": "Cómo te verán en la mesa",
+    "usuarioLogin": "Tu usuario o correo",
+    "correo": "tu@correo.com",
+    "contrasenaRegistro": "Mínimo 8 caracteres",
+    "contrasenaLogin": "Tu contraseña",
+    "repetir": "La misma contraseña"
+  },
+  "botones": {
+    "entrar": "Entrar", "entrando": "Entrando…",
+    "crear": "Crear cuenta", "creando": "Creando…",
+    "enviarEnlace": "Enviar enlace", "enviando": "Enviando…",
+    "olvide": "¿Olvidaste tu contraseña?",
+    "crearUna": "Crear una cuenta",
+    "volver": "Volver a iniciar sesión"
+  },
+  "mensajes": {
+    "noCoinciden": "Las contraseñas no coinciden.",
+    "errorLogin": "Error al iniciar sesión",
+    "errorRegistro": "No se pudo crear la cuenta",
+    "errorOlvide": "No se pudo enviar el correo",
+    "registroHecho": "Te enviamos un correo a {{email}}. Abre el enlace para activar tu cuenta (vale 24 horas).",
+    "olvideHecho": "Si la cuenta tiene un correo confirmado, te llegará un enlace para cambiar la contraseña (vale 1 hora). Si no tiene correo, pídele al DM que te la cambie."
+  },
+  "enlace": {
+    "confirmando": "Confirmando…",
+    "noConfirmado": "No se pudo confirmar",
+    "irInicio": "Ir al inicio",
+    "cuentaActivada": "¡Cuenta activada!",
+    "correoConfirmado": "Correo confirmado",
+    "yaPuedesEntrar": "Ya puedes entrar como <1>{{usuario}}</1>.",
+    "correoAsociado": "Tu cuenta quedó asociada a <1>{{email}}</1>. Con él puedes recuperar tu contraseña.",
+    "irPartidas": "Ir a mis partidas",
+    "contrasenaCambiada": "Contraseña cambiada",
+    "entraConNueva": "Ya puedes entrar con tu contraseña nueva.",
+    "nuevaContrasena": "Nueva contraseña",
+    "guardarContrasena": "Guardar contraseña",
+    "errorCambio": "No se pudo cambiar la contraseña",
+    "incompleto": "Enlace incompleto",
+    "incompletoAyuda": "Abre el enlace completo que te llegó al correo."
+  }
+}

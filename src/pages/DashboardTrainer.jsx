@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import i18next from 'i18next'
 import { useNavigate } from 'react-router-dom'
 import { UserCircle, Lock, ChevronRight } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
@@ -50,13 +51,13 @@ export default function DashboardTrainer() {
   // ── Lista de partidas ────────────────────────────────────────────────────
   return (
     <Pagina className="max-w-3xl">
-      <CabeceraPagina titulo="Mis partidas"
-        subtitulo={<>Bienvenido, <span className="font-semibold text-texto">{user?.user_name}</span></>}
+      <CabeceraPagina titulo={i18next.t('sala:DashboardTrainer.misPartidas')}
+        subtitulo={<>{i18next.t('sala:DashboardTrainer.bienvenido')}{' '} <span className="font-semibold text-texto">{user?.user_name}</span></>}
         accion={
           <Boton variante={hasAvatar ? 'tintado' : 'relleno'} onClick={() => setShowAvatar(true)} className="self-start sm:self-auto">
             {hasAvatar
-              ? <><img src={user.avatar_face_url} alt="" className="w-6 h-6 -ml-2 rounded-full object-cover" /> Cambiar avatar</>
-              : <><UserCircle size={16} /> Elegir avatar</>}
+              ? <><img src={user.avatar_face_url} alt="" className="w-6 h-6 -ml-2 rounded-full object-cover" /> {' '}{i18next.t('sala:DashboardTrainer.cambiarAvatar')}</>
+              : <><UserCircle size={16} /> {' '}{i18next.t('sala:DashboardTrainer.elegirAvatar')}</>}
           </Boton>
         } />
 
@@ -65,9 +66,9 @@ export default function DashboardTrainer() {
         <div className="flex items-start gap-3 bg-superficie rounded-grupo px-4 py-3.5">
           <span className="w-8 h-8 rounded-lg bg-tinte/12 text-tinte grid place-items-center shrink-0"><Lock size={16} /></span>
           <div>
-            <p className="font-semibold text-[15px]">Elige un avatar para continuar</p>
+            <p className="font-semibold text-[15px]">{i18next.t('sala:DashboardTrainer.eligeUnAvatarPara')}</p>
             <p className="text-[13px] text-texto-2 leading-snug mt-0.5">
-              Debes elegir tu avatar antes de poder entrar a una partida.
+              {i18next.t('sala:DashboardTrainer.debesElegirTuAvatar')}
             </p>
           </div>
         </div>
@@ -78,11 +79,11 @@ export default function DashboardTrainer() {
           {[1, 2].map(i => <div key={i} className="h-[104px] rounded-[20px] bg-relleno animate-pulse" />)}
         </div>
       ) : partidas.length === 0 ? (
-        <Vacio titulo="Sin partidas asignadas"
-          detalle="Ahora mismo no estás en ninguna partida activa. Pídele a tu Master que te agregue a una." />
+        <Vacio titulo={i18next.t('sala:DashboardTrainer.sinPartidasAsignadas')}
+          detalle={i18next.t('sala:DashboardTrainer.ahoraMismoNoEstas')} />
       ) : (
         <section className="flex flex-col gap-1.5">
-          <h3 className="text-[13px] font-semibold text-texto-2 uppercase tracking-[.03em] px-4">Elige tu partida</h3>
+          <h3 className="text-[13px] font-semibold text-texto-2 uppercase tracking-[.03em] px-4">{i18next.t('sala:DashboardTrainer.eligeTuPartida')}</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             {partidas.map((p, i) => (
               <button key={p.id_partida} type="button" onClick={() => handleSelect(p)} disabled={!hasAvatar}

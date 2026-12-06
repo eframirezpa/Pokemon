@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import i18next from 'i18next'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { LogOut, Plus, UserCircle, Check, LogIn, Eye } from 'lucide-react'
 import { apiFetch } from '../api'
@@ -76,9 +77,9 @@ export default function PartidaLobby() {
   // Pasos para poder entrar: se marcan solos según lo que ya hay
   const algunoConPokemon = personajes.some(p => pokemonByChar[p.id_personaje]?.length > 0 || p.personaje_get_starter_pokemon)
   const pasos = [
-    { titulo: 'Crea tu personaje', corto: 'Personaje', hecho: personajes.length > 0 },
-    { titulo: 'Elige su Pokémon inicial', corto: 'Pokémon', hecho: algunoConPokemon },
-    { titulo: 'Entra a la partida', corto: 'Entrar', hecho: false, actual: !!selectedHasPokemon },
+    { titulo: i18next.t('sala:PartidaLobby.creaTuPersonaje'), corto: 'Personaje', hecho: personajes.length > 0 },
+    { titulo: i18next.t('sala:PartidaLobby.eligeSuPokemonInicial'), corto: 'Pokémon', hecho: algunoConPokemon },
+    { titulo: i18next.t('sala:PartidaLobby.entraALaPartida'), corto: 'Entrar', hecho: false, actual: !!selectedHasPokemon },
   ]
 
   return (
@@ -89,19 +90,19 @@ export default function PartidaLobby() {
                          bg-fondo/85 backdrop-blur-xl backdrop-saturate-150 border-b border-separador">
         <div className="min-w-0">
           <p className="font-semibold text-[15px] truncate">{nombre}</p>
-          <p className="text-xs text-texto-2">Sala de espera</p>
+          <p className="text-xs text-texto-2">{i18next.t('sala:PartidaLobby.salaDeEspera')}</p>
         </div>
         <Boton variante="peligro" tamano="sm" onClick={() => navigate('/dashboard/trainer')}>
-          <LogOut size={14} /> Salir
+          <LogOut size={14} /> {' '}{i18next.t('sala:PartidaLobby.salir')}
         </Boton>
       </header>
 
       <Pagina className="max-w-3xl">
-        <CabeceraPagina titulo="Tus personajes"
-          accion={<Boton onClick={() => setShowWizard(true)} className="self-start sm:self-auto"><Plus size={16} /> Crear personaje</Boton>} />
+        <CabeceraPagina titulo={i18next.t('sala:PartidaLobby.tusPersonajes')}
+          accion={<Boton onClick={() => setShowWizard(true)} className="self-start sm:self-auto"><Plus size={16} /> {' '}{i18next.t('sala:PartidaLobby.crearPersonaje')}</Boton>} />
 
         {/* Pasos */}
-        <ol className="grid grid-cols-3 gap-2" aria-label="Pasos para entrar">
+        <ol className="grid grid-cols-3 gap-2" aria-label={i18next.t('sala:PartidaLobby.pasosParaEntrar')}>
           {pasos.map((p, i) => (
             <li key={p.titulo} className={`rounded-grupo px-2.5 sm:px-3 py-2.5 flex items-center gap-2 sm:gap-2.5 min-w-0 ${p.actual ? 'bg-acento text-white' : 'bg-superficie'}`}>
               <span className={`w-6 h-6 rounded-full grid place-items-center text-xs font-bold shrink-0 ${
@@ -120,8 +121,8 @@ export default function PartidaLobby() {
             {[1, 2].map(i => <div key={i} className="h-[118px] rounded-[20px] bg-relleno animate-pulse" />)}
           </div>
         ) : personajes.length === 0 ? (
-          <Vacio titulo="Aún no tienes personajes" detalle="Crea uno para poder entrar a la partida."
-            accion={<Boton className="mt-2" onClick={() => setShowWizard(true)}><Plus size={16} /> Crear personaje</Boton>} />
+          <Vacio titulo={i18next.t('sala:PartidaLobby.aunNoTienesPersonajes')} detalle={i18next.t('sala:PartidaLobby.creaUnoParaPoder')}
+            accion={<Boton className="mt-2" onClick={() => setShowWizard(true)}><Plus size={16} /> {' '}{i18next.t('sala:PartidaLobby.crearPersonaje')}</Boton>} />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {personajes.map(p => {
@@ -140,8 +141,8 @@ export default function PartidaLobby() {
                         {isSel ? <Check size={18} strokeWidth={3} /> : <UserCircle size={20} />}
                       </span>
                       <span className="min-w-0">
-                        <span className="block font-semibold text-[17px] tracking-[-.01em] truncate">{p.nombre_personaje || 'Sin nombre'}</span>
-                        <span className="block text-[13px] text-texto-2">Nivel {p.personaje_level ?? 1}</span>
+                        <span className="block font-semibold text-[17px] tracking-[-.01em] truncate">{p.nombre_personaje || i18next.t('sala:PartidaLobby.sinNombre')}</span>
+                        <span className="block text-[13px] text-texto-2">{i18next.t('sala:PartidaLobby.nivel', { v: p.personaje_level ?? 1 })}</span>
                       </span>
                     </button>
 
@@ -159,12 +160,12 @@ export default function PartidaLobby() {
                           onError={e => { e.target.style.opacity = '0.3' }}
                         />
                       ) : p.personaje_get_starter_pokemon ? (
-                        <span className="text-xs text-texto-2 italic px-2" title="Ya recibió su Pokémon inicial">
-                          Sin Pokémon
+                        <span className="text-xs text-texto-2 italic px-2" title={i18next.t('sala:PartidaLobby.yaRecibioSuPokemon')}>
+                          {i18next.t('sala:PartidaLobby.sinPokemon')}
                         </span>
                       ) : (
                         <Boton variante="tintado" tamano="sm" onClick={() => setAddPokemonFor(p.id_personaje)}>
-                          <Plus size={14} /> Pokémon inicial
+                          <Plus size={14} /> {' '}{i18next.t('sala:PartidaLobby.pokemonInicial')}
                         </Boton>
                       )}
                     </div>
@@ -173,7 +174,7 @@ export default function PartidaLobby() {
                   <button type="button" onClick={() => setViewChar(p.id_personaje)}
                     className="w-full h-10 flex items-center justify-center gap-1.5 text-[13px] font-medium text-tinte
                                border-t border-separador hover:bg-relleno transition-colors">
-                    <Eye size={14} /> Ver ficha completa
+                    <Eye size={14} /> {' '}{i18next.t('sala:PartidaLobby.verFichaCompleta')}
                   </button>
                 </div>
               )
@@ -184,13 +185,13 @@ export default function PartidaLobby() {
         {/* Entrar */}
         <div className="mt-2 flex flex-col items-center gap-2">
           <Boton tamano="lg" onClick={handleEnter} disabled={!selected || !selectedHasPokemon} className="sm:max-w-xs">
-            <LogIn size={18} /> Entrar a la partida
+            <LogIn size={18} /> {' '}{i18next.t('sala:PartidaLobby.entrarALaPartida')}
           </Boton>
           {!selected && personajes.length > 0 && (
-            <p className="text-[13px] text-texto-2">Toca un personaje para elegirlo.</p>
+            <p className="text-[13px] text-texto-2">{i18next.t('sala:PartidaLobby.tocaUnPersonajePara')}</p>
           )}
           {selected && !selectedHasPokemon && (
-            <p className="text-[13px] text-aviso">Este personaje necesita al menos un Pokémon para entrar.</p>
+            <p className="text-[13px] text-aviso">{i18next.t('sala:PartidaLobby.estePersonajeNecesitaAl')}</p>
           )}
         </div>
       </Pagina>

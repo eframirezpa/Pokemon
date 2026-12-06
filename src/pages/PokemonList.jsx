@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import PokemonDetailPanel from '../components/PokemonDetailPanel'
 import FichaPokemonCompleta from '../components/pokedex/FichaPokemonCompleta'
 import { apiFetch } from '../api'
@@ -66,10 +67,11 @@ function FilaPokemon({ pk, activa, onClick }) {
 // pagina: se monta como pantalla de la app (con la barra lateral) y crece con
 // la ventana. Sin ella va dentro de una ventana de alto fijo (sala, creación
 // del Pokémon) y la lista se desplaza por dentro.
-export default function PokemonList({ title = 'Pokémon', onPick = null, starter = false, onChoose = null, moveDetail = false, onReady = null, initialSelectedId = null, initialInvokedLevel = null, pagina = false }) {
+export default function PokemonList({ title = null, onPick = null, starter = false, onChoose = null, moveDetail = false, onReady = null, initialSelectedId = null, initialInvokedLevel = null, pagina = false }) {
   const navigate = useNavigate()
   const [inicial] = useState(() => leerEstado(pagina))
   const [pokemon, setPokemon]           = useState([])
+  const { t } = useTranslation('catalogo')
   const [total, setTotal]               = useState(0)
   const [loading, setLoading]           = useState(true)
   const [search, setSearch]             = useState(inicial.search)
@@ -157,26 +159,26 @@ export default function PokemonList({ title = 'Pokémon', onPick = null, starter
 
   /* ── cabecera + filtros ── */
   const Header = (
-    <CabeceraPagina titulo={title}
-      subtitulo={loading ? 'Cargando…' : `Mostrando ${fromItem}–${toItem} de ${total}`}
-      accion={<Buscador valor={search} onChange={cambiarBusqueda} placeholder="Buscar pokémon" etiqueta="Buscar pokémon" />}>
+    <CabeceraPagina titulo={title ?? t('pokedex.titulo')}
+      subtitulo={loading ? t('cargando') : t('mostrando', { desde: fromItem, hasta: toItem, total })}
+      accion={<Buscador valor={search} onChange={cambiarBusqueda} placeholder={t('pokedex.buscar')} />}>
       <Capsulas>
-        <Capsula activa={selectedType === ''} onClick={() => handleTypeSelect('')}>Todos</Capsula>
-        {types.map(t => {
-          const bg = TYPE_COLORS[t.pokemon_types_name]?.bg ?? '#888888'
+        <Capsula activa={selectedType === ''} onClick={() => handleTypeSelect('')}>{t('todos')}</Capsula>
+        {types.map(tp => {
+          const bg = TYPE_COLORS[tp.pokemon_types_name]?.bg ?? '#888888'
           return (
-            <Capsula key={t.pokemon_types_id} activa={selectedType === t.pokemon_types_name}
-              onClick={() => handleTypeSelect(t.pokemon_types_name)} color={bg} colorTexto={textoSobreColor(bg)}>
-              {t.pokemon_types_name}
+            <Capsula key={tp.pokemon_types_id} activa={selectedType === tp.pokemon_types_name}
+              onClick={() => handleTypeSelect(tp.pokemon_types_name)} color={bg} colorTexto={textoSobreColor(bg)}>
+              {tp.pokemon_types_name}
             </Capsula>
           )
         })}
       </Capsulas>
       {/* Talla: segunda fila, debajo de los tipos */}
       <Capsulas>
-        <Capsula activa={selectedSize === ''} onClick={() => handleSizeSelect('')}>Todas las tallas</Capsula>
+        <Capsula activa={selectedSize === ''} onClick={() => handleSizeSelect('')}>{t('pokedex.todasTallas')}</Capsula>
         {SIZES.map(sz => (
-          <Capsula key={sz} activa={selectedSize === sz} onClick={() => handleSizeSelect(sz)}>{sz}</Capsula>
+          <Capsula key={sz} activa={selectedSize === sz} onClick={() => handleSizeSelect(sz)}>{t(`tallas.${sz}`)}</Capsula>
         ))}
       </Capsulas>
     </CabeceraPagina>
@@ -190,7 +192,7 @@ export default function PokemonList({ title = 'Pokémon', onPick = null, starter
       </div>
     )
     : pokemon.length === 0
-      ? <Vacio titulo="No se encontraron pokémon" detalle="Prueba con otro nombre o quita algún filtro." />
+      ? <Vacio titulo={t('pokedex.vacio')} detalle={t('pruebaOtroFiltros')} />
       : (
         <div className="bg-superficie rounded-grupo overflow-hidden">
           {pokemon.map(pk => {
@@ -240,7 +242,7 @@ export default function PokemonList({ title = 'Pokémon', onPick = null, starter
           al pasar a una evolución vuelve a empezar desde arriba. */}
       {ampliado && (
         <div key={ampliado} className="fixed inset-0 z-[66] overflow-y-auto bg-fondo text-texto animate-velo">
-          <FichaPokemonCompleta id={ampliado} etiquetaVolver="Volver a la Pokédex"
+          <FichaPokemonCompleta id={ampliado} etiquetaVolver={t('pokedex.volverPokedex')}
             nivel={ampliado === initialSelectedId ? initialInvokedLevel : null}
             onVolver={() => setAmpliado(null)} onIrA={setAmpliado} />
         </div>

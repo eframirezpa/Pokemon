@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import i18next from 'i18next'
 import { climaPorClave } from '../../lib/clima'
 
 /* El clima activo y, al pulsarlo, sus reglas. Lo ve toda la mesa. */
@@ -8,7 +9,7 @@ export function ClimaChip({ clima }) {
   if (!c) return null
   return (
     <div className="pointer-events-auto flex flex-col items-center">
-      <button onClick={() => setAbierto(a => !a)} title="Ver las reglas del clima"
+      <button onClick={() => setAbierto(a => !a)} title={i18next.t('sala:ClimaChip.verLasReglasDel')}
         className="modo-oscuro cristal flex items-center gap-1.5 rounded-full h-8 px-3.5 text-[13px] font-semibold text-white"
         style={{ borderColor: c.color }}>
         <span aria-hidden>{c.icono}</span> {c.nombre}
@@ -43,7 +44,7 @@ export function ClimaIcono({ clima, className = '' }) {
   }
   return (
     <>
-      <button ref={ref} onClick={alternar} title={`${c.nombre} · ver sus reglas`}
+      <button ref={ref} onClick={alternar} title={i18next.t('sala:ClimaChip.verSusReglas', { nombre: c.nombre })}
         className={`modo-oscuro cristal shrink-0 flex items-center justify-center w-10 h-10 rounded-full !border-2 text-lg leading-none ${className}`}
         style={{ borderColor: c.color }}>
         <span aria-hidden>{c.icono}</span>

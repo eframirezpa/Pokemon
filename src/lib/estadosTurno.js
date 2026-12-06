@@ -1,6 +1,7 @@
 // Datos para procesar los estados al inicio y al final del turno
 // (components/partida/EstadosTurno.jsx es la ventana).
 import { apiFetch } from '../api'
+import i18next from 'i18next'
 import {
   clavesEstados, danoPorTurno, tiradasFinTurno, tiradasInicioTurno, avisosInicioTurno,
   resolverFinTurno, resolverInicioTurno,
@@ -24,7 +25,7 @@ export async function criaturasJugador({ personajeId, pokemonInvocado }) {
       const str = stats.find(x => x.key === 'STR')
       const dex = stats.find(x => x.key === 'DEX')
       out.push({
-        clave: `t-${personajeId}`, tipo: 'trainer', ids: { personajeId }, nombre: d.nombre_personaje || 'Tu entrenador',
+        clave: `t-${personajeId}`, tipo: 'trainer', ids: { personajeId }, nombre: d.nombre_personaje || i18next.t('reglas:estadosTurno.tuEntrenador'),
         claves: clavesEstados(d.personaje_estados), meta: d.personaje_estados_meta || null,
         hp: hpValues(d).cur, prof, bonoStr: (Number(str?.mod) || 0) + (str?.prof ? prof : 0),
         mods: { str: Number(str?.mod) || 0, dex: Number(dex?.mod) || 0 },
@@ -37,11 +38,13 @@ export async function criaturasJugador({ personajeId, pokemonInvocado }) {
       if (tieneAlgo(d.personaje_pokemon_estados, d.personaje_pokemon_estados_meta)) {
         const prof = Number(d.pokemon_proficient) || 2
         out.push({
-          clave: `p-${pokemonInvocado}`, tipo: 'pokemon', ids: { personajeId, idpp: pokemonInvocado }, nombre: d.pokemon_apodo || 'Tu Pokémon',
+          clave: `p-${pokemonInvocado}`, tipo: 'pokemon', ids: { personajeId, idpp: pokemonInvocado }, nombre: d.pokemon_apodo || i18next.t('reglas:estadosTurno.tuPokemon'),
           claves: clavesEstados(d.personaje_pokemon_estados), meta: d.personaje_pokemon_estados_meta || null,
           hp: Number(d.pokemon_current_hp ?? d.pokemon_hp) || 0, prof,
           bonoStr: statModPokemon(d, 'str') + (d.stats?.pokemon_stats_str_prof ? prof : 0),
           mods: { str: statModPokemon(d, 'str'), dex: statModPokemon(d, 'dex') },
+          // Guru nv 5: la tabla de Confuso se tira dos veces y vale la mayor
+          confusoMayor: !!d.confuso_mayor_de_dos,
         })
       }
     } catch { /* idem */ }

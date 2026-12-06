@@ -1,6 +1,7 @@
 // Avisos del evento y del modo lucha: alerta Hielo y Fuego, textos de inicio, HP reclamado u otorgado, premio y paneles de lucha.
 // Salió de PartidaRoom.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { useSala } from './salaContext'
+import i18next from 'i18next'
 import { Flame, Snowflake } from 'lucide-react'
 import { PlayerCard } from '../PartyPanel'
 import BarraTurno from '../BarraTurno'
@@ -14,7 +15,7 @@ export default function AvisosEvento({ fightChars, fightMsg, introPhase, isPhone
       {eventActive && (
         <div className="fixed left-[7.75rem] bottom-3.5 z-[45] flex items-center gap-1.5 bg-acento text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg border border-tinte/60">
           <Snowflake size={14} className="text-cyan-200" />
-          <span>Hielo y Fuego</span>
+          <span>{i18next.t('sala:AvisosEvento.hieloYFuego')}</span>
           <Flame size={14} className="text-orange-300" />
         </div>
       )}
@@ -23,7 +24,7 @@ export default function AvisosEvento({ fightChars, fightMsg, introPhase, isPhone
       {!isMaster && introPhase === 1 && (
         <div className="pointer-events-none fixed inset-0 z-[47] flex items-center justify-center p-6">
           <p className="max-w-2xl text-center text-3xl md:text-4xl font-black text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] animate-event-pop">
-            ¡Ha llegado el Master de Masters Rave!
+            {i18next.t('sala:AvisosEvento.haLlegadoElMaster')}
           </p>
         </div>
       )}
@@ -31,7 +32,7 @@ export default function AvisosEvento({ fightChars, fightMsg, introPhase, isPhone
         <div className="pointer-events-none fixed inset-0 z-[47] flex items-center justify-center p-6">
           <p className="flex items-center justify-center gap-3 max-w-2xl text-center text-3xl md:text-4xl font-black text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] animate-event-pop">
             <Snowflake size={36} className="text-cyan-200 shrink-0" />
-            <span>Ha iniciado el evento Hielo y Fuego</span>
+            <span>{i18next.t('sala:AvisosEvento.haIniciadoElEvento')}</span>
             <Flame size={36} className="text-orange-300 shrink-0" />
           </p>
         </div>
@@ -41,7 +42,7 @@ export default function AvisosEvento({ fightChars, fightMsg, introPhase, isPhone
       {!isMaster && showHit && (
         <div className="pointer-events-none fixed inset-0 z-[46] flex items-center justify-center p-6">
           <p className="max-w-2xl text-center text-2xl md:text-3xl font-black text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] animate-event-pop">
-            Rave a reclamado 1 HP de los Luchadores
+            {i18next.t('sala:AvisosEvento.raveAReclamado1')}
           </p>
         </div>
       )}
@@ -50,7 +51,7 @@ export default function AvisosEvento({ fightChars, fightMsg, introPhase, isPhone
       {!isMaster && showHeal && (
         <div className="pointer-events-none fixed inset-0 z-[46] flex items-center justify-center p-6">
           <p className="max-w-2xl text-center text-2xl md:text-3xl font-black text-green-300 drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] animate-event-pop">
-            Rave ha otorgado 1HP a los luchadores ¡En hora buena!
+            {i18next.t('sala:AvisosEvento.raveHaOtorgado1hp')}
           </p>
         </div>
       )}
@@ -58,10 +59,10 @@ export default function AvisosEvento({ fightChars, fightMsg, introPhase, isPhone
       {/* Aviso de premio (Yoyo Nordico) durante 5s, solo para el personaje premiado */}
       {!isMaster && showPrize && (
         <div className="pointer-events-none fixed inset-0 z-[46] flex flex-col items-center justify-center gap-4 p-6">
-          <img src="/evento0/yoyo.png" alt="Yoyo Nordico"
+          <img src="/evento0/yoyo.png" alt={i18next.t('sala:AvisosEvento.yoyoNordico')}
             className="w-40 h-40 object-contain drop-shadow-[0_4px_24px_rgba(0,0,0,0.8)] animate-event-pop" />
           <p className="max-w-md text-center text-2xl md:text-3xl font-black text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] animate-event-pop">
-            Felicitaciones, obtuviste un Yoyo Nordico
+            {i18next.t('sala:AvisosEvento.felicitacionesObtuvisteUnYoyo')}
           </p>
         </div>
       )}
@@ -70,7 +71,7 @@ export default function AvisosEvento({ fightChars, fightMsg, introPhase, isPhone
       {!isMaster && fight.active && fightMsg && (
         <div className="pointer-events-none fixed inset-0 z-[42] flex items-center justify-center p-6">
           <p className="max-w-2xl text-center text-2xl md:text-3xl font-black text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] animate-event-pop">
-            Los jugadores {fight.players.map(p => p.nombre).join(' y ')} deberán pelear a muerte para la diversión de los Masters de Masters
+            {i18next.t('sala:AvisosEvento.losJugadoresDeberanPelear', { v: fight.players.map(p => p.nombre).join(' y ') })}
           </p>
         </div>
       )}

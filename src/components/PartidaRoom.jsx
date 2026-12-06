@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
+import i18next from 'i18next'
 import { SalaContext } from './partidaRoom/salaContext'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AlertTriangle, WifiOff } from 'lucide-react'
@@ -168,7 +169,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
     if (!delta) return
     const hacer = (total) => ({
       clave: `vida-${tipo}-${uid}`, total,
-      texto: `${total < 0 ? `${-total} de daño` : `${total} de curación`} a ${nombre}`,
+      texto: `${total < 0 ? i18next.t('sala:PartidaRoom.deDano', { v: -total }) : i18next.t('sala:PartidaRoom.deCuracion', { total })} a ${nombre}`,
       revertir: () => (tipo === 'pokemon' ? handleHpChange : handleNpcHp)(uid, -total),
       fundir: (ult) => { const t = (ult.total || 0) + delta; return t ? hacer(t) : null },
     })
@@ -180,7 +181,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
     setPilaDeshacer(l => l.slice(0, -1))
     deshaciendo.current = true
     try { await u.revertir() } catch { /* si falla, queda como estaba */ } finally { deshaciendo.current = false }
-    sendActivity(`El DM deshizo: ${u.texto}`, 'master', 'mensaje')
+    sendActivity(i18next.t('sala:PartidaRoom.elDmDeshizo', { texto: u.texto }), 'master', 'mensaje')
   }
 
   // ── Clima: daño al final del turno (arena y granizo provocados por un Pokémon) ──
@@ -194,7 +195,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
         const d = danoClimaFinTurno(clima, climaMeta, [p.type1, p.type2])
         if (!d) continue
         handleHpChange(p.uid, -d.dano)
-        sendActivity(`${p.hidden ? 'Un Pokémon salvaje' : p.name} sufre ${d.texto}`, 'master', 'ataque')
+        sendActivity(`${p.hidden ? i18next.t('sala:PartidaRoom.unPokemonSalvaje') : p.name} sufre ${d.texto}`, 'master', 'ataque')
       }
       return
     }
@@ -208,7 +209,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
       const d = danoClimaFinTurno(clima, climaMeta, tipos)
       if (!d) return
       await apiFetch(`/personaje/${personajeId}/pokemon/${pokemonInvocado}/combate`, { method: 'PATCH', body: JSON.stringify({ delta_hp: -d.dano }) })
-      sendActivity(`${pk.pokemon_apodo || pk.pokemon_name || 'Tu Pokémon'} sufre ${d.texto}`, 'trainer', 'ataque')
+      sendActivity(`${pk.pokemon_apodo || pk.pokemon_name || i18next.t('sala:PartidaRoom.tuPokemon')} sufre ${d.texto}`, 'trainer', 'ataque')
       sendPartyUpdateTotal()
     } catch { /* sin datos no se aplica */ }
   }
@@ -220,8 +221,8 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
     try {
       const res = await apiFetch(`/partida/${id}/captura-auto`, { method: 'PATCH', body: JSON.stringify({ activa }) })
       if (!res.ok) throw new Error()
-      sendActivity(activa ? 'Captura automática activada: la pokébola pide tirada de Animal Handling'
-                          : 'Captura automática desactivada: el DM decide las capturas', 'master', 'mensaje')
+      sendActivity(activa ? i18next.t('sala:PartidaRoom.capturaAutomaticaActivadaLa')
+                          : i18next.t('sala:PartidaRoom.capturaAutomaticaDesactivadaEl'), 'master', 'mensaje')
     } catch {
       sendCapturaAuto(!activa)
     }
@@ -439,7 +440,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
   // "Solo anunciar": mientras siga oculto no se delata quién atacó, solo que alguien lo hizo
   const anunciarAtaqueNpc = (npc) => {
     if (!npc) return
-    sendActivity(npc.hidden ? 'Un jugador ha atacado' : `El jugador ${npc.name} ha atacado`, 'master', 'ataque')
+    sendActivity(npc.hidden ? i18next.t('sala:PartidaRoom.unJugadorHaAtacado') : i18next.t('sala:PartidaRoom.elJugadorHaAtacado', { name: npc.name }), 'master', 'ataque')
   }
 
   const handleCast = (pokemon, moveName, moveType) => {
@@ -449,8 +450,8 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
     const move = (pokemon.moves || []).find(m => m.move_name === moveName)
     if (move) { setAtaqueDm({ atacante: pokemon, move }); return }
     // Si está oculto, los jugadores no deben ver el nombre real (solo lo ve el master en su panel)
-    const displayName = pokemon.hidden ? 'el pokemon' : pokemon.name
-    sendMasterMessage(`${displayName} ha usado el movimiento ${moveName}`)
+    const displayName = pokemon.hidden ? i18next.t('sala:PartidaRoom.elPokemon') : pokemon.name
+    sendMasterMessage(i18next.t('sala:PartidaRoom.haUsadoElMovimiento', { displayName, moveName }))
     sendAttack({ pokemonName: pokemon.name, moveName, type: moveType, hidden: !!pokemon.hidden, sprite: pokemon.sprite, talla: pokemon.talla, origenClave: `campo-${pokemon.uid}` })
   }
 
@@ -459,7 +460,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
 
   return (
     <SalaContext.Provider value={sala}>
-    <DadosProvider nombre={isMaster ? 'El DM' : (nombreJugador || user?.user_name || 'Alguien')}
+    <DadosProvider nombre={isMaster ? i18next.t('comun:nombres.elDm') : (nombreJugador || user?.user_name || i18next.t('comun:nombres.alguien'))}
       puedeOcultar={isMaster}
       onTirada={(t) => sendTirada({ ...t, user_id: user?.user_id })}>
     <div className={`modo-oscuro fixed inset-0 flex flex-col text-white overflow-hidden bg-[#0B0B0F] ${ocultarIconos ? 'iconos-ocultos' : ''} ${temblor ? 'animate-sala-temblor' : ''}`}
@@ -474,7 +475,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
         <div role="status" aria-live="polite"
           className="fixed top-2 left-1/2 -translate-x-1/2 z-[150] flex items-center gap-2 h-9 px-4 rounded-full
                      bg-[#3A1D1D] border border-peligro/60 text-[13px] font-semibold text-white shadow-lg animate-conexion">
-          <WifiOff size={15} className="text-peligro" /> Sin conexión con la mesa · reconectando…
+          <WifiOff size={15} className="text-peligro" /> {' '}{i18next.t('sala:PartidaRoom.sinConexionConLa')}
         </div>
       )}
 

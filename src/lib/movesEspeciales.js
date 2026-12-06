@@ -1,3 +1,4 @@
+import i18next from 'i18next'
 // Movimientos con requerimientos especiales que la app no resuelve sola: la
 // ventana del ataque muestra un aviso para hablarlo con el DM.
 // Claves: moves.move_name_id.
@@ -16,6 +17,6 @@ const clave = (m) => String(m?.move_name_id || m?.move_name || '').trim().toLowe
 /** Lista de avisos del movimiento (vacía si no tiene requerimientos especiales) */
 export const requerimientosEspeciales = (m) => {
   const avisos = []
-  if (VARIOS_ATAQUES.has(clave(m))) avisos.push('Este movimiento hace más de un ataque, habla con tu DM.')
+  if (VARIOS_ATAQUES.has(clave(m))) avisos.push(i18next.t('reglas:movesEspeciales.esteMovimientoHaceMas'))
   return avisos
 }

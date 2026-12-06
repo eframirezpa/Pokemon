@@ -1,0 +1,9 @@
+{
+  "boton": "Parche {{version}}",
+  "botonAyuda": "Novedades de la versión actual",
+  "actual": "Parche actual",
+  "version": "Versión {{version}}",
+  "entendido": "Entendido",
+  "verAnteriores": "Ver parches anteriores",
+  "ocultarAnteriores": "Ocultar parches anteriores"
+}

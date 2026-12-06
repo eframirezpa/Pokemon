@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import i18next from 'i18next'
 import { X, UserPlus, Trash2 } from 'lucide-react'
 import { apiFetch } from '../api'
 
@@ -35,7 +36,7 @@ export default function PartidaUsuariosPanel({ partida, onClose }) {
       })
       if (!res.ok) { const d = await res.json(); setError(d.error || 'Error'); return }
       await load()
-    } catch { setError('Error de conexión') }
+    } catch { setError(i18next.t('sala:PartidaUsuariosPanel.errorDeConexion')) }
     finally { setAdding(false) }
   }
 
@@ -54,7 +55,7 @@ export default function PartidaUsuariosPanel({ partida, onClose }) {
       <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja shadow-hoja w-full max-w-md">
         <div className="bg-superficie px-6 py-4 flex items-center justify-between rounded-t-2xl">
           <div>
-            <h2 className="text-white font-bold">Usuarios de la partida</h2>
+            <h2 className="text-white font-bold">{i18next.t('sala:PartidaUsuariosPanel.usuariosDeLaPartida')}</h2>
             <p className="text-texto-2 text-xs mt-0.5">{partida.nombre_partida}</p>
           </div>
           <button onClick={onClose} className="text-texto-2 hover:text-white"><X size={20} /></button>
@@ -63,14 +64,14 @@ export default function PartidaUsuariosPanel({ partida, onClose }) {
         <div className="p-5 space-y-4">
           {/* Agregar usuario */}
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-texto-2 uppercase tracking-wide">Agregar usuario</p>
+            <p className="text-xs font-semibold text-texto-2 uppercase tracking-wide">{i18next.t('sala:PartidaUsuariosPanel.agregarUsuario')}</p>
             <div className="flex gap-2">
               <select
                 value={selectedId}
                 onChange={e => setSelectedId(e.target.value)}
                 className="flex-1 px-3 py-2 border border-separador rounded-xl text-sm bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50"
               >
-                <option value="">Seleccionar usuario...</option>
+                <option value="">{i18next.t('sala:PartidaUsuariosPanel.seleccionarUsuario')}</option>
                 {disponibles.map(u => (
                   <option key={u.user_id} value={u.user_id}>
                     {u.user_name} ({u.role_name})
@@ -86,7 +87,7 @@ export default function PartidaUsuariosPanel({ partida, onClose }) {
               </button>
             </div>
             {disponibles.length === 0 && !loading && (
-              <p className="text-xs text-texto-2">No hay usuarios disponibles para agregar.</p>
+              <p className="text-xs text-texto-2">{i18next.t('sala:PartidaUsuariosPanel.noHayUsuariosDisponibles')}</p>
             )}
             {error && <p className="text-xs text-peligro">{error}</p>}
           </div>
@@ -94,12 +95,12 @@ export default function PartidaUsuariosPanel({ partida, onClose }) {
           {/* Lista de miembros */}
           <div className="space-y-2">
             <p className="text-xs font-semibold text-texto-2 uppercase tracking-wide">
-              Miembros ({miembros.length})
+              {i18next.t('sala:PartidaUsuariosPanel.miembros', { length: miembros.length })}
             </p>
             {loading
-              ? <p className="text-xs text-texto-2">Cargando...</p>
+              ? <p className="text-xs text-texto-2">{i18next.t('sala:PartidaUsuariosPanel.cargando')}</p>
               : miembros.length === 0
-                ? <p className="text-xs text-texto-2">No hay usuarios en esta partida aún.</p>
+                ? <p className="text-xs text-texto-2">{i18next.t('sala:PartidaUsuariosPanel.noHayUsuariosEn')}</p>
                 : (
                   <ul className="space-y-1.5 max-h-56 overflow-y-auto">
                     {miembros.map(u => (
@@ -123,7 +124,7 @@ export default function PartidaUsuariosPanel({ partida, onClose }) {
 
           <button onClick={onClose}
             className="w-full py-2 border border-separador rounded-xl text-sm text-texto-2 hover:bg-relleno transition-colors">
-            Cerrar
+            {i18next.t('sala:PartidaUsuariosPanel.cerrar')}
           </button>
         </div>
       </div>

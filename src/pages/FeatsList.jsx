@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { txt } from '../lib/txt'
+import { useTranslation } from 'react-i18next'
 import { CabeceraPagina, Buscador, Pagina, ListaCatalogo } from '../components/ui/Pagina'
 import { CeldaDesplegable, Dato } from '../components/ui/ListaAgrupada'
 import { useSearchParams } from 'react-router-dom'
@@ -6,6 +8,7 @@ import { apiFetch } from '../api'
 
 export default function FeatsList() {
   const [items, setItems]     = useState([])
+  const { t } = useTranslation('catalogo')
   const [loading, setLoading] = useState(true)
   const [search, setSearch]   = useState('')
   const [expandedId, setExpandedId] = useState(null)
@@ -32,20 +35,20 @@ export default function FeatsList() {
 
   return (
     <Pagina>
-      <CabeceraPagina titulo="Rasgos" subtitulo={loading ? 'Cargando…' : `${filtered.length} rasgos`}
-        accion={<Buscador valor={search} onChange={setSearch} placeholder="Buscar" etiqueta="Buscar" />} />
-      <ListaCatalogo cargando={loading} vacio="No se encontraron rasgos">
+      <CabeceraPagina titulo={t('rasgos.titulo')} subtitulo={loading ? t('cargando') : t('rasgos.cuenta', { count: filtered.length })}
+        accion={<Buscador valor={search} onChange={setSearch} />} />
+      <ListaCatalogo cargando={loading} vacio={t('rasgos.vacio')}>
         {filtered.map(n => {
           const open = expandedId === n.feat_id
           return (
             <CeldaDesplegable key={n.feat_id} titulo={n.feat_name}
-              subtitulo={[n.feat_type, n.feat_prerequisite && `Requiere: ${n.feat_prerequisite}`].filter(Boolean).join(' · ') || null}
+              subtitulo={[n.feat_type, n.feat_prerequisite && t('rasgos.requiere', { req: n.feat_prerequisite })].filter(Boolean).join(' · ') || null}
               abierta={open} onToggle={() => setExpandedId(open ? null : n.feat_id)}>
               <div className="space-y-1">
-                {n.feat_benefits && <Dato etiqueta="Beneficios">{n.feat_benefits}</Dato>}
-                {n.feat_ability_score_increase && <Dato etiqueta="Aumento de atributo">{n.feat_ability_score_increase}</Dato>}
-                {n.feat_is_repeatable === 1 && <p className="text-ok font-semibold">✓ Repetible</p>}
-                {n.feat_notes && <Dato etiqueta="Notas">{n.feat_notes}</Dato>}
+                {n.feat_benefits && <Dato etiqueta={t('rasgos.beneficios')}>{txt(n, 'feat_benefits')}</Dato>}
+                {n.feat_ability_score_increase && <Dato etiqueta={t('rasgos.aumentoAtributo')}>{n.feat_ability_score_increase}</Dato>}
+                {n.feat_is_repeatable === 1 && <p className="text-ok font-semibold">{t('rasgos.repetible')}</p>}
+                {n.feat_notes && <Dato etiqueta={t('notas')}>{txt(n, 'feat_notes')}</Dato>}
               </div>
             </CeldaDesplegable>
           )

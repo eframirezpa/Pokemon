@@ -1,4 +1,4 @@
-import { tipoItem } from '../../lib/tiposItem'
+import { tipoItem, etiquetaTipoItem } from '../../lib/tiposItem'
 import { textoSobreColor } from '../../lib/partidaShared'
 
 // Etiqueta del tipo de un item (Berry, Medicina, TM…), con el texto oscuro o
@@ -10,7 +10,7 @@ export default function ItemTypeBadge({ type }) {
   return (
     <span className="inline-block px-2 py-0.5 rounded-full text-[12px] leading-[1.3] font-bold whitespace-nowrap"
       style={{ backgroundColor: bg, color: textoSobreColor(bg) }}>
-      {t?.label ?? type}
+      {etiquetaTipoItem(type)}
     </span>
   )
 }

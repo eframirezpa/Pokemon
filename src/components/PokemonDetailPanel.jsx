@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
+import { txt } from '../lib/txt'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { X, ExternalLink } from 'lucide-react'
 import { apiFetch } from '../api'
@@ -28,6 +30,7 @@ function BotonRedondo({ onClick, titulo, children }) {
 // de navegar a la página de consulta.
 export default function PokemonDetailPanel({ id, onClose, onSelectId, onChoose, moveDetail = false, invokedLevel = null, onAmpliar = null }) {
   const navigate  = useNavigate()
+  const { t } = useTranslation(['pokedex', 'catalogo', 'comun'])
   const [pk,       setPk]      = useState(null)
   const [evols,    setEvols]   = useState([])
   const [abilities,setAbils]   = useState({})
@@ -83,9 +86,9 @@ export default function PokemonDetailPanel({ id, onClose, onSelectId, onChoose, 
         {sub && <span className="text-xs text-texto-2 tabular-nums shrink-0">{sub}</span>}
       </div>
       {pk && !pk.error && (
-        <BotonRedondo onClick={() => onAmpliar ? onAmpliar(id) : navigate(`/pokemon/${id}`)} titulo="Ver ficha completa"><ExternalLink size={15} /></BotonRedondo>
+        <BotonRedondo onClick={() => onAmpliar ? onAmpliar(id) : navigate(`/pokemon/${id}`)} titulo={t('verFicha')}><ExternalLink size={15} /></BotonRedondo>
       )}
-      <BotonRedondo onClick={onClose} titulo="Cerrar"><X size={16} strokeWidth={2.4} /></BotonRedondo>
+      <BotonRedondo onClick={onClose} titulo={t('comun:acciones.cerrar')}><X size={16} strokeWidth={2.4} /></BotonRedondo>
     </div>
   )
 
@@ -101,7 +104,7 @@ export default function PokemonDetailPanel({ id, onClose, onSelectId, onChoose, 
 
   if (!pk || pk.error) return (
     <div className="flex flex-col h-full bg-fondo text-texto">
-      {barra('No encontrado')}
+      {barra(t('noEncontradoCorto'))}
     </div>
   )
 
@@ -119,14 +122,14 @@ export default function PokemonDetailPanel({ id, onClose, onSelectId, onChoose, 
   const nivel = invokedLevel ?? pk.pokemon_min_level
   const xp = xpAlAtrapar(nivel, pk.pokemon_sr)
   const info = [
-    ['XP al derrotar', xpAlDerrotar(nivel ?? pk.pokemon_min_level, pk.pokemon_sr)?.toLocaleString()],
-    ['XP al atrapar', xp?.toLocaleString()],
-    ['Talla', pk.pokemon_size],
+    [t('xpDerrotar'), xpAlDerrotar(nivel ?? pk.pokemon_min_level, pk.pokemon_sr)?.toLocaleString()],
+    [t('xpAtrapar'), xp?.toLocaleString()],
+    [t('talla'), t(`catalogo:tallas.${pk.pokemon_size}`, { defaultValue: pk.pokemon_size })],
     ['SR', pk.pokemon_sr],
-    [invokedLevel != null ? 'Nivel' : 'Nivel mín.', nivel],
-    ['Grupo huevo', pk.pokemon_egg_group],
-    ['Género', genderLabel(pk.pokemon_gender)],
-    ['Bioma', pk.pokemon_habitat_biomes],
+    [invokedLevel != null ? t('nivel') : t('nivelMin'), nivel],
+    [t('grupoHuevo'), pk.pokemon_egg_group],
+    [t('genero'), genderLabel(pk.pokemon_gender)],
+    [t('bioma'), pk.pokemon_habitat_biomes],
   ].filter(([, v]) => v != null && v !== '')
 
   // En modo selección (onChoose) no se permite navegar a evoluciones
@@ -140,14 +143,14 @@ export default function PokemonDetailPanel({ id, onClose, onSelectId, onChoose, 
       <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4 [&>*]:shrink-0">
         <CabeceraPokemon pk={pk} shiny={shiny} onShiny={() => setShiny(s => !s)} onChoose={onChoose} compacta />
         <Caracteristicas pk={pk} />
-        <ListaAgrupada titulo="Información">
+        <ListaAgrupada titulo={t('informacion')}>
           {info.map(([l, v]) => <FilaDato key={l} etiqueta={l}>{v}</FilaDato>)}
         </ListaAgrupada>
         {pk.pokemon_description && (
-          <p className="text-[13px] italic leading-relaxed text-texto-2 px-1">“{pk.pokemon_description}”</p>
+          <p className="text-[13px] italic leading-relaxed text-texto-2 px-1">“{txt(pk, 'pokemon_description')}”</p>
         )}
         <div>
-          <h3 className="text-[13px] font-semibold text-texto-2 uppercase tracking-[.03em] px-4 pb-1.5">Combate</h3>
+          <h3 className="text-[13px] font-semibold text-texto-2 uppercase tracking-[.03em] px-4 pb-1.5">{t('combate')}</h3>
           <DatosCombate pk={pk} />
         </div>
         <Habilidades entradas={abilityEntries} abilities={abilities} compacta />

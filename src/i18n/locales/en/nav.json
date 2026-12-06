@@ -1,0 +1,42 @@
+{
+  "marca": "Pokemon DnD",
+  "roles": { "master": "Master", "trainer": "Trainer", "espectador": "Spectator" },
+  "menu": {
+    "secciones": "Sections",
+    "inicio": "Home",
+    "manual": "Manual",
+    "jugar": "Play",
+    "misPartidas": "My games",
+    "abrir": "Open the menu",
+    "cerrar": "Close the menu",
+    "cambiarAvatar": "Change avatar",
+    "miCuenta": "My account",
+    "miCuentaAyuda": "My account: email, password and language",
+    "cerrarSesion": "Log out",
+    "creditos": "Created by <1>Efrain Ramirez</1> & <3>Gustavo Quintero</3>"
+  },
+  "grupos": { "trainer": "Trainer", "pokemon": "Pokémon", "items": "Items" },
+  "enlaces": {
+    "armaduras":         { "label": "Armor",             "desc": "Protection types and AC" },
+    "trasfondos":        { "label": "Backgrounds",       "desc": "Stories and origin skills" },
+    "rasgosTrainer":     { "label": "Feats",             "desc": "Origin and general feats" },
+    "origenes":          { "label": "Origins",           "desc": "Where the trainer comes from" },
+    "especializaciones": { "label": "Specializations",   "desc": "Affinity with a Pokémon type" },
+    "rutas":             { "label": "Paths",             "desc": "The trainer's path and its features" },
+    "tiposArma":         { "label": "Weapon Types",      "desc": "Weapon categories and their damage" },
+    "propiedadesArma":   { "label": "Weapon Prop.",      "desc": "Special weapon properties" },
+    "vinculos":          { "label": "Bonds",             "desc": "Loyalty levels with Pokémon" },
+    "pokedex":           { "label": "Pokédex",           "desc": "1,139 creatures with D&D 5e stats" },
+    "rasgosPokemon":     { "label": "Feats",             "desc": "Pokémon-only feats" },
+    "naturalezas":       { "label": "Natures",           "desc": "Personality and combat affinities" },
+    "movimientos":       { "label": "Moves",             "desc": "Combat attacks and abilities" },
+    "items":             { "label": "Items",             "desc": "Objects, potions and equipment" }
+  },
+  "inicio": {
+    "lema": "Rules reference, Pokédex and games",
+    "iniciarSesion": "Log in",
+    "manualTitulo": "Game manual",
+    "manualDesc": "How to create your account and character, move around the room and fight. Searchable.",
+    "sesionExpirada": "Your session expired. Log in again to continue."
+  }
+}

@@ -2,7 +2,8 @@
 // Salió de PokemonWizard.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 
 
-export const STEPS = ['Básicos', 'Stats', 'Iniciales', 'Movimientos', 'Pasivas', 'Confirmación']
+// Claves de wizard:pokemon.pasos.<clave>; la descripción de cada stat está en wizard:stats.<label>
+export const STEPS = ['basicos', 'stats', 'iniciales', 'movimientos', 'pasivas', 'confirmacion']
 // Habilidades pasivas visibles (no ocultas) del Pokémon
 export const nonHiddenAbilities = (pk) => !pk ? [] : [
   !pk.pokemon_ability_1_is_hidden && pk.pokemon_ability_1,
@@ -26,12 +27,12 @@ export const fmtSign = v => (Number(v) >= 0 ? `+${v}` : `${v}`)
 export const natureHasEffect = n => n && n.nature_effect_increase && n.nature_effect_increase !== '-'
 
 export const STAT_FIELDS = [
-  { key: 'dex', label: 'DEX', name: 'Dexterity',    desc: 'Agilidad, reflejos, equilibrio, sigilo, precisión, coordinación y reacción ante peligro.' },
-  { key: 'str', label: 'STR', name: 'Strength',     desc: 'Fuerza física, cargar peso, empujar, trepar con fuerza, sujetar, romper objetos y usar fuerza bruta.' },
-  { key: 'con', label: 'CON', name: 'Constitution', desc: 'Salud, resistencia física, aguante, veneno, cansancio, clima extremo y Hit Points.' },
-  { key: 'int', label: 'INT', name: 'Intelligence', desc: 'Memoria, lógica, estudio, análisis, tecnología, investigación y conocimiento técnico.' },
-  { key: 'wis', label: 'WIS', name: 'Wisdom',       desc: 'Percepción, intuición, instinto, supervivencia, lectura de intenciones y conexión con el entorno.' },
-  { key: 'cha', label: 'CHA', name: 'Charisma',     desc: 'Presencia, liderazgo, encanto, confianza, intimidación, persuasión, actuación y vínculos sociales.' },
+  { key: 'dex', label: 'DEX', name: 'Dexterity' },
+  { key: 'str', label: 'STR', name: 'Strength' },
+  { key: 'con', label: 'CON', name: 'Constitution' },
+  { key: 'int', label: 'INT', name: 'Intelligence' },
+  { key: 'wis', label: 'WIS', name: 'Wisdom' },
+  { key: 'cha', label: 'CHA', name: 'Charisma' },
 ]
 export const fmtMod = m => (m >= 0 ? `+${m}` : `${m}`)
 export const PROF = 2 // bono de competencia del Pokémon (nivel 1)

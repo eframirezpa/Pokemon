@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import i18next from 'i18next'
 import { SkipForward, ChevronRight } from 'lucide-react'
 import { API_BASE_URL } from '../api'
 
@@ -71,7 +72,7 @@ export default function PartidaPresentacion({ partida, onFinish }) {
         className="absolute top-5 right-5 z-10 h-9 px-4 rounded-full flex items-center gap-1.5 text-white text-sm font-semibold
                    bg-[rgba(44,44,46,.6)] backdrop-blur-xl border border-white/15 hover:bg-[rgba(44,44,46,.8)] transition-colors"
       >
-        <SkipForward size={15} /> Saltar
+        <SkipForward size={15} /> {' '}{i18next.t('sala:PartidaPresentacion.saltar')}
       </button>
 
       {/* Texto + controles — sobre la imagen, parte inferior */}
@@ -98,8 +99,8 @@ export default function PartidaPresentacion({ partida, onFinish }) {
                      px-8 rounded-full text-base font-semibold transition-colors shadow-[0_8px_24px_rgba(127,0,178,.5)]"
         >
           {current < slides.length - 1
-            ? <><ChevronRight size={18} /> Siguiente</>
-            : <>Entrar a la partida</>
+            ? <><ChevronRight size={18} /> {' '}{i18next.t('sala:PartidaPresentacion.siguiente')}</>
+            : <>{i18next.t('sala:PartidaPresentacion.entrarALaPartida')}</>
           }
         </button>
       </div>

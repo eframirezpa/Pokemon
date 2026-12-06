@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import i18next from 'i18next'
 import { X, Upload, Image } from 'lucide-react'
 import { apiFetch } from '../api'
 
@@ -43,8 +44,8 @@ function SpriteField({ label, preview, onChange }) {
           : <div className="w-14 h-14 bg-relleno rounded-lg flex items-center justify-center"><Image size={20} className="text-texto-2" /></div>
         }
         <div>
-          <p className="text-xs font-medium text-texto flex items-center gap-1"><Upload size={12} /> Subir imagen</p>
-          <p className="text-[12px] text-texto-2 mt-0.5">{preview ? 'Haz clic para cambiar' : 'JPG, PNG, GIF...'}</p>
+          <p className="text-xs font-medium text-texto flex items-center gap-1"><Upload size={12} /> {' '}{i18next.t('sala:PartidaForm.subirImagen')}</p>
+          <p className="text-[12px] text-texto-2 mt-0.5">{preview ? i18next.t('sala:PartidaForm.hazClicParaCambiar') : 'JPG, PNG, GIF...'}</p>
         </div>
       </div>
       <input ref={ref} type="file" accept="image/*" className="hidden" onChange={e => onChange(e.target.files[0])} />
@@ -92,7 +93,7 @@ export default function PartidaForm({ partida, onClose, onSaved }) {
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!isEdit && (!sprites.sprite1 || !sprites.sprite2 || !sprites.sprite3)) {
-      setError('Los 3 sprites son obligatorios'); return
+      setError(i18next.t('sala:PartidaForm.los3SpritesSon')); return
     }
     setError(''); setSaving(true)
     try {
@@ -112,10 +113,10 @@ export default function PartidaForm({ partida, onClose, onSaved }) {
         body: fd,
       })
       const data = await res.json()
-      if (!res.ok) { setError(data.error || 'Error al guardar'); return }
+      if (!res.ok) { setError(data.error || i18next.t('sala:PartidaForm.errorAlGuardar')); return }
       onSaved(data)
     } catch {
-      setError('Error de conexión')
+      setError(i18next.t('sala:PartidaForm.errorDeConexion'))
     } finally {
       setSaving(false)
     }
@@ -125,21 +126,21 @@ export default function PartidaForm({ partida, onClose, onSaved }) {
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
       <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja shadow-hoja w-full max-w-lg my-4">
         <div className="bg-acento px-6 py-4 flex items-center justify-between rounded-t-2xl">
-          <h2 className="text-white font-bold">{isEdit ? 'Editar Partida' : 'Nueva Partida'}</h2>
+          <h2 className="text-white font-bold">{isEdit ? i18next.t('sala:PartidaForm.editarPartida') : i18next.t('sala:PartidaForm.nuevaPartida')}</h2>
           <button onClick={onClose} className="text-white/70 hover:text-white"><X size={20} /></button>
         </div>
 
         <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4 max-h-[75vh] overflow-y-auto">
-          <Field label="Nombre de la partida" name="nombre"       value={fields.nombre}       onChange={handleField} />
-          <Field label="Descripción"           name="descripcion" value={fields.descripcion}  onChange={handleField} textarea />
+          <Field label={i18next.t('sala:PartidaForm.nombreDeLaPartida')} name="nombre"       value={fields.nombre}       onChange={handleField} />
+          <Field label={i18next.t('sala:PartidaForm.descripcion')}           name="descripcion" value={fields.descripcion}  onChange={handleField} textarea />
 
           {[1, 2, 3].map(n => (
             <div key={n} className="space-y-3 p-3 bg-superficie rounded-xl border border-separador">
-              <p className="text-xs font-semibold text-texto-2 uppercase tracking-wide">Sección {n}</p>
-              <Field label={`Título ${n}`}  name={`titulo${n}`}  value={fields[`titulo${n}`]}  onChange={handleField} />
-              <Field label={`Leyenda ${n}`} name={`leyenda${n}`} value={fields[`leyenda${n}`]} onChange={handleField} textarea />
+              <p className="text-xs font-semibold text-texto-2 uppercase tracking-wide">{i18next.t('sala:PartidaForm.seccion', { n })}</p>
+              <Field label={i18next.t('sala:PartidaForm.titulo', { n })}  name={`titulo${n}`}  value={fields[`titulo${n}`]}  onChange={handleField} />
+              <Field label={i18next.t('sala:PartidaForm.leyenda', { n })} name={`leyenda${n}`} value={fields[`leyenda${n}`]} onChange={handleField} textarea />
               <SpriteField
-                label={`Sprite ${n}${!isEdit ? ' *' : ''}`}
+                label={i18next.t('sala:PartidaForm.sprite', { n, v: !isEdit ? ' *' : '' })}
                 preview={previews[`sprite${n}`]}
                 onChange={file => handleSprite(`sprite${n}`, file)}
               />
@@ -153,11 +154,11 @@ export default function PartidaForm({ partida, onClose, onSaved }) {
           <div className="flex gap-2 pt-1 pb-1">
             <button type="button" onClick={onClose}
               className="flex-1 py-2.5 border border-separador rounded-xl text-sm text-texto-2 hover:bg-relleno transition-colors">
-              Cancelar
+              {i18next.t('sala:PartidaForm.cancelar')}
             </button>
             <button type="submit" disabled={saving}
               className="flex-1 py-2.5 bg-acento hover:bg-acento-hover text-white rounded-xl text-sm font-medium transition-colors disabled:opacity-60">
-              {saving ? 'Comprimiendo y guardando...' : isEdit ? 'Guardar cambios' : 'Crear partida'}
+              {saving ? i18next.t('sala:PartidaForm.comprimiendoYGuardando') : isEdit ? i18next.t('sala:PartidaForm.guardarCambios') : i18next.t('sala:PartidaForm.crearPartida')}
             </button>
           </div>
         </form>

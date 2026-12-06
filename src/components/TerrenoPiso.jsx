@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import i18next from 'i18next'
 import { createPortal } from 'react-dom'
 import { Info, X } from 'lucide-react'
 
@@ -17,13 +18,12 @@ function TerrenoPopup({ terreno, onClose }) {
       <div className="bg-gray-800 border border-gray-700 rounded-2xl w-full max-w-[40rem] shadow-2xl overflow-hidden">
         <div className="px-4 py-3 border-b border-gray-700 flex items-center justify-between">
           <h3 className="font-bold text-sm flex items-center gap-2" style={{ color: colorTerreno(terreno) }}>
-            <span className="w-3 h-3 rounded-full" style={{ backgroundColor: colorTerreno(terreno) }} /> Terreno: {terreno}
+            <span className="w-3 h-3 rounded-full" style={{ backgroundColor: colorTerreno(terreno) }} /> {' '}{i18next.t('modales:TerrenoPiso.terreno', { terreno })}
           </h3>
           <button onClick={onClose} className="text-texto-2 hover:text-white"><X size={16} /></button>
         </div>
         <p className="px-4 py-3 text-xs text-gray-300 leading-relaxed">
-          Está en terreno <span className="font-bold text-white">{terreno}</span>. Los bonos y
-          debilidades que aplique el terreno los define el DM en la narrativa.
+          {i18next.t('modales:TerrenoPiso.estaEnTerreno')}{' '} <span className="font-bold text-white">{terreno}</span>{i18next.t('modales:TerrenoPiso.losBonosYDebilidades')}
         </p>
       </div>
     </div>
@@ -59,7 +59,7 @@ export default function TerrenoPiso({ terreno, width = 44, reservar = false }) {
           maskImage: 'linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0))',
           borderRadius: '50% 50% 0 0 / 30% 30% 0 0',
         }} />
-      <button onClick={e => { e.stopPropagation(); setAbierto(true) }} title={`Terreno: ${terreno}`}
+      <button onClick={e => { e.stopPropagation(); setAbierto(true) }} title={i18next.t('modales:TerrenoPiso.terreno', { terreno })}
         className="flex items-center justify-center gap-0.5 hover:brightness-125 transition-[filter] shrink-0"
         style={{
           width, height: alto, borderRadius: '50%', color: '#fff',

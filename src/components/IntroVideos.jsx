@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import i18next from 'i18next'
 import { SkipForward, Volume2, VolumeX } from 'lucide-react'
 
 // Intro de la partida: una secuencia de etapas encadenadas con fundido a negro.
@@ -20,15 +21,15 @@ import { SkipForward, Volume2, VolumeX } from 'lucide-react'
 // Etiquetas libres para los clips que faltan:
 //   'Sé astuto'  ·  'Sé leal'  ·  'Sé implacable'
 const ETAPAS = [
-  { tipo: 'video',  src: '/Videos/Rave.mp4',      texto: 'Sé fuerte' },
+  { tipo: 'video',  src: '/Videos/Rave.mp4',      get texto() { return i18next.t('sala:IntroVideos.seaFuerte') } },
   {
     tipo: 'imagen', src: '/Videos/Opening.png',
     duracion: 5000,
-    linea1: 'Vastara no pregunta quién eres.',
-    linea2: 'Pregunta quién serás.',
+    get linea1() { return i18next.t('sala:IntroVideos.linea1') },
+    get linea2() { return i18next.t('sala:IntroVideos.linea2') },
   },
-  { tipo: 'video',  src: '/Videos/KAIA.mp4',      texto: 'Sé veloz'  },
-  { tipo: 'video',  src: '/Videos/USNavy.mp4',    texto: 'Sé audaz'  },
+  { tipo: 'video',  src: '/Videos/KAIA.mp4',      get texto() { return i18next.t('sala:IntroVideos.seaVeloz') }  },
+  { tipo: 'video',  src: '/Videos/USNavy.mp4',    get texto() { return i18next.t('sala:IntroVideos.seaAudaz') }  },
 ]
 
 // Tiempos en milisegundos
@@ -167,19 +168,19 @@ export default function IntroVideos({ onFinish }) {
       <div className="absolute top-5 right-5 z-10 flex items-center gap-1">
         <button
           onClick={alternarSonido}
-          title={silencio ? 'Activar sonido' : 'Silenciar'}
+          title={silencio ? i18next.t('modales:IntroVideos.activarSonido') : i18next.t('modales:IntroVideos.silenciar')}
           className="flex items-center gap-1.5 text-white/70 hover:text-white text-sm
                      px-3 py-1.5 rounded-lg hover:bg-white/10 backdrop-blur-sm transition-all"
         >
           {silencio ? <VolumeX size={16} /> : <Volume2 size={16} />}
-          <span className="hidden sm:inline">{silencio ? 'Sonido' : 'Silencio'}</span>
+          <span className="hidden sm:inline">{silencio ? i18next.t('modales:IntroVideos.sonido') : i18next.t('modales:IntroVideos.silencio')}</span>
         </button>
         <button
           onClick={onFinish}
           className="flex items-center gap-1.5 text-white/70 hover:text-white text-sm
                      px-3 py-1.5 rounded-lg hover:bg-white/10 backdrop-blur-sm transition-all"
         >
-          <SkipForward size={15} /> Skip
+          <SkipForward size={15} /> {' '}{i18next.t('modales:IntroVideos.skip')}
         </button>
       </div>
     </div>

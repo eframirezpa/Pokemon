@@ -1,3 +1,5 @@
+import { leerIdioma } from './lib/idioma'
+
 const BASE      = import.meta.env.VITE_API_URL  ?? '/api'
 export const API_BASE_URL = BASE.replace(/\/api$/, '')
 
@@ -30,6 +32,8 @@ export function apiFetch(path, options = {}) {
   const headers    = {
     ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...(token && { Authorization: `Bearer ${token}` }),
+    // El idioma elegido: el servidor lo usa para lo que responde en texto
+    'Accept-Language': leerIdioma(),
     ...options.headers,
   }
   return fetch(`${BASE}${path}`, { ...options, headers }).then(res => {

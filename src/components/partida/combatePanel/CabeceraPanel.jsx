@@ -1,6 +1,7 @@
 // Cabecera del panel de combate: dados de golpe, fórmula, inspiración, estados y atajos.
 // Salió de CombatePanel.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import Sigla from '../../ui/Sigla'
+import i18next from 'i18next'
 import { Backpack, Pencil, Sword } from 'lucide-react'
 import { InspiradoInfoButton } from '../../InspiradoAura'
 import { EstadoTrigger } from '../../EstadosControl'
@@ -18,7 +19,7 @@ export default function CabeceraPanel({ bonoRuta, estadosTitle, getObjetivos, hi
             <div className="flex items-center justify-between gap-2 bg-superficie rounded-lg px-2 py-1.5 min-w-0">
               <div className="flex items-center gap-1 min-w-0">
                 {/* El lápiz solo ajusta lo que queda: el total sale del nivel. */}
-                <button onClick={() => onManageHitDice?.()} title="Ajustar dados de golpe"
+                <button onClick={() => onManageHitDice?.()} title={i18next.t('sala:CabeceraPanel.ajustarDadosDeGolpe')}
                   className="shrink-0 text-texto-2 hover:text-tinte transition-colors">
                   <Pencil size={13} />
                 </button>
@@ -42,7 +43,7 @@ export default function CabeceraPanel({ bonoRuta, estadosTitle, getObjetivos, hi
                 setObjetivos(getObjetivos?.() || [])
                 setVerFormula(Math.max(0, Math.round(panelRef.current?.getBoundingClientRect().top ?? 0)))
               }}
-              title="Fórmula de ataque"
+              title={i18next.t('sala:CabeceraPanel.formulaDeAtaque')}
               className="shrink-0 flex items-center gap-1 bg-superficie hover:bg-relleno-2
                          text-texto hover:text-white rounded-lg px-2 py-1.5 transition-colors">
               <Sword size={13} />
@@ -70,7 +71,7 @@ export default function CabeceraPanel({ bonoRuta, estadosTitle, getObjetivos, hi
             {onHeldItems && (
               /* Misma estética que el icono lateral de mochila. A 36px y no a
                  40 para que case con el sprite que lleva al lado. */
-              <button onClick={onHeldItems} title="Held items"
+              <button onClick={onHeldItems} title={i18next.t('sala:CabeceraPanel.heldItems')}
                 className={`${ICONO_REDONDO} w-9 h-9`}>
                 <Backpack size={17} />
               </button>

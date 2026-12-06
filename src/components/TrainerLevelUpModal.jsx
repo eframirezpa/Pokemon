@@ -5,6 +5,7 @@
 // o varias features separadas por coma en trainer_levels.trainer_level_features,
 // y cada una se pinta distinta. El backend valida lo mismo que se valida aquí.
 import { useState, useEffect, useMemo } from 'react'
+import i18next from 'i18next'
 import { Plus, Minus, Award } from 'lucide-react'
 import { apiFetch } from '../api'
 import MasterPokemonFeats from './MasterPokemonFeats'
@@ -106,12 +107,12 @@ export default function TrainerLevelUpModal({ personajeId, pending, onConfirmed 
   const rollOk  = Number.isFinite(rollNum) && rollNum >= 1 && (dadoMax === 0 || rollNum <= dadoMax)
 
   const faltante = (() => {
-    if (!rollOk) return 'Falta la tirada del dado de golpe'
-    if (has(F.ASI) && restantes !== 0) return `Faltan ${restantes} punto(s) por repartir`
-    if (has(F.SPEC) && !specSel) return 'Elige una especialización'
-    if (has(F.RESOLVE) && !savSel && (p.saving_disponibles || []).length > 0) return 'Elige una tirada de salvación'
-    if (has(F.BOON) && boonElegido.length === 0) return 'Elige un rasgo'
-    if (has(F.PATH) && !pathSel) return 'Elige tu clase'
+    if (!rollOk) return i18next.t('ficha:TrainerLevelUpModal.faltaLaTiradaDel')
+    if (has(F.ASI) && restantes !== 0) return i18next.t('ficha:TrainerLevelUpModal.faltanPuntoSPor', { restantes })
+    if (has(F.SPEC) && !specSel) return i18next.t('ficha:TrainerLevelUpModal.eligeUnaEspecializacion')
+    if (has(F.RESOLVE) && !savSel && (p.saving_disponibles || []).length > 0) return i18next.t('ficha:TrainerLevelUpModal.eligeUnaTiradaDe')
+    if (has(F.BOON) && boonElegido.length === 0) return i18next.t('ficha:TrainerLevelUpModal.eligeUnRasgo')
+    if (has(F.PATH) && !pathSel) return i18next.t('ficha:TrainerLevelUpModal.eligeTuClase')
     // Los bonos de ruta que exigen elegir: solo aplican si ya hay ruta. En el
     // nivel 2 la ruta se está eligiendo ahora, así que los suyos salen del
     // catálogo cargado en el select, no del pendiente.
@@ -119,12 +120,12 @@ export default function TrainerLevelUpModal({ personajeId, pending, onConfirmed 
       const r = b.regla
       if (r?.modo !== 'elegir') continue
       const n = (pathSkills[b.path_bonus_id] || []).length
-      if (n !== r.cuantas) return `Elige ${r.cuantas} habilidad(es) del rasgo de ruta`
+      if (n !== r.cuantas) return i18next.t('ficha:TrainerLevelUpModal.eligeHabilidadEsDel', { cuantas: r.cuantas })
     }
     const pideStat = bonosDelNivel.find(b => b.regla?.modo === 'stat_choice')
-    if (pideStat && !statsRuta[pideStat.path_bonus_id]) return 'Elige una característica'
+    if (pideStat && !statsRuta[pideStat.path_bonus_id]) return i18next.t('ficha:TrainerLevelUpModal.eligeUnaCaracteristica')
     if (bonosDelNivel.some(b => b.regla?.modo === 'spec_extra') && !pathSpec) {
-      return 'Elige la especialización del rasgo de ruta'
+      return i18next.t('ficha:TrainerLevelUpModal.eligeLaEspecializacionDel')
     }
     return null
   })()
@@ -153,11 +154,11 @@ export default function TrainerLevelUpModal({ personajeId, pending, onConfirmed 
         { method: 'POST', body: JSON.stringify(body) })
       if (!res.ok) {
         const j = await res.json().catch(() => ({}))
-        setError(j.error || 'No se pudo confirmar')
+        setError(j.error || i18next.t('ficha:TrainerLevelUpModal.noSePudoConfirmar'))
         return
       }
       onConfirmed()
-    } catch { setError('No se pudo confirmar') }
+    } catch { setError(i18next.t('ficha:TrainerLevelUpModal.noSePudoConfirmar')) }
     // El indicador se apaga PASE LO QUE PASE, también al confirmar bien.
     //
     // Antes solo se apagaba en los caminos de error, y el de éxito confiaba en
@@ -172,8 +173,8 @@ export default function TrainerLevelUpModal({ personajeId, pending, onConfirmed 
     <div className="fixed inset-0 z-[140] flex items-end sm:items-center justify-center sm:p-4 bg-black/50 animate-velo">
       <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-lg max-h-[90vh] flex flex-col shadow-hoja overflow-hidden">
         <div className="px-5 py-4 border-b border-separador shrink-0 bg-acento text-white">
-          <p className="text-[11px] font-bold uppercase tracking-widest opacity-80">Subiste de nivel</p>
-          <h3 className="text-xl font-black">Nivel {p.lvl}</h3>
+          <p className="text-[11px] font-bold uppercase tracking-widest opacity-80">{i18next.t('ficha:TrainerLevelUpModal.subisteDeNivel')}</p>
+          <h3 className="text-xl font-black">{i18next.t('ficha:TrainerLevelUpModal.nivel', { lvl: p.lvl })}</h3>
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
@@ -185,49 +186,48 @@ export default function TrainerLevelUpModal({ personajeId, pending, onConfirmed 
 
           {/* Dado de golpe: se tira en todos los niveles, como en los Pokémon.
               Lo tirado sube el HP máximo y el actual a la vez. */}
-          <Bloque titulo={`Dado de golpe${p.hit_dice ? ` (${p.hit_dice})` : ''}`}>
+          <Bloque titulo={i18next.t('ficha:TrainerLevelUpModal.dadoDeGolpe', { v: p.hit_dice ? ` (${p.hit_dice})` : '' })}>
             <p className="text-xs text-texto-2 mb-2">
-              Arroja un dado de d{dadoMax || '?'} y escribe el resultado. Se suma a tu vida
-              máxima y actual, junto con tu modificador de CON.
+              {i18next.t('ficha:TrainerLevelUpModal.arrojaUnDadoDe', { v: dadoMax || '?' })}
             </p>
             <div className="flex items-center gap-2">
               <input type="number" min={1} max={dadoMax || undefined} value={hpRoll}
                 onChange={e => setHpRoll(e.target.value)} readOnly={hpFijo} placeholder={`1 a ${dadoMax || '?'}`}
                 className="w-28 px-3 py-2 text-sm text-texto border border-separador rounded-lg bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
-              {!hpFijo && <BotonDado notacion={dadoMax ? `1d${dadoMax}` : null} etiqueta="Dado de golpe (subida de nivel)"
+              {!hpFijo && <BotonDado notacion={dadoMax ? `1d${dadoMax}` : null} etiqueta={i18next.t('ficha:TrainerLevelUpModal.dadoDeGolpeSubida')}
                 onResultado={v => { setHpRoll(String(v)); setHpFijo(true) }} className="w-9 h-9" />}
-              {hpFijo && <span className="text-[12px] text-texto-2">Tirado con la app: queda este resultado.</span>}
+              {hpFijo && <span className="text-[12px] text-texto-2">{i18next.t('ficha:TrainerLevelUpModal.tiradoConLaApp')}</span>}
             </div>
             {hpRoll !== '' && !rollOk && (
-              <p className="text-[12px] text-tinte font-medium mt-1">Debe ser un número entre 1 y {dadoMax}.</p>
+              <p className="text-[12px] text-tinte font-medium mt-1">{i18next.t('ficha:TrainerLevelUpModal.debeSerUnNumero', { dadoMax })}</p>
             )}
           </Bloque>
 
           {/* 1. Control Upgrade — informa el cambio de SR */}
           {has(F.CONTROL) && (
-            <Bloque titulo="Control Upgrade">
-              <p className="text-xs text-texto-2">Species Rating máximo que puedes controlar</p>
+            <Bloque titulo={i18next.t('ficha:TrainerLevelUpModal.controlUpgrade')}>
+              <p className="text-xs text-texto-2">{i18next.t('ficha:TrainerLevelUpModal.speciesRatingMaximoQue')}</p>
               <DeA antes={p.max_sr_previo} despues={p.max_sr} unidad="SR" />
             </Bloque>
           )}
 
           {/* 4. Pokeslot — informa el cambio de ranuras */}
           {has(F.POKESLOT) && (
-            <Bloque titulo="Pokéslot">
-              <p className="text-xs text-texto-2">Ranuras de Pokémon en el cinturón</p>
+            <Bloque titulo={i18next.t('ficha:TrainerLevelUpModal.pokeslot')}>
+              <p className="text-xs text-texto-2">{i18next.t('ficha:TrainerLevelUpModal.ranurasDePokemonEn')}</p>
               <DeA antes={p.pokeslots_previo} despues={p.pokeslots} unidad="slots" />
             </Bloque>
           )}
 
           {/* 2. ASI — 2 puntos, mismo manejo que los Pokémon */}
           {has(F.ASI) && (
-            <Bloque titulo="Ability Score Improvement">
+            <Bloque titulo={i18next.t('ficha:TrainerLevelUpModal.abilityScoreImprovement')}>
               <div className="flex items-center justify-between bg-peligro/10 border border-peligro/30 rounded-xl px-4 py-2 mb-2">
-                <span className="text-sm font-bold text-tinte">Puntos disponibles</span>
+                <span className="text-sm font-bold text-tinte">{i18next.t('ficha:TrainerLevelUpModal.puntosDisponibles')}</span>
                 <span className="text-2xl font-black text-tinte">{restantes}</span>
               </div>
               {!stats ? (
-                <p className="text-xs text-texto-2 italic">Cargando atributos...</p>
+                <p className="text-xs text-texto-2 italic">{i18next.t('ficha:TrainerLevelUpModal.cargandoAtributos')}</p>
               ) : (
                 <div className="grid grid-cols-2 gap-2">
                   {STAT_KEYS.map(k => (
@@ -239,9 +239,9 @@ export default function TrainerLevelUpModal({ personajeId, pending, onConfirmed 
                         <span className="text-[12px] text-texto-2 ml-1">({fmtMod(modOf(k))})</span>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        <button onClick={() => dec(k)} disabled={(adds[k] || 0) <= 0} title="Quitar punto"
+                        <button onClick={() => dec(k)} disabled={(adds[k] || 0) <= 0} title={i18next.t('ficha:TrainerLevelUpModal.quitarPunto')}
                           className="w-6 h-6 flex items-center justify-center rounded-md border border-separador text-texto-2 hover:bg-relleno disabled:opacity-30"><Minus size={13} /></button>
-                        <button onClick={() => inc(k)} disabled={restantes <= 0 || valor(k) >= STAT_CAP} title="Agregar punto"
+                        <button onClick={() => inc(k)} disabled={restantes <= 0 || valor(k) >= STAT_CAP} title={i18next.t('ficha:TrainerLevelUpModal.agregarPunto')}
                           className="w-6 h-6 flex items-center justify-center rounded-md bg-acento text-white hover:bg-acento-hover disabled:opacity-30"><Plus size={13} /></button>
                       </div>
                     </div>
@@ -260,7 +260,7 @@ export default function TrainerLevelUpModal({ personajeId, pending, onConfirmed 
                   maxFeats={featsElegidos.length > 0 ? 1 : (usados === 0 ? 1 : 0)} />
                 {featsElegidos.length === 0 && usados > 0 && (
                   <p className="text-[12px] text-texto-2 mt-1">
-                    Un rasgo cuesta los {ASI_PUNTOS} puntos. Quita los que repartiste para poder elegir uno.
+                    {i18next.t('ficha:TrainerLevelUpModal.unRasgoCuestaLos', { ASI_PUNTOS })}
                   </p>
                 )}
               </div>
@@ -270,19 +270,19 @@ export default function TrainerLevelUpModal({ personajeId, pending, onConfirmed 
 
           {/* 3. Specialization — una que no tenga */}
           {has(F.SPEC) && (
-            <Bloque titulo="Especialización">
+            <Bloque titulo={i18next.t('ficha:TrainerLevelUpModal.especializacion')}>
               <SpecPicker specs={specs} valor={specSel} onPick={setSpecSel} />
             </Bloque>
           )}
 
           {/* 5. Trainer's Resolve — proficiencia en una salvación que no tenga */}
           {has(F.RESOLVE) && (
-            <Bloque titulo="Trainer's Resolve">
+            <Bloque titulo={i18next.t('ficha:TrainerLevelUpModal.trainerSResolve')}>
               {(p.saving_disponibles || []).length === 0 ? (
-                <p className="text-xs text-texto-2 italic">Ya eres proficiente en todas las tiradas de salvación.</p>
+                <p className="text-xs text-texto-2 italic">{i18next.t('ficha:TrainerLevelUpModal.yaEresProficienteEn')}</p>
               ) : (
                 <>
-                  <p className="text-xs text-texto-2 mb-2">Ganas proficiencia en una tirada de salvación.</p>
+                  <p className="text-xs text-texto-2 mb-2">{i18next.t('ficha:TrainerLevelUpModal.ganasProficienciaEnUna')}</p>
                   <div className="grid grid-cols-3 gap-1.5">
                     {(p.saving_disponibles || []).map(k => (
                       <button key={k} onClick={() => setSavSel(k)}
@@ -299,16 +299,16 @@ export default function TrainerLevelUpModal({ personajeId, pending, onConfirmed 
 
           {/* 8. Trainer Path — se elige y se muestra, pero todavía no se persiste */}
           {has(F.PATH) && (
-            <Bloque titulo="Escoge tu clase" icon={Award}>
+            <Bloque titulo={i18next.t('ficha:TrainerLevelUpModal.escogeTuClase')} icon={Award}>
               <select value={pathSel} onChange={e => setPathSel(e.target.value)}
                 className="w-full px-3 py-2 text-sm text-texto border border-separador rounded-lg bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50">
-                <option value="" className="text-texto">Elige una ruta...</option>
+                <option value="" className="text-texto">{i18next.t('ficha:TrainerLevelUpModal.eligeUnaRuta')}</option>
                 {paths.map(x => <option key={x.path_id} value={x.path_id} className="text-texto">{x.path_name}</option>)}
               </select>
               <DetallePath path={pathElegido} />
               {pathElegido && bonosDelNivel.length > 0 && (
                 <div className="mt-3 border-t border-separador pt-3">
-                  <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">Lo que ganas ahora</p>
+                  <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">{i18next.t('ficha:TrainerLevelUpModal.loQueGanasAhora')}</p>
                   <BonosDeRuta bonos={bonosDelNivel} skillsList={skillsList}
                     elegidas={pathSkills} setElegidas={setPathSkills} statsRuta={statsRuta} setStatsRuta={setStatsRuta}
                     preview={p.stab_preview} bondPreview={p.bond_preview}
@@ -317,7 +317,7 @@ export default function TrainerLevelUpModal({ personajeId, pending, onConfirmed 
               )}
               {pathElegido && (
                 <p className="text-[12px] text-aviso bg-aviso/10 border border-aviso/30 rounded-lg px-2.5 py-1.5 mt-3">
-                  La ruta no se puede cambiar después.
+                  {i18next.t('ficha:TrainerLevelUpModal.laRutaNoSe')}
                 </p>
               )}
             </Bloque>
@@ -325,10 +325,10 @@ export default function TrainerLevelUpModal({ personajeId, pending, onConfirmed 
 
           {/* 9. Trainer Path Feature — depende de la ruta, que aún no se persiste */}
           {has(F.PATH_FEAT) && (
-            <Bloque titulo={`Rasgo de ruta${p.path_name ? ` — ${p.path_name}` : ''}`} icon={Award}>
+            <Bloque titulo={i18next.t('ficha:TrainerLevelUpModal.rasgoDeRuta', { v: p.path_name ? ` — ${p.path_name}` : '' })} icon={Award}>
               {!p.path_name ? (
                 <p className="text-sm font-bold text-aviso bg-aviso/10 border border-aviso/30 rounded-lg px-3 py-2">
-                  Primero debes elegir tu ruta en el nivel 2.
+                  {i18next.t('ficha:TrainerLevelUpModal.primeroDebesElegirTu')}
                 </p>
               ) : (
                 <>
@@ -353,10 +353,10 @@ export default function TrainerLevelUpModal({ personajeId, pending, onConfirmed 
 
           {/* 6, 7 y Pokemon Tracker — solo aviso */}
           {has(F.BOON) && (
-            <Bloque titulo="Epic Boon" icon={Award}>
-              <p className="text-sm font-bold text-ok mb-2">¡Felicidades, ganaste Epic Boon!</p>
+            <Bloque titulo={i18next.t('ficha:TrainerLevelUpModal.epicBoon')} icon={Award}>
+              <p className="text-sm font-bold text-ok mb-2">{i18next.t('ficha:TrainerLevelUpModal.felicidadesGanasteEpicBoon')}</p>
               <p className="text-xs text-texto-2 mb-2">
-                Elige un rasgo. Los de tipo Epic Boon van primero, sobre fondo verde.
+                {i18next.t('ficha:TrainerLevelUpModal.eligeUnRasgoLos')}
               </p>
               <MasterPokemonFeats
                 feats={boonElegido} setFeats={setBoonElegido} level={p.lvl}
@@ -369,7 +369,7 @@ export default function TrainerLevelUpModal({ personajeId, pending, onConfirmed 
               es donde vive el catálogo de estas mejoras. */}
           {(p.feature_nivel || []).map(f => (
             <Bloque key={f.nombre} titulo={f.nombre} icon={Award}>
-              <p className="text-sm font-bold text-ok mb-1.5">¡Felicidades, ganaste {f.nombre}!</p>
+              <p className="text-sm font-bold text-ok mb-1.5">{i18next.t('ficha:TrainerLevelUpModal.felicidadesGanaste', { nombre: f.nombre })}</p>
               <p className="text-xs text-texto-2 leading-relaxed">{f.texto}</p>
               {/* La expertise entra sola al confirmar. Si aún no era proficiente
                   se le da también la proficiencia: sin ella la expertise no
@@ -377,8 +377,8 @@ export default function TrainerLevelUpModal({ personajeId, pending, onConfirmed 
               {f.nombre === 'Pokemon Tracker' && (
                 <p className="mt-2 text-xs font-semibold text-ok">
                   {p.animal_handling_prof
-                    ? 'Además ganas Expertise en Animal Handling.'
-                    : 'Además ganas proficiencia y Expertise en Animal Handling.'}
+                    ? i18next.t('ficha:TrainerLevelUpModal.ademasGanasExpertiseEn')
+                    : i18next.t('ficha:TrainerLevelUpModal.ademasGanasProficienciaY')}
                 </p>
               )}
             </Bloque>
@@ -389,10 +389,10 @@ export default function TrainerLevelUpModal({ personajeId, pending, onConfirmed 
 
         {/* Sin botón de cerrar: la única salida es confirmar */}
         <div className="px-5 py-3 border-t border-separador flex items-center justify-between gap-3 shrink-0">
-          <span className="text-xs text-texto-2">{faltante || 'Todo listo'}</span>
+          <span className="text-xs text-texto-2">{faltante || i18next.t('ficha:TrainerLevelUpModal.todoListo')}</span>
           <button onClick={() => (has(F.PATH) ? setAlerta(true) : confirmar())} disabled={!!faltante || busy}
             className="flex items-center gap-1.5 text-sm font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-5 py-2 rounded-lg transition-colors">
-            {busy && <PokeballSpinner size={15} />} Confirmar
+            {busy && <PokeballSpinner size={15} />} {' '}{i18next.t('ficha:TrainerLevelUpModal.confirmar')}
           </button>
         </div>
       </div>
@@ -402,22 +402,22 @@ export default function TrainerLevelUpModal({ personajeId, pending, onConfirmed 
         <div className="fixed inset-0 z-[150] flex items-end sm:items-center justify-center sm:p-4 bg-black/50 animate-velo">
           <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-sm shadow-hoja overflow-hidden">
             <div className="px-5 py-4 border-b border-separador">
-              <h3 className="font-bold text-texto">Confirmar ruta</h3>
+              <h3 className="font-bold text-texto">{i18next.t('ficha:TrainerLevelUpModal.confirmarRuta')}</h3>
             </div>
             <div className="px-5 py-4 space-y-2">
               <p className="text-sm text-texto">
-                Vas a elegir <span className="font-bold text-tinte">{pathElegido?.path_name}</span> como tu Trainer Path.
+                {i18next.t('ficha:TrainerLevelUpModal.vasAElegir')}{' '} <span className="font-bold text-tinte">{pathElegido?.path_name}</span> {' '}{i18next.t('ficha:TrainerLevelUpModal.comoTuTrainerPath')}
               </p>
               <p className="text-xs text-aviso bg-aviso/10 border border-aviso/30 rounded-lg px-3 py-2">
-                Esta acción <span className="font-bold">no se puede deshacer</span>.
+                {i18next.t('ficha:TrainerLevelUpModal.estaAccion')}{' '} <span className="font-bold">{i18next.t('ficha:TrainerLevelUpModal.noSePuedeDeshacer')}</span>.
               </p>
             </div>
             <div className="px-5 py-3 border-t border-separador flex items-center justify-end gap-2">
               <button onClick={() => setAlerta(false)} disabled={busy}
-                className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg disabled:opacity-40">Cancelar</button>
+                className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg disabled:opacity-40">{i18next.t('ficha:TrainerLevelUpModal.cancelar')}</button>
               <button onClick={confirmar} disabled={busy}
                 className="flex items-center gap-1.5 text-sm font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 px-4 py-1.5 rounded-lg transition-colors">
-                {busy && <PokeballSpinner size={15} />} Confirmar
+                {busy && <PokeballSpinner size={15} />} {' '}{i18next.t('ficha:TrainerLevelUpModal.confirmar')}
               </button>
             </div>
           </div>

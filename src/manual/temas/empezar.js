@@ -34,7 +34,7 @@ export default [
       { h: '¿Olvidaste la contraseña?' },
       { p: 'En la misma ventana toca **¿Olvidaste tu contraseña?**, escribe tu usuario o correo y te llega un enlace (vale 1 hora). Solo funciona si tu cuenta tiene un correo confirmado; si no, pídele al DM que te la cambie.' },
       { h: 'Mi cuenta' },
-      { p: 'Con la sesión iniciada, en el menú lateral junto a tu nombre está **Mi cuenta**: ahí agregas o cambias tu correo y cambias tu contraseña.' },
+      { p: 'Con la sesión iniciada, en el menú lateral junto a tu nombre está **Mi cuenta**: ahí agregas o cambias tu correo, cambias tu contraseña y eliges el idioma de la app.' },
     ],
     ver: ['partidas'],
   },

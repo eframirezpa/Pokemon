@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import i18next from 'i18next'
 import { X, Plus, Search, Info, AlertTriangle, Trash2 } from 'lucide-react'
 import { apiFetch } from '../api'
 import FeatInfoModal from './FeatInfoModal'
@@ -111,15 +112,15 @@ export default function EditarPersonajeModal({ personajeId, nombre, onClose, onC
       })
       if (!res.ok) {
         const j = await res.json().catch(() => ({}))
-        setError(j.error || 'No se pudo agregar el rasgo')
+        setError(j.error || i18next.t('ficha:EditarPersonajeModal.noSePudoAgregar'))
         return
       }
       await loadFull()
       onChanged?.()
-      onFeatAgregado?.(feat.feat_name || 'un feat')   // queda en el registro de la partida
+      onFeatAgregado?.(feat.feat_name || i18next.t('ficha:EditarPersonajeModal.unFeat'))   // queda en el registro de la partida
       setConfirm(null); setSkilled(null)
     } catch {
-      setError('No se pudo agregar el rasgo')
+      setError(i18next.t('ficha:EditarPersonajeModal.noSePudoAgregar'))
     } finally {
       setBusy(false)
     }
@@ -164,14 +165,14 @@ export default function EditarPersonajeModal({ personajeId, nombre, onClose, onC
       const res = await apiFetch(`/personaje/${personajeId}/feats/${f.personaje_feat_id}`, { method: 'DELETE' })
       if (!res.ok) {
         const j = await res.json().catch(() => ({}))
-        setErrorDel(j.error || 'No se pudo eliminar el rasgo')
+        setErrorDel(j.error || i18next.t('ficha:EditarPersonajeModal.noSePudoEliminar'))
         return
       }
       await loadFull()
       onChanged?.()
       setConfirmDel(null)
     } catch {
-      setErrorDel('No se pudo eliminar el rasgo')
+      setErrorDel(i18next.t('ficha:EditarPersonajeModal.noSePudoEliminar'))
     } finally {
       setBusyDel(false)
     }
@@ -198,14 +199,14 @@ export default function EditarPersonajeModal({ personajeId, nombre, onClose, onC
       })
       if (!res.ok) {
         const j = await res.json().catch(() => ({}))
-        setErrorSpec(j.error || 'No se pudo agregar la especialidad')
+        setErrorSpec(j.error || i18next.t('ficha:EditarPersonajeModal.noSePudoAgregar2'))
         return
       }
       await loadFull()
       onChanged?.()
       setConfirmSpec(null)
     } catch {
-      setErrorSpec('No se pudo agregar la especialidad')
+      setErrorSpec(i18next.t('ficha:EditarPersonajeModal.noSePudoAgregar2'))
     } finally {
       setBusySpec(false)
     }
@@ -217,14 +218,14 @@ export default function EditarPersonajeModal({ personajeId, nombre, onClose, onC
       const res = await apiFetch(`/personaje/${personajeId}/specializations/${spec.specialization_id}`, { method: 'DELETE' })
       if (!res.ok) {
         const j = await res.json().catch(() => ({}))
-        setErrorSpec(j.error || 'No se pudo eliminar la especialidad')
+        setErrorSpec(j.error || i18next.t('ficha:EditarPersonajeModal.noSePudoEliminar2'))
         return
       }
       await loadFull()
       onChanged?.()
       setConfirmSpecDel(null)
     } catch {
-      setErrorSpec('No se pudo eliminar la especialidad')
+      setErrorSpec(i18next.t('ficha:EditarPersonajeModal.noSePudoEliminar2'))
     } finally {
       setBusySpec(false)
     }
@@ -235,13 +236,13 @@ export default function EditarPersonajeModal({ personajeId, nombre, onClose, onC
       onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-lg max-h-[90vh] flex flex-col shadow-hoja overflow-hidden">
         <div className="px-5 py-4 border-b border-separador flex items-center justify-between shrink-0">
-          <h3 className="font-bold text-texto truncate">Editar jugador{nombre ? ` — ${nombre}` : ''}</h3>
+          <h3 className="font-bold text-texto truncate">{i18next.t('ficha:EditarPersonajeModal.editarJugador', { v: nombre ? ` — ${nombre}` : '' })}</h3>
           <button onClick={onClose} className="text-texto-2 hover:text-texto shrink-0 ml-2"><X size={18} /></button>
         </div>
 
         {/* Pestañas */}
         <div className="flex items-center gap-1 px-3 pt-3 border-b border-separador shrink-0">
-          {[['feats', 'Feats'], ['especialidades', 'Especialidades']].map(([key, label]) => (
+          {[['feats', 'Feats'], ['especialidades', i18next.t('comun:nombres.especialidades')]].map(([key, label]) => (
             <button key={key} onClick={() => setTab(key)}
               className={`px-4 py-2 text-sm font-semibold rounded-t-lg border-b-2 -mb-px transition-colors ${
                 tab === key ? 'border-acento text-tinte' : 'border-transparent text-texto-2 hover:text-texto'}`}>
@@ -253,27 +254,27 @@ export default function EditarPersonajeModal({ personajeId, nombre, onClose, onC
         {tab === 'especialidades' ? (
           loading ? (
             <div className="flex items-center justify-center py-20 text-texto-2">
-              <PokeballSpinner size={18} className="mr-2" /> Cargando...
+              <PokeballSpinner size={18} className="mr-2" /> {' '}{i18next.t('ficha:EditarPersonajeModal.cargando')}
             </div>
           ) : (
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
               {/* Agregar una especialidad */}
               <div>
-                <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">Agregar especialidad</p>
+                <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">{i18next.t('ficha:EditarPersonajeModal.agregarEspecialidad')}</p>
                 <div className="relative mb-2">
                   <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-texto-2" />
-                  <input value={specSearch} onChange={e => setSpecSearch(e.target.value)} placeholder="Buscar especialidad..."
+                  <input value={specSearch} onChange={e => setSpecSearch(e.target.value)} placeholder={i18next.t('ficha:EditarPersonajeModal.buscarEspecialidad')}
                     className="w-full pl-8 pr-7 py-1.5 text-sm text-texto border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
                   {specSearch && <button onClick={() => setSpecSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-texto-2"><X size={13} /></button>}
                 </div>
                 {errorSpec && !confirmSpec && !confirmSpecDel && <p className="text-xs text-peligro font-medium mb-2">{errorSpec}</p>}
                 <div className="border border-separador rounded-xl divide-y divide-separador max-h-64 overflow-y-auto">
                   {specAvailable.length === 0 ? (
-                    <p className="text-xs text-texto-2 italic px-3 py-3">Sin especialidades disponibles.</p>
+                    <p className="text-xs text-texto-2 italic px-3 py-3">{i18next.t('ficha:EditarPersonajeModal.sinEspecialidadesDisponibles')}</p>
                   ) : specAvailable.map(s => (
                     <div key={s.specialization_id} className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-relleno">
                       <div className="text-left min-w-0 flex items-center gap-1.5 flex-wrap">
-                        <button onClick={() => setSpecInfo(s)} title="Ver detalle"
+                        <button onClick={() => setSpecInfo(s)} title={i18next.t('ficha:EditarPersonajeModal.verDetalle')}
                           className="text-sm font-medium text-texto truncate underline decoration-dotted decoration-gray-300 underline-offset-2 hover:text-tinte">
                           {s.specialization_name}
                         </button>
@@ -283,7 +284,7 @@ export default function EditarPersonajeModal({ personajeId, nombre, onClose, onC
                       <button onClick={() => { setErrorSpec(''); setConfirmSpec(s) }} disabled={busySpec || specLimit}
                         title={specLimit ? specLimitMsg : undefined}
                         className="shrink-0 flex items-center gap-1 text-xs font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-2.5 py-1 rounded-md transition-colors">
-                        <Plus size={13} /> Agregar
+                        <Plus size={13} /> {' '}{i18next.t('ficha:EditarPersonajeModal.agregar')}
                       </button>
                     </div>
                   ))}
@@ -298,24 +299,24 @@ export default function EditarPersonajeModal({ personajeId, nombre, onClose, onC
 
               {/* Especialidades ya agregadas */}
               <div>
-                <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">Especialidades</p>
+                <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">{i18next.t('ficha:EditarPersonajeModal.especialidades')}</p>
                 {specs.length === 0 ? (
-                  <p className="text-xs text-texto-2 italic">Aún no hay especialidades.</p>
+                  <p className="text-xs text-texto-2 italic">{i18next.t('ficha:EditarPersonajeModal.aunNoHayEspecialidades')}</p>
                 ) : (
                   <div className="space-y-1.5">
                     {specs.map((s, i) => (
                       <div key={s.specialization_id} className="flex items-center justify-between gap-2 bg-superficie border border-separador rounded-lg px-3 py-2">
                         <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                           <span className="text-sm font-semibold text-texto truncate">
-                            <span className="text-texto-2 font-normal mr-1.5">Especialidad {i + 1}:</span>
-                            <button onClick={() => setSpecInfo(s)} title="Ver detalle"
+                            <span className="text-texto-2 font-normal mr-1.5">{i18next.t('ficha:EditarPersonajeModal.especialidad', { v: i + 1 })}</span>
+                            <button onClick={() => setSpecInfo(s)} title={i18next.t('ficha:EditarPersonajeModal.verDetalle')}
                               className="underline decoration-dotted decoration-gray-400 underline-offset-2 hover:text-tinte">
                               {s.specialization_name}
                             </button>
                           </span>
                           <ResolvedBonusBadges bonos={s.bonos} />
                         </div>
-                        <button onClick={() => { setErrorSpec(''); setConfirmSpecDel(s) }} title="Eliminar especialidad"
+                        <button onClick={() => { setErrorSpec(''); setConfirmSpecDel(s) }} title={i18next.t('ficha:EditarPersonajeModal.eliminarEspecialidad')}
                           className="shrink-0 text-texto-2 hover:text-tinte">
                           <Trash2 size={16} />
                         </button>
@@ -328,38 +329,38 @@ export default function EditarPersonajeModal({ personajeId, nombre, onClose, onC
           )
         ) : loading ? (
           <div className="flex items-center justify-center py-20 text-texto-2">
-            <PokeballSpinner size={18} className="mr-2" /> Cargando...
+            <PokeballSpinner size={18} className="mr-2" /> {' '}{i18next.t('ficha:EditarPersonajeModal.cargando')}
           </div>
         ) : (
           <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
             {/* Agregar un rasgo (feats General / Origin) */}
             <div>
-              <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">Agregar rasgo</p>
+              <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">{i18next.t('ficha:EditarPersonajeModal.agregarRasgo')}</p>
               <div className="relative mb-2">
                 <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-texto-2" />
-                <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar rasgo..."
+                <input value={search} onChange={e => setSearch(e.target.value)} placeholder={i18next.t('ficha:EditarPersonajeModal.buscarRasgo')}
                   className="w-full pl-8 pr-7 py-1.5 text-sm text-texto border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
                 {search && <button onClick={() => setSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-texto-2"><X size={13} /></button>}
               </div>
               {error && !confirm && <p className="text-xs text-peligro font-medium mb-2">{error}</p>}
               <div className="border border-separador rounded-xl divide-y divide-separador max-h-64 overflow-y-auto">
                 {available.length === 0 ? (
-                  <p className="text-xs text-texto-2 italic px-3 py-3">Sin rasgos disponibles.</p>
+                  <p className="text-xs text-texto-2 italic px-3 py-3">{i18next.t('ficha:EditarPersonajeModal.sinRasgosDisponibles')}</p>
                 ) : available.map(f => {
                   const status = featStatus(f)
                   return (
                   <div key={f.feat_id} className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-relleno">
-                    <button onClick={() => setFeatInfo(f)} title="Ver detalle"
+                    <button onClick={() => setFeatInfo(f)} title={i18next.t('ficha:EditarPersonajeModal.verDetalle')}
                       className="text-left min-w-0 flex items-center gap-1.5 flex-wrap">
                       <span className="text-sm font-medium text-texto truncate underline decoration-dotted decoration-gray-300 underline-offset-2 hover:text-tinte">{f.feat_name}</span>
-                      {Number(f.feat_is_repeatable) === 1 && <span className="text-[12px] font-bold text-ok bg-ok/10 border border-green-200 rounded px-1 shrink-0">repetible</span>}
+                      {Number(f.feat_is_repeatable) === 1 && <span className="text-[12px] font-bold text-ok bg-ok/10 border border-green-200 rounded px-1 shrink-0">{i18next.t('ficha:EditarPersonajeModal.repetible')}</span>}
                       <FeatBonusBadges bonuses={f.feat_bonuses} />
                       {!status.met && <span className="text-[12px] font-bold text-peligro bg-peligro/10 border border-peligro/30 rounded px-1 shrink-0">{status.reason}</span>}
                     </button>
                     <button onClick={() => openConfirm(f)} disabled={busy || !status.met}
                       title={status.met ? undefined : status.reason}
                       className="shrink-0 flex items-center gap-1 text-xs font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-2.5 py-1 rounded-md transition-colors">
-                      <Plus size={13} /> Agregar
+                      <Plus size={13} /> {' '}{i18next.t('ficha:EditarPersonajeModal.agregar')}
                     </button>
                   </div>
                   )
@@ -369,9 +370,9 @@ export default function EditarPersonajeModal({ personajeId, nombre, onClose, onC
 
             {/* Rasgos extra ya agregados */}
             <div>
-              <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">Rasgos extra</p>
+              <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">{i18next.t('ficha:EditarPersonajeModal.rasgosExtra')}</p>
               {extraFeats.length === 0 ? (
-                <p className="text-xs text-texto-2 italic">Aún no hay rasgos extra.</p>
+                <p className="text-xs text-texto-2 italic">{i18next.t('ficha:EditarPersonajeModal.aunNoHayRasgos')}</p>
               ) : (
                 <div className="space-y-1.5">
                   {extraFeats.map((f, i) => {
@@ -380,22 +381,22 @@ export default function EditarPersonajeModal({ personajeId, nombre, onClose, onC
                     <div key={f.personaje_feat_id} className="flex items-center justify-between gap-2 bg-superficie border border-separador rounded-lg px-3 py-2">
                       <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                         <span className="text-sm font-semibold text-texto truncate">
-                          <span className="text-texto-2 font-normal mr-1.5">Rasgo extra {i + 1}:</span>{f.feat_name}
+                          <span className="text-texto-2 font-normal mr-1.5">{i18next.t('ficha:EditarPersonajeModal.rasgoExtra', { v: i + 1 })}</span>{f.feat_name}
                         </span>
                         {deCreacion && (
                           <span className="text-[12px] font-bold text-texto-2 bg-relleno-2 border border-separador rounded px-1.5 py-0.5">
-                            de la creación
+                            {i18next.t('ficha:EditarPersonajeModal.deLaCreacion')}
                           </span>
                         )}
                         <ResolvedBonusBadges bonos={f.bonos} />
                         <ArmorProfBadges profs={f.armor_profs} />
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <button onClick={() => setFeatInfo(f)} title="Ver detalle" className="text-texto-2 hover:text-tinte">
+                        <button onClick={() => setFeatInfo(f)} title={i18next.t('ficha:EditarPersonajeModal.verDetalle')} className="text-texto-2 hover:text-tinte">
                           <Info size={16} />
                         </button>
                         <button onClick={() => { setErrorDel(''); setConfirmDel(f) }} disabled={deCreacion}
-                          title={deCreacion ? 'Lo otorgan el origen o el background: no se puede quitar' : 'Eliminar rasgo'}
+                          title={deCreacion ? i18next.t('ficha:EditarPersonajeModal.loOtorganElOrigen') : i18next.t('ficha:EditarPersonajeModal.eliminarRasgo')}
                           className="text-texto-2 hover:text-tinte disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:text-texto-2">
                           <Trash2 size={16} />
                         </button>

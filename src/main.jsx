@@ -1,6 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+// Idiomas: tiene que estar listo antes del primer render
+import './i18n'
 import App from './App.jsx'
 import { AuthProvider } from './context/AuthContext'
 

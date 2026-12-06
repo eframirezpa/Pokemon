@@ -8,7 +8,7 @@ export default [
     resumen: 'Qué significa cada sigla de las fichas y los paneles.',
     para: 'todos',
     bloques: [
-      { tabla: { cols: ['Sigla', 'Qué es'], filas: listaGlosario().map(g => [g.sigla, `**${g.nombre}**. ${g.texto}`]) } },
+      { tabla: { cols: ['Sigla', 'Qué es'], get filas() { return listaGlosario().map(g => [g.sigla, `**${g.nombre}**. ${g.texto}`]) } } },
     ],
   },
   {

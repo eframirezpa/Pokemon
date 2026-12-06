@@ -1,0 +1,68 @@
+{
+  "siglas": {
+    "HP": "HP",
+    "AC": "AC",
+    "SR": "SR",
+    "INIT": "INIT",
+    "PROF": "PROF",
+    "STR": "STR",
+    "DEX": "DEX",
+    "CON": "CON",
+    "INT": "INT",
+    "WIS": "WIS",
+    "CHA": "CHA",
+    "STAB": "STAB",
+    "STATS": "STATS",
+    "SKILLS": "SKILLS",
+    "SAVES": "SAVES"
+  },
+  "acciones": {
+    "guardar": "Guardar",
+    "cancelar": "Cancelar",
+    "cerrar": "Cerrar",
+    "guardando": "Guardando…",
+    "reintentar": "Reintentar",
+    "volver": "Volver",
+    "agregar": "Agregar"
+  },
+  "errores": {
+    "conexion": "No se pudo conectar con el servidor"
+  },
+  "ui": {
+    "buscar": "Buscar",
+    "borrarBusqueda": "Borrar búsqueda",
+    "paginacion": "Paginación",
+    "paginaAnterior": "Página anterior",
+    "paginaSiguiente": "Página siguiente",
+    "sinResultados": "No hay resultados",
+    "puntosGolpe": "Puntos de golpe",
+    "xpMaxima": "{{actual}} EXP · nivel máximo",
+    "xpFalta": "{{actual}} / {{hasta}} EXP · faltan {{falta}} para el nivel {{nivel}}",
+    "xpMax": "Máx.",
+    "xpFaltaCorto": "faltan {{falta}}"
+  },
+  "si": "Sí",
+  "no": "No",
+  "nombres": {
+    "entrenador": "Entrenador",
+    "alguien": "Alguien",
+    "elDm": "El DM",
+    "master": "Máster",
+    "mapa": "Mapa",
+    "cinturon": "Cinturón",
+    "femputadora": "Femputadora",
+    "pc": "PC",
+    "equipo": "Equipo",
+    "proficiencias": "Proficiencias",
+    "especialidades": "Especialidades",
+    "tipos": "Tipos",
+    "habilidad": "Habilidad",
+    "movimientos": "Movimientos",
+    "anuncioLibera": "El trainer {{trainer}} ha liberado al pokemon {{apodo}}",
+    "anuncioTransfiere": "El trainer {{trainer}} ha transferido al pokemon {{apodo}} al trainer {{destino}}",
+    "anuncioXp": "Experiencia por {{xp}}: {{reparto}}",
+    "armaduras": "Armaduras",
+    "armas": "Armas",
+    "billetera": "Billetera"
+  }
+}

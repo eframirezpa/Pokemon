@@ -1,4 +1,5 @@
 import { Dices } from 'lucide-react'
+import i18next from 'i18next'
 import { useDados } from './dadosContext'
 
 /**
@@ -27,9 +28,9 @@ export default function BotonDado({ notacion, etiqueta, onResultado, usar = 'tot
     return valor(await dados.tirar(notacion, { etiqueta, modo }))
   }
   const especial = modo || menorDeDos || mayorDeDos
-  const titulo = menorDeDos ? `Tirar ${notacion} dos veces y usar la menor${motivo ? ` (${motivo})` : ''}`
-    : mayorDeDos ? `Tirar ${notacion} dos veces y usar la mayor${motivo ? ` (${motivo})` : ''}`
-    : modo ? `Tirar ${notacion} con ${modo}${motivo ? ` (${motivo})` : ''}` : `Tirar ${notacion}`
+  const titulo = menorDeDos ? i18next.t('sala:BotonDado.tirarDosVecesY', { notacion, v: motivo ? ` (${motivo})` : '' })
+    : mayorDeDos ? i18next.t('sala:BotonDado.tirarDosVecesY2', { notacion, v: motivo ? ` (${motivo})` : '' })
+    : modo ? i18next.t('sala:BotonDado.tirarCon', { notacion, modo, v: motivo ? ` (${motivo})` : '' }) : `Tirar ${notacion}`
   return (
     <button type="button" disabled={dados.tirando} title={titulo} aria-label={titulo}
       onClick={() => tirar().then(onResultado).catch(() => {})}

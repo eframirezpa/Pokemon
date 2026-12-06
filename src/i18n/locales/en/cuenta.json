@@ -1,0 +1,31 @@
+{
+  "titulo": "My account",
+  "errorCarga": "Could not load your account",
+  "idioma": {
+    "titulo": "Language",
+    "ayuda": "Used for the interface. Pokémon, move and ability names stay in English.",
+    "guardado": "Language saved: {{nombre}}.",
+    "error": "Could not save the language."
+  },
+  "correo": {
+    "titulo": "Email",
+    "asociado": "Linked: <1>{{email}}</1>",
+    "sinCorreo": "No email. Add one so you can recover your password.",
+    "pendiente": "Waiting for confirmation: {{email}}",
+    "nuevo": "New",
+    "enviado": "We sent a link to {{email}}. Open it to link it (valid for 24 hours).",
+    "enviar": "Send confirmation link"
+  },
+  "contrasena": {
+    "titulo": "Password",
+    "actual": "Current",
+    "actualPlaceholder": "Your current password",
+    "cambiada": "Password changed.",
+    "cambiar": "Change password"
+  },
+  "avatar": {
+    "titulo": "Choose your avatar",
+    "listo": "Done",
+    "avatar": "Avatar {{id}}"
+  }
+}

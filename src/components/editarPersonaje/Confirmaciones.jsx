@@ -1,6 +1,8 @@
 // Ventanas de confirmación al editar el personaje: agregar o quitar feats, especialidad, texto y armas.
 // Salió de EditarPersonajeModal.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { useState, useEffect } from 'react'
+import { txt } from '../../lib/txt'
+import i18next from 'i18next'
 import { X, Plus, Minus, Search, AlertTriangle, Trash2 } from 'lucide-react'
 import { apiFetch } from '../../api'
 import { ResolvedBonusBadges } from '../featBonoBadges'
@@ -78,7 +80,7 @@ function StatDistribute({ options, total, maxPer, dist, setDist, disabled }) {
   const dec = k => { if ((dist[k] || 0) > 0) setDist({ ...dist, [k]: dist[k] - 1 }) }
   return (
     <div>
-      <p className="text-[12px] text-texto-2 mb-1.5">Puntos por repartir: <span className={`font-bold ${remaining === 0 ? 'text-texto-2' : 'text-tinte'}`}>{remaining}</span></p>
+      <p className="text-[12px] text-texto-2 mb-1.5">{i18next.t('ficha:Confirmaciones.puntosPorRepartir')}{' '} <span className={`font-bold ${remaining === 0 ? 'text-texto-2' : 'text-tinte'}`}>{remaining}</span></p>
       <div className="grid grid-cols-2 gap-1.5">
         {options.map(k => (
           <div key={k} className="flex items-center justify-between bg-superficie border border-separador rounded-lg px-2 py-1">
@@ -171,7 +173,7 @@ export function ConfirmAddFeat({ feat, allSkills, proficientNames, textChoices =
       onClick={e => { if (e.target === e.currentTarget && !busy) onCancel() }}>
       <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-md max-h-[88vh] flex flex-col shadow-hoja overflow-hidden">
         <div className="px-5 py-4 border-b border-separador flex items-center justify-between shrink-0">
-          <h3 className="font-bold text-texto truncate">Agregar rasgo</h3>
+          <h3 className="font-bold text-texto truncate">{i18next.t('ficha:Confirmaciones.agregarRasgo')}</h3>
           <button onClick={onCancel} disabled={busy} className="text-texto-2 hover:text-texto shrink-0 ml-2 disabled:opacity-40"><X size={18} /></button>
         </div>
 
@@ -190,7 +192,7 @@ export function ConfirmAddFeat({ feat, allSkills, proficientNames, textChoices =
                 {st.mode === 'single' ? (
                   <>
                     <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">
-                      Elige un atributo <span className="text-texto-2 normal-case font-semibold">(+{st.value})</span>
+                      {i18next.t('ficha:Confirmaciones.eligeUnAtributo')}{' '} <span className="text-texto-2 normal-case font-semibold">(+{st.value})</span>
                     </p>
                     <StatSingleSelect options={st.options} selected={single[i]} disabled={busy}
                       onPick={k => setSingle(s => ({ ...s, [i]: k }))} />
@@ -198,7 +200,7 @@ export function ConfirmAddFeat({ feat, allSkills, proficientNames, textChoices =
                 ) : (
                   <>
                     <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">
-                      Reparte los puntos <span className="text-texto-2 normal-case font-semibold">({st.raw})</span>
+                      {i18next.t('ficha:Confirmaciones.reparteLosPuntos')}{' '} <span className="text-texto-2 normal-case font-semibold">({st.raw})</span>
                     </p>
                     <StatDistribute options={st.options} total={st.total} maxPer={st.maxPer}
                       dist={dist[i] || {}} setDist={d => setDist(s => ({ ...s, [i]: d }))} disabled={busy} />
@@ -216,11 +218,11 @@ export function ConfirmAddFeat({ feat, allSkills, proficientNames, textChoices =
               <div key={`skill-${kind}`} className="border border-separador rounded-xl px-3 py-2.5">
                 <div className="flex items-center justify-between mb-1">
                   <p className="text-xs font-black uppercase tracking-widest text-texto-2">
-                    {count === 1 ? 'Elige una habilidad' : `Elige ${count} habilidades`} <span className={`normal-case font-semibold ${kind === 'expert' ? 'text-blue-700' : 'text-ok'}`}>({kind === 'expert' ? 'expertise' : 'proficiencia'})</span>
+                    {count === 1 ? i18next.t('ficha:Confirmaciones.eligeUnaHabilidad') : i18next.t('ficha:Confirmaciones.eligeHabilidades', { count })} <span className={`normal-case font-semibold ${kind === 'expert' ? 'text-blue-700' : 'text-ok'}`}>({kind === 'expert' ? i18next.t('ficha:Confirmaciones.expertise') : i18next.t('ficha:Confirmaciones.proficiencia')})</span>
                   </p>
                   <span className="text-[12px] text-texto-2">{chosen.length}/{count}</span>
                 </div>
-                <p className="text-[12px] text-texto-2 mb-2">Las que ya tienes aparecen en verde; puedes elegirlas igual.</p>
+                <p className="text-[12px] text-texto-2 mb-2">{i18next.t('ficha:Confirmaciones.lasQueYaTienes')}</p>
                 <SkillPickMany skills={allSkills} proficientNames={proficientNames} kind={kind} count={count}
                   chosen={chosen} onToggle={name => toggleSkill(kind, name, count)} disabled={busy} />
               </div>
@@ -233,7 +235,7 @@ export function ConfirmAddFeat({ feat, allSkills, proficientNames, textChoices =
             return (
               <div key={`armor-${i}`} className="border border-separador rounded-xl px-3 py-2.5">
                 <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">
-                  Elige una proficiencia de armadura
+                  {i18next.t('ficha:Confirmaciones.eligeUnaProficienciaDe')}
                 </p>
                 <ArmorOrSelect options={ap.options} selected={armorSel[i]} disabled={busy}
                   onPick={opt => setArmorSel(s => ({ ...s, [i]: opt }))} />
@@ -247,13 +249,13 @@ export function ConfirmAddFeat({ feat, allSkills, proficientNames, textChoices =
             return (
               <div key={`terrain-${i}`} className="border border-separador rounded-xl px-3 py-2.5">
                 <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">
-                  Elige un terreno
+                  {i18next.t('ficha:Confirmaciones.eligeUnTerreno')}
                 </p>
                 <select value={terrainSel[i] || ''} disabled={busy}
                   onChange={e => setTerrainSel(s => ({ ...s, [i]: e.target.value }))}
                   className="w-full px-3 py-2 text-sm text-texto border border-separador rounded-xl bg-superficie
                              focus:outline-none focus:ring-2 focus:ring-tinte/50 disabled:opacity-50">
-                  <option value="">Elegir…</option>
+                  <option value="">{i18next.t('ficha:Confirmaciones.elegir')}</option>
                   {tr.options.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
               </div>
@@ -264,7 +266,7 @@ export function ConfirmAddFeat({ feat, allSkills, proficientNames, textChoices =
           <div className="flex items-start gap-2 bg-aviso/10 border border-aviso/30 rounded-lg px-3 py-2">
             <AlertTriangle size={16} className="text-aviso shrink-0 mt-0.5" />
             <p className="text-xs text-aviso">
-              Esta acción <span className="font-bold">no se puede deshacer</span>. El rasgo quedará agregado al personaje de forma permanente.
+              {i18next.t('ficha:Confirmaciones.estaAccion')}{' '} <span className="font-bold">{i18next.t('ficha:Confirmaciones.noSePuedeDeshacer')}</span>{i18next.t('ficha:Confirmaciones.elRasgoQuedaraAgregado')}
             </p>
           </div>
 
@@ -274,11 +276,11 @@ export function ConfirmAddFeat({ feat, allSkills, proficientNames, textChoices =
         <div className="px-5 py-3 border-t border-separador flex items-center justify-end gap-2 shrink-0">
           <button onClick={onCancel} disabled={busy}
             className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg disabled:opacity-40">
-            Cancelar
+            {i18next.t('ficha:Confirmaciones.cancelar')}
           </button>
           <button onClick={() => onConfirm(choices)} disabled={busy || !allResolved}
             className="flex items-center gap-1.5 text-sm font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-4 py-1.5 rounded-lg transition-colors">
-            {busy ? <PokeballSpinner size={15} /> : <Plus size={15} />} Confirmar
+            {busy ? <PokeballSpinner size={15} /> : <Plus size={15} />} {' '}{i18next.t('ficha:Confirmaciones.confirmar')}
           </button>
         </div>
       </div>
@@ -293,17 +295,17 @@ export function ConfirmDeleteFeat({ feat, busy, error, onCancel, onConfirm }) {
       onClick={e => { if (e.target === e.currentTarget && !busy) onCancel() }}>
       <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-sm flex flex-col shadow-hoja overflow-hidden">
         <div className="px-5 py-4 border-b border-separador flex items-center justify-between shrink-0">
-          <h3 className="font-bold text-texto truncate">Eliminar rasgo</h3>
+          <h3 className="font-bold text-texto truncate">{i18next.t('ficha:Confirmaciones.eliminarRasgo')}</h3>
           <button onClick={onCancel} disabled={busy} className="text-texto-2 hover:text-texto shrink-0 ml-2 disabled:opacity-40"><X size={18} /></button>
         </div>
 
         <div className="px-5 py-4 space-y-3">
           <p className="text-sm text-texto">
-            ¿Eliminar el rasgo <span className="font-bold text-texto">{feat.feat_name}</span> del personaje?
+            {i18next.t('ficha:Confirmaciones.eliminarElRasgo')}{' '} <span className="font-bold text-texto">{feat.feat_name}</span> {' '}{i18next.t('ficha:Confirmaciones.delPersonaje')}
           </p>
           <div className="flex items-start gap-2 bg-aviso/10 border border-aviso/30 rounded-lg px-3 py-2">
             <AlertTriangle size={16} className="text-aviso shrink-0 mt-0.5" />
-            <p className="text-xs text-aviso">Esta acción <span className="font-bold">no se puede deshacer</span>.</p>
+            <p className="text-xs text-aviso">{i18next.t('ficha:Confirmaciones.estaAccion')}{' '} <span className="font-bold">{i18next.t('ficha:Confirmaciones.noSePuedeDeshacer')}</span>.</p>
           </div>
           {error && <p className="text-xs text-peligro font-medium">{error}</p>}
         </div>
@@ -311,11 +313,11 @@ export function ConfirmDeleteFeat({ feat, busy, error, onCancel, onConfirm }) {
         <div className="px-5 py-3 border-t border-separador flex items-center justify-end gap-2 shrink-0">
           <button onClick={onCancel} disabled={busy}
             className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg disabled:opacity-40">
-            Cancelar
+            {i18next.t('ficha:Confirmaciones.cancelar')}
           </button>
           <button onClick={onConfirm} disabled={busy}
             className="flex items-center gap-1.5 text-sm font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-4 py-1.5 rounded-lg transition-colors">
-            {busy ? <PokeballSpinner size={15} /> : <Trash2 size={15} />} Eliminar
+            {busy ? <PokeballSpinner size={15} /> : <Trash2 size={15} />} {' '}{i18next.t('ficha:Confirmaciones.eliminar')}
           </button>
         </div>
       </div>
@@ -333,25 +335,25 @@ export function ConfirmSpec({ spec, mode, busy, error, onCancel, onConfirm }) {
       onClick={e => { if (e.target === e.currentTarget && !busy) onCancel() }}>
       <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-sm flex flex-col shadow-hoja overflow-hidden">
         <div className="px-5 py-4 border-b border-separador flex items-center justify-between shrink-0">
-          <h3 className="font-bold text-texto truncate">{del ? 'Eliminar especialidad' : 'Agregar especialidad'}</h3>
+          <h3 className="font-bold text-texto truncate">{del ? i18next.t('ficha:Confirmaciones.eliminarEspecialidad') : i18next.t('ficha:Confirmaciones.agregarEspecialidad')}</h3>
           <button onClick={onCancel} disabled={busy} className="text-texto-2 hover:text-texto shrink-0 ml-2 disabled:opacity-40"><X size={18} /></button>
         </div>
 
         <div className="px-5 py-4 space-y-3">
           <p className="text-sm text-texto">
-            {del ? '¿Eliminar la especialidad ' : '¿Agregar la especialidad '}
+            {del ? i18next.t('ficha:Confirmaciones.eliminarLaEspecialidad') : i18next.t('ficha:Confirmaciones.agregarLaEspecialidad')}
             <span className="font-bold text-texto">{spec.specialization_name}</span>
-            {del ? ' del personaje?' : ' al personaje?'}
+            {del ? i18next.t('ficha:Confirmaciones.delPersonaje2') : i18next.t('ficha:Confirmaciones.alPersonaje')}
           </p>
           {spec.specialization_description && (
-            <p className="text-xs text-texto-2 leading-relaxed">{spec.specialization_description}</p>
+            <p className="text-xs text-texto-2 leading-relaxed">{txt(spec, 'specialization_description')}</p>
           )}
           <div className="flex items-center gap-1.5 flex-wrap">
             <ResolvedBonusBadges bonos={del ? spec.bonos : specPreviewBonos(spec)} />
           </div>
           <div className="flex items-start gap-2 bg-aviso/10 border border-aviso/30 rounded-lg px-3 py-2">
             <AlertTriangle size={16} className="text-aviso shrink-0 mt-0.5" />
-            <p className="text-xs text-aviso">Esta acción <span className="font-bold">no se puede deshacer</span>.</p>
+            <p className="text-xs text-aviso">{i18next.t('ficha:Confirmaciones.estaAccion')}{' '} <span className="font-bold">{i18next.t('ficha:Confirmaciones.noSePuedeDeshacer')}</span>.</p>
           </div>
           {error && <p className="text-xs text-peligro font-medium">{error}</p>}
         </div>
@@ -359,13 +361,13 @@ export function ConfirmSpec({ spec, mode, busy, error, onCancel, onConfirm }) {
         <div className="px-5 py-3 border-t border-separador flex items-center justify-end gap-2 shrink-0">
           <button onClick={onCancel} disabled={busy}
             className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg disabled:opacity-40">
-            Cancelar
+            {i18next.t('ficha:Confirmaciones.cancelar')}
           </button>
           <button onClick={onConfirm} disabled={busy}
             className="flex items-center gap-1.5 text-sm font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-4 py-1.5 rounded-lg transition-colors">
             {busy ? <PokeballSpinner size={15} />
               : del ? <Trash2 size={15} /> : <Plus size={15} />}
-            {del ? 'Eliminar' : 'Agregar'}
+            {del ? i18next.t('ficha:Confirmaciones.eliminar') : i18next.t('ficha:Confirmaciones.agregar')}
           </button>
         </div>
       </div>
@@ -396,15 +398,15 @@ export function CaptureTextModal({ steps, onCancel, onDone }) {
         </div>
         <div className="px-5 py-4">
           <input value={cur} onChange={e => setCur(e.target.value)} autoFocus
-            onKeyDown={e => { if (e.key === 'Enter') next() }} placeholder="Escribe aquí..."
+            onKeyDown={e => { if (e.key === 'Enter') next() }} placeholder={i18next.t('ficha:Confirmaciones.escribeAqui')}
             className="w-full px-3 py-2 text-sm text-texto border border-separador rounded-lg bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
         </div>
         <div className="px-5 py-3 border-t border-separador flex items-center justify-between">
           <button onClick={idx === 0 ? onCancel : () => setIdx(i => i - 1)}
-            className="text-sm text-texto-2 hover:text-texto px-3 py-2 rounded-lg">{idx === 0 ? 'Cancelar' : 'Atrás'}</button>
+            className="text-sm text-texto-2 hover:text-texto px-3 py-2 rounded-lg">{idx === 0 ? i18next.t('ficha:Confirmaciones.cancelar') : i18next.t('ficha:Confirmaciones.atras')}</button>
           <button onClick={next} disabled={!canNext}
             className="bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold px-5 py-2 rounded-xl transition-colors">
-            {isLast ? 'Listo' : 'Siguiente'}
+            {isLast ? i18next.t('ficha:Confirmaciones.listo') : i18next.t('ficha:Confirmaciones.siguiente')}
           </button>
         </div>
       </div>
@@ -439,7 +441,7 @@ export function WeaponPickModal({ llave, count, martialOnly = false, onCancel, o
         <div className="px-5 py-4 border-b border-separador flex items-center justify-between shrink-0">
           <div>
             <h4 className="font-bold text-texto text-sm">{llave}</h4>
-            <p className="text-[12px] text-texto-2 mt-0.5">Elige {count} {count === 1 ? 'arma' : 'armas'} · {chosen.length}/{count}</p>
+            <p className="text-[12px] text-texto-2 mt-0.5">{i18next.t('ficha:Confirmaciones.elige', { count })} {count === 1 ? i18next.t('ficha:Confirmaciones.arma') : i18next.t('ficha:Confirmaciones.armas')} · {chosen.length}/{count}</p>
           </div>
           <button onClick={onCancel} className="text-texto-2 hover:text-texto"><X size={18} /></button>
         </div>
@@ -447,13 +449,13 @@ export function WeaponPickModal({ llave, count, martialOnly = false, onCancel, o
         <div className="px-4 pt-3 pb-2 shrink-0">
           <div className="relative">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-texto-2" />
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar arma..."
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder={i18next.t('ficha:Confirmaciones.buscarArma')}
               className="w-full pl-8 pr-3 py-1.5 text-sm text-texto border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
           </div>
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-texto-2"><PokeballSpinner size={18} className="mr-2" /> Cargando...</div>
+          <div className="flex items-center justify-center py-16 text-texto-2"><PokeballSpinner size={18} className="mr-2" /> {' '}{i18next.t('ficha:Confirmaciones.cargando')}</div>
         ) : (
           <div className="flex-1 overflow-y-auto px-4 pb-3">
             <div className="grid grid-cols-2 gap-1.5">
@@ -473,10 +475,10 @@ export function WeaponPickModal({ llave, count, martialOnly = false, onCancel, o
         )}
 
         <div className="px-5 py-3 border-t border-separador flex items-center justify-between shrink-0">
-          <button onClick={onCancel} className="text-sm text-texto-2 hover:text-texto px-3 py-2 rounded-lg">Cancelar</button>
+          <button onClick={onCancel} className="text-sm text-texto-2 hover:text-texto px-3 py-2 rounded-lg">{i18next.t('ficha:Confirmaciones.cancelar')}</button>
           <button onClick={() => onDone(chosen)} disabled={chosen.length !== count}
             className="bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold px-5 py-2 rounded-xl transition-colors">
-            Listo
+            {i18next.t('ficha:Confirmaciones.listo')}
           </button>
         </div>
       </div>

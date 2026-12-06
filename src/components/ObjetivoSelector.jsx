@@ -1,4 +1,5 @@
 import { Crosshair } from 'lucide-react'
+import i18next from 'i18next'
 import { OTRO_OBJETIVO } from '../lib/objetivos'
 
 // A quién se ataca. Los objetivos salen del campo (PartidaRoom.getObjetivos):
@@ -14,7 +15,7 @@ export default function ObjetivoSelector({ objetivos = [], valor = null, onChang
   return (
     <div className="flex flex-wrap items-center justify-center gap-1.5">
       <span className={`flex items-center gap-1 text-[10px] font-black uppercase tracking-widest ${oscuro ? 'text-texto-2' : 'text-texto-2'}`}>
-        <Crosshair size={11} /> Objetivo
+        <Crosshair size={11} /> {' '}{i18next.t('modales:ObjetivoSelector.objetivo')}
       </span>
       {opciones.map(o => {
         const activa = valor?.clave === o.clave
@@ -45,7 +46,7 @@ export function ObjetivoModal({ titulo, objetivos = [], onElegir, onClose }) {
       <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-sm shadow-hoja overflow-hidden">
         <div className="px-4 py-3 border-b border-separador">
           <h4 className="font-bold text-white text-sm flex items-center gap-2">
-            <Crosshair size={15} className="text-tinte" /> ¿A quién atacas?
+            <Crosshair size={15} className="text-tinte" /> {' '}{i18next.t('modales:ObjetivoSelector.aQuienAtacas')}
           </h4>
           {titulo && <p className="text-[12px] text-texto-2 mt-0.5 truncate">{titulo}</p>}
         </div>

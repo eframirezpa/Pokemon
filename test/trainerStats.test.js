@@ -60,3 +60,12 @@ test('tieneFeat: no distingue mayúsculas en feat_name_id', () => {
   const feats = [{ feat_name_id: 'Alert_P' }]
   assert.equal(tieneFeat(feats, 'alert_p'), true)
 })
+
+import { bonoProfSkill } from '../src/lib/skillBono.js'
+
+test('bonoProfSkill: Generalist da media proficiencia (abajo) sin proficiencia', () => {
+  assert.equal(bonoProfSkill({ prof: 5, mediaProf: true }), 2)
+  assert.equal(bonoProfSkill({ prof: 5 }), 0)
+  assert.equal(bonoProfSkill({ pref: true, prof: 5, mediaProf: true }), 5)
+  assert.equal(bonoProfSkill({ pref: true, expert: true, prof: 4 }), 8)
+})

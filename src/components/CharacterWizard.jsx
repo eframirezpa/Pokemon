@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import i18next from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { X, ChevronLeft } from 'lucide-react'
 import { apiFetch } from '../api'
 import { healingBase } from '../lib/hp'
@@ -10,6 +12,7 @@ import ElegirArmaduraYArma from './characterWizard/ElegirArmaduraYArma'
 import VentanasDeEleccion from './characterWizard/VentanasDeEleccion'
 
 export default function CharacterWizard({ idPartida, onClose, onCreated }) {
+  const { t } = useTranslation(['wizard', 'comun'])
   const [step,        setStep]        = useState(0)
   const [origin,      setOrigin]      = useState(null)
   const [originStats, setOriginStats] = useState({}) // bonos elegidos si el origen es "any"
@@ -363,7 +366,7 @@ export default function CharacterWizard({ idPartida, onClose, onCreated }) {
       })
       if (!res.ok) {
         const d = await res.json().catch(() => ({}))
-        throw new Error(d.error || 'No se pudo crear el personaje')
+        throw new Error(d.error || t('personaje.errorCrear'))
       }
       const personaje = await res.json()
       onCreated?.(personaje)
@@ -383,7 +386,7 @@ export default function CharacterWizard({ idPartida, onClose, onCreated }) {
           <div className="flex items-start justify-between gap-3 mb-3">
             <div className="min-w-0">
               <div className="flex items-center gap-3 flex-wrap">
-                <h2 className="font-bold text-texto shrink-0">Crear personaje</h2>
+                <h2 className="font-bold text-texto shrink-0">{t('personaje.titulo')}</h2>
                 <div className="flex items-center gap-1 flex-wrap">
                   {STAT_FIELDS.map(f => {
                     const hasBonus = (bonus[f.key] || 0) > 0
@@ -414,26 +417,26 @@ export default function CharacterWizard({ idPartida, onClose, onCreated }) {
               {/* Skill proficiencies (origen + background) */}
               {profSkills.length > 0 && (
                 <div className="flex items-center gap-1 flex-wrap mt-1.5">
-                  <span className="text-[12px] font-bold text-white bg-ok rounded px-1.5 py-0.5">prof in</span>
+                  <span className="text-[12px] font-bold text-white bg-ok rounded px-1.5 py-0.5">{i18next.t('modales:CharacterWizard.profIn')}</span>
                   {profSkills.map((s, i) => (
                     <span key={i} className="text-[12px] font-bold text-ok bg-ok/15 rounded px-1.5 py-0.5">{cap(s)}</span>
                   ))}
                 </div>
               )}
             </div>
-            <button onClick={onClose} aria-label="Cerrar" className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 shrink-0"><X size={16} strokeWidth={2.4} /></button>
+            <button onClick={onClose} aria-label={t('comun:acciones.cerrar')} className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 shrink-0"><X size={16} strokeWidth={2.4} /></button>
           </div>
           <div className="flex items-center gap-2">
-            {STEPS.map((label, i) => (
-              <div key={label} className="flex-1">
+            {STEPS.map((clave, i) => (
+              <div key={clave} className="flex-1">
                 <div className={`h-1 rounded-full transition-colors ${i <= step ? 'bg-acento' : 'bg-relleno-2'}`} />
                 <p className={`hidden sm:block text-[12px] mt-1 font-medium truncate ${i === step ? 'text-tinte' : 'text-texto-2'}`}>
-                  {i + 1}. {label}
+                  {i + 1}. {t(`personaje.pasos.${clave}`)}
                 </p>
               </div>
             ))}
           </div>
-          <p className="text-xs text-texto-2 mt-1.5">Paso {step + 1} de {STEPS.length}<span className="sm:hidden"> · <span className="font-semibold text-tinte">{STEPS[step]}</span></span></p>
+          <p className="text-xs text-texto-2 mt-1.5">{t('paso', { n: step + 1, total: STEPS.length })}<span className="sm:hidden"> · <span className="font-semibold text-tinte">{t(`personaje.pasos.${STEPS[step]}`)}</span></span></p>
         </div>
 
         {/* Contenido del paso */}
@@ -471,7 +474,7 @@ export default function CharacterWizard({ idPartida, onClose, onCreated }) {
             onClick={() => step === 0 ? onClose() : setStep(s => s - 1)}
             className="flex items-center gap-0.5 text-[15px] text-tinte hover:opacity-75 -ml-2 px-2 h-10 transition-opacity"
           >
-            <ChevronLeft size={15} /> {step === 0 ? 'Cancelar' : 'Atrás'}
+            <ChevronLeft size={15} /> {step === 0 ? t('comun:acciones.cancelar') : t('atras')}
           </button>
 
           {error && <span className="text-xs text-peligro">{error}</span>}
@@ -483,7 +486,7 @@ export default function CharacterWizard({ idPartida, onClose, onCreated }) {
               className="flex items-center gap-2 bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed
                          text-white text-[15px] font-semibold px-5 h-10 rounded-full transition-colors"
             >
-              Crear personaje
+              {t('personaje.titulo')}
             </button>
           ) : (
             <button
@@ -492,7 +495,7 @@ export default function CharacterWizard({ idPartida, onClose, onCreated }) {
               className="bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed
                          text-white text-[15px] font-semibold px-5 h-10 rounded-full transition-colors"
             >
-              Siguiente
+              {t('siguiente')}
             </button>
           )}
         </div>

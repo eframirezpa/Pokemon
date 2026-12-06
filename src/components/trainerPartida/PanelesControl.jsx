@@ -1,6 +1,7 @@
 // Paneles de combate del entrenador y del Pokémon invocado, con sus ventanas de recursos y dados.
 // Salió de TrainerPartida.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { useJugador } from './jugadorContext'
+import i18next from 'i18next'
 import { X, Minus, Plus, Dices } from 'lucide-react'
 import { apiFetch } from '../../api'
 import { registrarIntervencion } from '../../lib/xpMesa'
@@ -19,15 +20,15 @@ export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alApre
       {/* Control del jugador */}
       {openControl === 'trainer' && charData && (
         <CombatePanel
-          title={`${charNombre || 'Jugador'}${charData.level != null ? ` (nivel ${charData.level})` : ''}`}
+          title={`${charNombre || i18next.t('sala:PanelesControl.jugador')}${charData.level != null ? i18next.t('sala:PanelesControl.nivel', { level: charData.level }) : ''}`}
           // Salta al Pokémon invocado; sin uno en campo no hay atajo
           switchSprite={pokemonInvocado ? invocadoSprite : null}
           switchLabel="Ir al Pokémon"
           onSwitch={openPokemonControl}
           getObjetivos={() => partidaApiRef.current?.getObjetivos?.() || []}
           onAtaque={(poder, { critico = false, arma = null, pifia = false, dano = null, municion = null, objetivo = null } = {}) => {
-            const quien = nombrePj || 'El entrenador'
-            partidaApiRef.current?.gastarCasilla?.('accion', arma ? arma.weapon_type_name : 'ataque sin arma')
+            const quien = nombrePj || i18next.t('sala:PanelesControl.elEntrenador')
+            partidaApiRef.current?.gastarCasilla?.('accion', arma ? arma.weapon_type_name : i18next.t('sala:PanelesControl.ataqueSinArma'))
             // Experiencia en mesa: intervino el entrenador (sin Pokémon)
             registrarIntervencion(id, objetivo, { personajeId, tipo: 'ataque' })
             // Etapa 7: el DM lo resuelve contra la AC y resta la vida
@@ -35,14 +36,14 @@ export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alApre
             // efectividad contra Pokémon); si tiene efecto, lo resuelve el DM
             const proyectil = proyectilParaAtaque(municion)
             partidaApiRef.current?.enviarAtaque?.({
-              quien: nombrePj || 'El entrenador', move: arma ? arma.weapon_type_name : 'Sin arma', tipoAtaque: 'arma',
+              quien: nombrePj || i18next.t('sala:PanelesControl.elEntrenador'), move: arma ? arma.weapon_type_name : i18next.t('sala:PanelesControl.sinArma'), tipoAtaque: 'arma',
               moveType: proyectil?.elemento || null, proyectil,
               objetivo: objetivo ? { tipo: objetivo.tipo, uid: objetivo.uid } : null,
               ataque: poder, dificultad: null, critico, pifia, dano: pifia ? null : (dano?.total ?? null),
             })
             // Daño: total y de dónde sale (dados + modificador del stat)
             const textoDano = dano
-              ? ` · daño ${dano.total}${(dano.tipo || arma?.weapon_type_damage_type) ? ` ${dano.tipo || arma.weapon_type_damage_type}` : ''} (${dano.notacion}: ${dano.dados}${dano.mod ? ` ${dano.mod > 0 ? '+' : '−'} ${Math.abs(dano.mod)}` : ''})`
+              ? i18next.t('sala:PanelesControl.dano', { total: dano.total, v: (dano.tipo || arma?.weapon_type_damage_type) ? ` ${dano.tipo || arma.weapon_type_damage_type}` : '', notacion: dano.notacion, dados: dano.dados, v2: dano.mod ? ` ${dano.mod > 0 ? '+' : '−'} ${Math.abs(dano.mod)}` : '' })
               : ''
             partidaApiRef.current?.anunciar?.(
               `${quien} ha atacado${objetivo?.nombreChat ? ` ${/^el /.test(objetivo.nombreChat) ? objetivo.nombreChat.replace(/^el /, 'al ') : `a ${objetivo.nombreChat}`}` : ''}${arma ? ` con ${arma.weapon_type_name}` : ''}${municion ? ` (${municion.item_name})` : ''} con un poder de ${poder}${critico ? ' ¡crítico!' : ''}${pifia ? ' ¡pifia!' : ''}${textoDano}`,
@@ -50,7 +51,7 @@ export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alApre
             // Proyectil elemental contra un Pokémon: lo que le haría según su tipo
             if (dano && proyectil?.elemento && objetivo?.tipo === 'pokemon' && efectividades) {
               const rel = relacionContra(effectivenessByNames(efectividades, objetivo.type1, objetivo.type2), proyectil.elemento)
-              const t = textoRelacion(objetivo.nombreChat || 'el objetivo', rel, proyectil.elemento, dano.total)
+              const t = textoRelacion(objetivo.nombreChat || i18next.t('sala:PanelesControl.elObjetivo'), rel, proyectil.elemento, dano.total)
               if (t) partidaApiRef.current?.registrar?.(t, 'ataque')
             }
             // Munición del inventario: se gasta una
@@ -61,7 +62,7 @@ export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alApre
             }
             // La animación del ataque con su arma, para toda la mesa
             partidaApiRef.current?.sendAttack?.({
-              soloFx: true, pokemonName: quien, moveName: arma ? arma.weapon_type_name : 'Sin arma',
+              soloFx: true, pokemonName: quien, moveName: arma ? arma.weapon_type_name : i18next.t('sala:PanelesControl.sinArma'),
               sprite: user?.avatar_face_url || null, arma: armaFx(arma), ataque: poder, critico, pifia,
               dano: dano?.total ?? null,
             })
@@ -119,19 +120,19 @@ export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alApre
               </button>
             </div>
             <div className="px-4 py-4 text-center">
-              <p className="text-[11px] text-texto-2 uppercase tracking-widest font-bold mb-1">Tira</p>
+              <p className="text-[11px] text-texto-2 uppercase tracking-widest font-bold mb-1">{i18next.t('sala:PanelesControl.tira')}</p>
               <p className="text-3xl font-black text-tinte">1{dadoBatalla.dado}</p>
               <p className="mt-2 text-[12px] text-texto-2 leading-relaxed">
-                Súmalo a la tirada de tu Pokémon, después de tirarla.
+                {i18next.t('sala:PanelesControl.sumaloALaTirada')}
               </p>
               <p className="mt-2 text-[12px] text-texto-2">
-                Te quedan {dadoBatalla.actual} de {dadoBatalla.maximo}
+                {i18next.t('sala:PanelesControl.teQuedanDe', { actual: dadoBatalla.actual, maximo: dadoBatalla.maximo })}
               </p>
               <button onClick={usarDadoBatalla}
                 className="mt-4 w-full flex items-center justify-center gap-1.5 h-10 rounded-xl
                            text-xs font-black uppercase tracking-widest text-white transition-colors
                            bg-acento hover:bg-acento-hover">
-                <Dices size={14} /> Gastar punto
+                <Dices size={14} /> {' '}{i18next.t('sala:PanelesControl.gastarPunto')}
               </button>
             </div>
           </div>
@@ -145,12 +146,12 @@ export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alApre
             <div className="px-5 py-4 border-b border-separador">
               <h3 className="font-bold text-texto truncate">{recursoEdit.nombre}</h3>
               <p className="text-[12px] text-texto-2">
-                Máximo {recursoEdit.maximo} · {recursoEdit.tipo && recursoEdit.tipo !== 'path' ? 'lo fija el nivel' : 'se deriva de tu personaje'}
+                {i18next.t('sala:PanelesControl.maximo', { maximo: recursoEdit.maximo })}{' '} {recursoEdit.tipo && recursoEdit.tipo !== 'path' ? i18next.t('sala:PanelesControl.loFijaElNivel') : i18next.t('sala:PanelesControl.seDerivaDeTu')}
               </p>
             </div>
             <div className="px-5 py-4">
               <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">
-                {recursoEdit.tipo && recursoEdit.tipo !== 'path' ? 'Dados restantes' : 'Puntos restantes'}
+                {recursoEdit.tipo && recursoEdit.tipo !== 'path' ? i18next.t('sala:PanelesControl.dadosRestantes') : i18next.t('sala:PanelesControl.puntosRestantes')}
               </label>
               <div className="flex items-center gap-2">
                 <button onClick={() => setRecursoVal(v => Math.max(0, v - 1))}
@@ -163,9 +164,9 @@ export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alApre
               </div>
             </div>
             <div className="px-5 py-3 border-t border-separador flex items-center justify-end gap-2">
-              <button onClick={() => setRecursoEdit(null)} className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg">Cancelar</button>
+              <button onClick={() => setRecursoEdit(null)} className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg">{i18next.t('sala:PanelesControl.cancelar')}</button>
               <button onClick={guardarRecurso}
-                className="text-sm font-bold text-white bg-acento hover:bg-acento-hover px-4 py-1.5 rounded-lg transition-colors">Guardar</button>
+                className="text-sm font-bold text-white bg-acento hover:bg-acento-hover px-4 py-1.5 rounded-lg transition-colors">{i18next.t('sala:PanelesControl.guardar')}</button>
             </div>
           </div>
         </div>
@@ -186,7 +187,7 @@ export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alApre
       {/* Control del Pokémon invocado */}
       {openControl === 'pokemon' && pokeData && (
         <CombatePanel
-          title={`${pokeData.name || 'Pokémon'}${pokeData.level != null ? ` (nivel ${pokeData.level})` : ''}`}
+          title={`${pokeData.name || i18next.t('sala:PanelesControl.pokemon')}${pokeData.level != null ? i18next.t('sala:PanelesControl.nivel', { level: pokeData.level }) : ''}`}
           // De vuelta al entrenador: aquí siempre hay a dónde ir
           switchSprite={user?.avatar_face_url || null}
           switchLabel="Ir al entrenador"

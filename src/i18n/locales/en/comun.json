@@ -1,0 +1,68 @@
+{
+  "siglas": {
+    "HP": "HP",
+    "AC": "AC",
+    "SR": "SR",
+    "INIT": "INIT",
+    "PROF": "PROF",
+    "STR": "STR",
+    "DEX": "DEX",
+    "CON": "CON",
+    "INT": "INT",
+    "WIS": "WIS",
+    "CHA": "CHA",
+    "STAB": "STAB",
+    "STATS": "STATS",
+    "SKILLS": "SKILLS",
+    "SAVES": "SAVES"
+  },
+  "acciones": {
+    "guardar": "Save",
+    "cancelar": "Cancel",
+    "cerrar": "Close",
+    "guardando": "Saving…",
+    "reintentar": "Retry",
+    "volver": "Back",
+    "agregar": "Add"
+  },
+  "errores": {
+    "conexion": "Could not connect to the server"
+  },
+  "ui": {
+    "buscar": "Search",
+    "borrarBusqueda": "Clear search",
+    "paginacion": "Pagination",
+    "paginaAnterior": "Previous page",
+    "paginaSiguiente": "Next page",
+    "sinResultados": "No results",
+    "puntosGolpe": "Hit points",
+    "xpMaxima": "{{actual}} EXP · max level",
+    "xpFalta": "{{actual}} / {{hasta}} EXP · {{falta}} to level {{nivel}}",
+    "xpMax": "Max",
+    "xpFaltaCorto": "{{falta}} to go"
+  },
+  "si": "Yes",
+  "no": "No",
+  "nombres": {
+    "entrenador": "Trainer",
+    "alguien": "Someone",
+    "elDm": "The DM",
+    "master": "Master",
+    "mapa": "Map",
+    "cinturon": "Belt",
+    "femputadora": "PC",
+    "pc": "PC",
+    "equipo": "Equipment",
+    "proficiencias": "Proficiencies",
+    "especialidades": "Specialties",
+    "tipos": "Types",
+    "habilidad": "Ability",
+    "movimientos": "Moves",
+    "anuncioLibera": "Trainer {{trainer}} released the pokémon {{apodo}}",
+    "anuncioTransfiere": "Trainer {{trainer}} transferred the pokémon {{apodo}} to trainer {{destino}}",
+    "anuncioXp": "Experience for {{xp}}: {{reparto}}",
+    "armaduras": "Armor",
+    "armas": "Weapons",
+    "billetera": "Wallet"
+  }
+}

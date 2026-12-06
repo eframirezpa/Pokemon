@@ -1,6 +1,9 @@
 // Demás pasos del asistente del entrenador: nombre, stats, especialidad, iniciales, equipo y detalles.
 // Salió de CharacterWizard.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { useState, useEffect } from 'react'
+import { txt } from '../../lib/txt'
+import i18next from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { X, Check, Plus, Minus } from 'lucide-react'
 import { apiFetch } from '../../api'
 import PokeballSpinner from '../PokeballSpinner'
@@ -11,13 +14,14 @@ import { DETALLE_OPCIONES, EMPTY_STATS, MIN_DETALLES, PACK_IDS, STANDARD_ARRAY, 
 
 /* ── Paso 2: nombre ── */
 export function NameStep({ nombre, setNombre }) {
+  const { t } = useTranslation(['wizard', 'comun'])
   return (
     <div className="py-6 max-w-md mx-auto">
-      <label className="block text-sm font-semibold text-texto mb-2">Nombre del personaje</label>
+      <label className="block text-sm font-semibold text-texto mb-2">{t('personaje.nombre.etiqueta')}</label>
       <input
         value={nombre}
         onChange={e => setNombre(e.target.value)}
-        placeholder="Ej. Ash, Misty..."
+        placeholder={t('personaje.nombre.ejemplo')}
         autoFocus
         className="w-full px-4 py-2.5 text-sm text-texto border border-separador rounded-xl bg-superficie
                    focus:outline-none focus:ring-2 focus:ring-tinte/50"
@@ -27,6 +31,7 @@ export function NameStep({ nombre, setNombre }) {
 }
 
 export function StatsStep({ mode, setMode, stats, setStats, modifiers }) {
+  const { t } = useTranslation(['wizard', 'comun'])
   const inc = (k) => setStats(s => ({ ...s, [k]: s[k] + 1 }))
   const dec = (k) => setStats(s => ({ ...s, [k]: Math.max(0, s[k] - 1) }))
   const chooseMode = (m) => { setMode(m); setStats(EMPTY_STATS) }
@@ -36,23 +41,23 @@ export function StatsStep({ mode, setMode, stats, setStats, modifiers }) {
     <div className="max-w-md mx-auto py-2">
       {/* Selector de método */}
       <div className="flex gap-2 justify-center mb-4">
-        {[['azar', 'Azar'], ['predeterminados', 'Predeterminados']].map(([m, label]) => (
+        {['azar', 'predeterminados'].map(m => (
           <button key={m} onClick={() => chooseMode(m)}
             className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-colors ${
               mode === m ? 'bg-acento border-acento text-white' : 'border-separador text-texto-2 hover:border-separador bg-superficie'}`}>
-            {label}
+            {t(`personaje.stats.${m}`)}
           </button>
         ))}
       </div>
 
       {mode === 'azar' && (
         <p className="text-xs text-aviso bg-aviso/10 border border-aviso/30 rounded-xl p-3 mb-4 leading-relaxed">
-          El jugador elige un Ability Score, tira 4d6, descarta el dado más bajo y suma los 3 dados más altos.
+          {t('personaje.stats.ayudaAzar')}
         </p>
       )}
 
       {!mode ? (
-        <p className="text-center text-sm text-texto-2 mt-8">Elige un método para asignar tus stats.</p>
+        <p className="text-center text-sm text-texto-2 mt-8">{t('personaje.stats.eligeMetodo')}</p>
       ) : (
         <div className="space-y-2">
           {STAT_FIELDS.map(f => (
@@ -62,10 +67,10 @@ export function StatsStep({ mode, setMode, stats, setStats, modifiers }) {
                   <span className="font-bold text-texto">{f.label}</span>
                   <span className="text-sm font-semibold text-texto-2">{f.name}</span>
                   <span className={`text-xs font-bold ${(modifiers[f.key] ?? 0) < 0 ? 'text-tinte' : 'text-ok'}`}>
-                    modifier {fmtMod(modifiers[f.key] ?? 0)}
+                    {t('stats.modificador', { mod: fmtMod(modifiers[f.key] ?? 0) })}
                   </span>
                 </div>
-                <p className="text-[12px] text-texto-2 leading-snug mt-0.5">{f.desc}</p>
+                <p className="text-[12px] text-texto-2 leading-snug mt-0.5">{t(`stats.${f.label}`)}</p>
               </div>
 
               {mode === 'azar' ? (
@@ -118,32 +123,33 @@ function IniRow({ label, value }) {
 
 /* ── Paso 6: especialidad (a nivel 1 se elige una; mismos bonos que en el lápiz) ── */
 export function SpecStep({ specs, loading, valor, onPick }) {
+  const { t } = useTranslation(['wizard', 'comun'])
   const [busca, setBusca] = useState('')
   const [specInfo, setSpecInfo] = useState(null) // especialidad cuyo detalle se muestra
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16 text-texto-2">
-        <PokeballSpinner size={18} className="mr-2" /> Cargando especialidades...
+        <PokeballSpinner size={18} className="mr-2" /> {t('personaje.especialidad.cargando')}
       </div>
     )
   }
   const lista = specs.filter(s => !busca || s.specialization_name?.toLowerCase().includes(busca.toLowerCase()))
   return (
     <div className="max-w-md mx-auto py-2">
-      <p className="text-xs font-bold text-texto uppercase tracking-wide mb-1">Especialidad</p>
-      <p className="text-[12px] text-texto-2 mb-2">Elige 1 especialidad. Da un bono de atributo y expertise en una habilidad, y potencia a tus Pokémon de su tipo.</p>
-      <input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar especialidad..."
+      <p className="text-xs font-bold text-texto uppercase tracking-wide mb-1">{t('personaje.especialidad.titulo')}</p>
+      <p className="text-[12px] text-texto-2 mb-2">{t('personaje.especialidad.ayuda')}</p>
+      <input value={busca} onChange={e => setBusca(e.target.value)} placeholder={t('personaje.especialidad.buscar')}
         className="w-full mb-2 px-3 py-1.5 text-sm text-texto border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
       <div className="border border-separador rounded-xl divide-y divide-separador">
         {lista.length === 0 ? (
-          <p className="text-xs text-texto-2 italic px-3 py-3">Sin especialidades disponibles.</p>
+          <p className="text-xs text-texto-2 italic px-3 py-3">{t('personaje.especialidad.vacio')}</p>
         ) : lista.map(s => {
           const sel = String(valor) === String(s.specialization_id)
           return (
             <div key={s.specialization_id}
               className={`w-full flex items-center justify-between gap-2 px-3 py-2 transition-colors ${sel ? 'bg-tinte/10' : 'hover:bg-superficie'}`}>
               <button onClick={() => onPick(sel ? null : s)} className="min-w-0 flex-1 text-left flex items-center gap-1.5 flex-wrap">
-                <span onClick={e => { e.stopPropagation(); setSpecInfo(s) }} title="Ver detalle"
+                <span onClick={e => { e.stopPropagation(); setSpecInfo(s) }} title={t('verDetalle')}
                   className={`text-sm font-medium underline decoration-dotted underline-offset-2 ${sel ? 'text-tinte decoration-tinte/40' : 'text-texto decoration-texto-2/40'} hover:text-tinte`}>
                   {s.specialization_name}
                 </span>
@@ -171,6 +177,7 @@ export function SpecStep({ specs, loading, valor, onPick }) {
 
 /* ── Paso 5: valores iniciales ── */
 export function IniciativesStep({ hpBonus = 0, conMod = 0, skills, iniSkills, setIniSkills, previas, onMount }) {
+  const { t } = useTranslation(['wizard', 'comun'])
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a propósito: corre al montar o solo con lo listado; añadir el resto lo repetiría en cada render
   useEffect(() => { onMount() }, []) // al entrar: suma Animal Handling a las proficiencias iniciales
 
@@ -185,18 +192,18 @@ export function IniciativesStep({ hpBonus = 0, conMod = 0, skills, iniSkills, se
 
   return (
     <div className="max-w-md mx-auto py-2 space-y-2">
-      <IniRow label="Nivel inicial" value="1" />
-      <IniRow label="Hit Dice" value="1d6 por nivel" />
-      <IniRow label="Hit Points" value={`${hp}`} />
-      <IniRow label="Saving Throw Proficiency" value="CHA (Charisma)" />
+      <IniRow label={t('personaje.iniciales.nivel')} value="1" />
+      <IniRow label={t('personaje.iniciales.hitDice')} value={t('personaje.iniciales.hitDiceValor')} />
+      <IniRow label={t('personaje.iniciales.hitPoints')} value={`${hp}`} />
+      <IniRow label={t('personaje.iniciales.salvacion')} value={t('personaje.iniciales.salvacionValor')} />
 
       <div className="pt-2">
         <div className="flex items-center justify-between mb-2">
-          <p className="text-xs font-bold text-texto uppercase tracking-wide">Skill Proficiencies adicionales</p>
+          <p className="text-xs font-bold text-texto uppercase tracking-wide">{t('personaje.iniciales.skillsExtra')}</p>
           <span className={`text-xs font-bold ${iniSkills.length === 2 ? 'text-ok' : 'text-texto-2'}`}>{iniSkills.length}/2</span>
         </div>
         <p className="text-[12px] text-texto-2 mb-2">
-          Elige 2 habilidades. En verde claro, las que ya tienes; en verde, las que vas a elegir.
+          {t('personaje.iniciales.ayudaSkills')}
         </p>
         <div className="grid grid-cols-2 gap-1.5">
           {opciones.map(s => {
@@ -204,7 +211,7 @@ export function IniciativesStep({ hpBonus = 0, conMod = 0, skills, iniSkills, se
             const previa = yaTiene(s.skill_name)
             return (
               <button key={s.skill_id} onClick={() => toggle(s.skill_name)} disabled={previa}
-                title={previa ? 'Ya tienes esta proficiencia' : undefined}
+                title={previa ? t('personaje.iniciales.yaTienes') : undefined}
                 className={`flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                   previa ? 'bg-ok/15 border-ok/30 text-ok cursor-not-allowed'
                   : sel ? 'bg-ok border-ok text-white'
@@ -221,6 +228,7 @@ export function IniciativesStep({ hpBonus = 0, conMod = 0, skills, iniSkills, se
 }
 
 export function EquipoStep({ choice, setChoice, roll, setRoll }) {
+  const { t } = useTranslation(['wizard', 'comun'])
   const [items, setItems]     = useState({})
   const [loading, setLoading] = useState(true)
 
@@ -239,7 +247,7 @@ export function EquipoStep({ choice, setChoice, roll, setRoll }) {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16 text-texto-2">
-        <PokeballSpinner size={18} className="mr-2" /> Cargando equipo...
+        <PokeballSpinner size={18} className="mr-2" /> {t('personaje.equipo.cargando')}
       </div>
     )
   }
@@ -249,9 +257,9 @@ export function EquipoStep({ choice, setChoice, roll, setRoll }) {
     if (!it) return null
     return (
       <div className="bg-superficie border border-separador rounded-xl px-4 py-2.5">
-        <p className="font-bold text-texto">{it.item_name}</p>
-        <p className="text-xs text-texto-2 leading-snug mt-0.5">{it.item_description}</p>
-        <p className="text-xs font-semibold text-tinte mt-1">Cantidad: {cantidad}</p>
+        <p className="font-bold text-texto">{txt(it, 'item_name')}</p>
+        <p className="text-xs text-texto-2 leading-snug mt-0.5">{txt(it, 'item_description')}</p>
+        <p className="text-xs font-semibold text-tinte mt-1">{t('cantidad', { n: cantidad })}</p>
       </div>
     )
   }
@@ -271,13 +279,13 @@ export function EquipoStep({ choice, setChoice, roll, setRoll }) {
           className="w-full px-3 py-2 text-sm text-texto border border-separador rounded-lg bg-superficie
                      focus:outline-none focus:ring-2 focus:ring-tinte/50"
         >
-          <option value="">Selecciona un paquete...</option>
-          {PACK_IDS.map(id => <option key={id} value={id}>{items[id]?.item_name}</option>)}
+          <option value="">{t('personaje.equipo.elegirPaquete')}</option>
+          {PACK_IDS.map(id => <option key={id} value={id}>{txt(items[id], 'item_name')}</option>)}
         </select>
         {choice && items[choice] && (
           <>
-            <p className="text-xs text-texto-2 leading-snug mt-2">{items[choice].item_description}</p>
-            <p className="text-xs font-semibold text-tinte mt-1">Cantidad: 1</p>
+            <p className="text-xs text-texto-2 leading-snug mt-2">{txt(items[choice], 'item_description')}</p>
+            <p className="text-xs font-semibold text-tinte mt-1">{t('cantidad', { n: 1 })}</p>
           </>
         )}
       </div>
@@ -287,7 +295,7 @@ export function EquipoStep({ choice, setChoice, roll, setRoll }) {
 
       {/* Pokédollars */}
       <div className="bg-superficie border border-separador rounded-xl px-4 py-2.5">
-        <p className="font-bold text-texto">Pokédollars</p>
+        <p className="font-bold text-texto">{i18next.t('modales:Pasos.pokedollars')}</p>
         <div className="flex items-center gap-2 mt-1.5">
           <input
             type="number"
@@ -308,6 +316,7 @@ export function EquipoStep({ choice, setChoice, roll, setRoll }) {
 
 /* ── Paso 7: detalles narrativos (asociado a personaje_details) ── */
 export function DetallesStep({ detalles, setDetalles, narrativa, setNarrativa }) {
+  const { t } = useTranslation(['wizard', 'comun'])
   const [tipo,  setTipo]  = useState('')
   const [texto, setTexto] = useState('')
 
@@ -319,20 +328,22 @@ export function DetallesStep({ detalles, setDetalles, narrativa, setNarrativa })
     setDetalles([...detalles, { tipo, texto: texto.trim() }])
     setTipo(''); setTexto('')
   }
+  // El tipo guardado es el valor en español; uno que no esté en la lista se muestra tal cual
+  const etiquetaDetalle = (v) => t(`personaje.detalles.opciones.${v}`, { defaultValue: v })
   const quitar = (i) => setDetalles(detalles.filter((_, j) => j !== i))
 
   return (
     <div className="max-w-md mx-auto py-2">
       {/* Campos narrativos */}
       <div className="space-y-3 mb-5">
-        {[['ideales', 'Ideales'], ['falencias', 'Falencias'], ['conexiones', 'Conexiones']].map(([key, label]) => (
+        {['ideales', 'falencias', 'conexiones'].map(key => (
           <div key={key}>
-            <label className="block text-xs font-bold text-tinte uppercase tracking-wide mb-1">{label}</label>
+            <label className="block text-xs font-bold text-tinte uppercase tracking-wide mb-1">{t(`personaje.detalles.${key}`)}</label>
             <textarea
               value={narrativa[key]}
               onChange={e => setNarrativa({ ...narrativa, [key]: e.target.value })}
               rows={2}
-              placeholder={`Describe los ${label.toLowerCase()} de tu personaje...`}
+              placeholder={t(`personaje.detalles.describe${key[0].toUpperCase()}${key.slice(1)}`)}
               className="w-full px-3 py-2 text-sm text-texto border border-separador rounded-lg bg-superficie
                          focus:outline-none focus:ring-2 focus:ring-tinte/50 resize-none"
             />
@@ -341,9 +352,9 @@ export function DetallesStep({ detalles, setDetalles, narrativa, setNarrativa })
       </div>
 
       <h3 className="text-sm font-semibold text-texto text-center mb-1">
-        Define algunos detalles narrativos para enriquecer la historia
+        {t('personaje.detalles.titulo')}
       </h3>
-      <p className="text-xs text-texto-2 text-center mb-4">(Al menos {MIN_DETALLES})</p>
+      <p className="text-xs text-texto-2 text-center mb-4">{t('personaje.detalles.alMenos', { n: MIN_DETALLES })}</p>
 
       {/* Detalles agregados — parte superior */}
       {detalles.length > 0 && (
@@ -351,10 +362,10 @@ export function DetallesStep({ detalles, setDetalles, narrativa, setNarrativa })
           {detalles.map((d, i) => (
             <div key={i} className="flex items-start justify-between gap-3 bg-superficie border border-separador rounded-xl px-4 py-2.5">
               <div className="min-w-0">
-                <p className="text-xs font-bold text-tinte uppercase tracking-wide">{d.tipo}</p>
+                <p className="text-xs font-bold text-tinte uppercase tracking-wide">{etiquetaDetalle(d.tipo)}</p>
                 <p className="text-sm text-texto leading-snug">{d.texto}</p>
               </div>
-              <button onClick={() => quitar(i)} className="text-texto-2 hover:text-tinte shrink-0" title="Quitar">
+              <button onClick={() => quitar(i)} className="text-texto-2 hover:text-tinte shrink-0" title={t('quitar')}>
                 <X size={16} />
               </button>
             </div>
@@ -371,8 +382,8 @@ export function DetallesStep({ detalles, setDetalles, narrativa, setNarrativa })
             className="w-full px-3 py-2 text-sm text-texto border border-separador rounded-lg bg-superficie
                        focus:outline-none focus:ring-2 focus:ring-tinte/50"
           >
-            <option value="">Selecciona un detalle...</option>
-            {disponibles.map(o => <option key={o} value={o}>{o}</option>)}
+            <option value="">{t('personaje.detalles.elegir')}</option>
+            {disponibles.map(o => <option key={o} value={o}>{etiquetaDetalle(o)}</option>)}
           </select>
 
           {tipo && (
@@ -381,7 +392,7 @@ export function DetallesStep({ detalles, setDetalles, narrativa, setNarrativa })
                 value={texto}
                 onChange={e => setTexto(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') agregar() }}
-                placeholder={`Describe: ${tipo.toLowerCase()}...`}
+                placeholder={t('personaje.detalles.describe', { detalle: etiquetaDetalle(tipo).toLowerCase() })}
                 autoFocus
                 className="flex-1 px-3 py-2 text-sm text-texto border border-separador rounded-lg bg-superficie
                            focus:outline-none focus:ring-2 focus:ring-tinte/50"
@@ -392,17 +403,17 @@ export function DetallesStep({ detalles, setDetalles, narrativa, setNarrativa })
                 className="shrink-0 bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed
                            text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors"
               >
-                Agregar
+                {t('comun:acciones.agregar')}
               </button>
             </div>
           )}
         </div>
       ) : (
-        <p className="text-center text-sm text-texto-2">Has agregado todos los detalles disponibles.</p>
+        <p className="text-center text-sm text-texto-2">{t('personaje.detalles.todos')}</p>
       )}
 
       <p className={`text-xs text-center mt-3 font-medium ${detalles.length >= MIN_DETALLES ? 'text-ok' : 'text-texto-2'}`}>
-        {detalles.length}/{MIN_DETALLES} mínimo
+        {t('personaje.detalles.minimo', { n: detalles.length, min: MIN_DETALLES })}
       </p>
     </div>
   )

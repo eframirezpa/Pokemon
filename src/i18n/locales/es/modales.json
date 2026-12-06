@@ -1,0 +1,162 @@
+{
+  "App": {
+    "cargando": "Cargando",
+    "pokedex": "Pokédex"
+  },
+  "PathInfoModal": {
+    "resistenciaElegida": "Resistencia elegida: {{elegido}}",
+    "paraTusPokemonDe": "· para tus Pokémon de tipos especializados",
+    "necesitasUnaEspecializacionPara": "Necesitas una especialización para elegir la resistencia.",
+    "resistenciaANoSe": "¿Resistencia a {{valor}}? No se puede cambiar después.",
+    "noSePudoGuardar": "No se pudo guardar",
+    "eligeLaResistencia": "Elige la resistencia:",
+    "elegir": "Elegir",
+    "trainerPath": "Trainer Path",
+    "cerrar": "Cerrar",
+    "nivel": "Nivel {{n}}",
+    "adquirido": "Adquirido",
+    "pendiente": "Pendiente",
+    "exp": " exp",
+    "pokemon": "(Pokémon)",
+    "notas": "Notas:"
+  },
+  "PokeballSpinner": {
+    "cargando": "Cargando"
+  },
+  "SpecializationInfoModal": {
+    "descripcion": "Descripción",
+    "bonos": "Bonos",
+    "aumentoDeAtributo": "Aumento de atributo:",
+    "proficiencia": "Proficiencia:",
+    "otorgaExpertiseSiYa": "✓ Otorga expertise si ya es proficiente",
+    "notas": "Notas:"
+  },
+  "CrearItemModal": {
+    "noSePudoCrear": "No se pudo crear el item",
+    "itemCreado": "Item creado",
+    "seAgregoCorrectamente": "{{item_name}} se agregó correctamente.",
+    "aceptar": "Aceptar",
+    "crearItem": "Crear item",
+    "nombreDelItem": "Nombre del item",
+    "ejOranBerry": "Ej. Oran Berry",
+    "tipoDeItem": "Tipo de item",
+    "precio": "Precio",
+    "descripcion": "Descripción",
+    "queHaceEsteItem": "Qué hace este item...",
+    "cancelar": "Cancelar",
+    "crear": "Crear"
+  },
+  "MoveInfoModal": {
+    "atk": "Atk+{{valor}}"
+  },
+  "TerrenoPiso": {
+    "terreno": "Terreno: {{terreno}}",
+    "estaEnTerreno": "Está en terreno",
+    "losBonosYDebilidades": ". Los bonos y debilidades que aplique el terreno los define el DM en la narrativa."
+  },
+  "PokemonWizard": {
+    "hitDice": "Hit Dice",
+    "hitPoints": "Hit Points",
+    "armorClass": "Armor Class",
+    "savingThrows": "Saving Throws"
+  },
+  "FeatInfoModal": {
+    "prerrequisito": "Prerrequisito:",
+    "beneficios": "Beneficios",
+    "bonos": "Bonos",
+    "aumentoDeAtributo": "Aumento de atributo:",
+    "repetible": "✓ Repetible",
+    "notas": "Notas:"
+  },
+  "ErrorBoundary": {
+    "algoSalioMalAl": "Algo salió mal al cargar la pantalla",
+    "recargar": "Recargar"
+  },
+  "TypeEffectivenessView": {
+    "efectividadDeTipo": "Efectividad de tipo",
+    "tipo": "Tipo",
+    "resiste": "Resiste",
+    "vulnerable": "Vulnerable",
+    "inmune": "Inmune"
+  },
+  "FeatEnlace": {
+    "verDetalleDelRasgo": "Ver detalle del rasgo"
+  },
+  "EditarItemModal": {
+    "noSePudoEditar": "No se pudo editar el item",
+    "noSePudoBorrar": "No se pudo borrar el item",
+    "editarItem": "Editar item",
+    "nombre": "Nombre",
+    "tipoDeItem": "Tipo de item",
+    "precio": "Precio",
+    "descripcion": "Descripción",
+    "borrar": "¿Borrar «{{item_name}}»?",
+    "cancelar": "Cancelar",
+    "siBorrar": "Sí, borrar",
+    "borrarItem": "Borrar item",
+    "borrar2": "Borrar",
+    "guardar": "Guardar"
+  },
+  "ObjetivoSelector": {
+    "objetivo": "Objetivo",
+    "aQuienAtacas": "¿A quién atacas?"
+  },
+  "CharacterWizard": {
+    "profIn": "prof in"
+  },
+  "IntroVideos": {
+    "activarSonido": "Activar sonido",
+    "silenciar": "Silenciar",
+    "sonido": "Sonido",
+    "silencio": "Silencio",
+    "skip": "Skip"
+  },
+  "Pasos": {
+    "pokedollars": "Pokédollars"
+  },
+  "PasosOrigen": {
+    "profIn": "prof in"
+  },
+  "VerificarPersonaje": {
+    "skilled": "Skilled",
+    "hitPoints": "Hit Points",
+    "savingThrow": "Saving Throw",
+    "pokeBall": "Poké Ball",
+    "potion": "Potion",
+    "trainerSLicense": "Trainer's License",
+    "pokedex": "Pokédex",
+    "pokedollars": "Pokédollars"
+  },
+  "featBonoBadges": {
+    "expert": "expert",
+    "prof": "prof",
+    "armadura": "armadura: {{a}}"
+  },
+  "EditorFichaNpc": {
+    "proficient": "Proficient",
+    "expert": "Expert"
+  },
+  "FichaNpcVista": {
+    "prof": "({{v}} + prof)",
+    "feats": "Feats"
+  },
+  "HeldItemDm": {
+    "heldItem": "Held Item"
+  },
+  "MovimientosDm": {
+    "struggle": "Struggle"
+  },
+  "StatsYSkills": {
+    "stats": "Stats",
+    "proficient": "Proficient",
+    "expert": "Expert"
+  },
+  "PasoConfirmacion": {
+    "shiny": "Shiny",
+    "armorClass": "Armor Class",
+    "hitPoints": "Hit Points"
+  },
+  "BotonAtras": {
+    "atras": "Atrás"
+  }
+}

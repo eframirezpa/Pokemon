@@ -1,6 +1,8 @@
 // Detalle de un Pokémon del entrenador (o del DM): stats, movimientos, pasivas y feats.
 // Salió de PokemonBox.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { CasillaProficiencia } from '../ui/CasillaLectura'
+import { txt } from '../../lib/txt'
+import i18next from 'i18next'
 import { useState, useEffect } from 'react'
 import BarraXP from '../ui/BarraXP'
 import { X, ChevronLeft, Venus, Mars, Sparkles } from 'lucide-react'
@@ -13,6 +15,11 @@ import ItemDetailPanel from '../ItemDetailPanel'
 import { TypeBadge as TypeBadgeBase } from '../partida/TypeBadge'
 import { velocidadAMitad, mitadVelocidad } from '../../lib/estados'
 import { TYPE_COLORS, fmtMod, fmtSign } from '../../lib/pokemonBox'
+import SkillDeRuta from './SkillDeRuta'
+import PasivaDeRuta from './PasivaDeRuta'
+import CompaneroRuta from './CompaneroRuta'
+import EntrenarFeatPokemon from '../EntrenarFeatPokemon'
+import { bonoProfSkill } from '../../lib/skillBono'
 
 // Etiqueta de tipo compartida (texto oscuro sobre los tipos claros)
 const TypeBadge = ({ type }) => <TypeBadgeBase type={type} tamano="sm" />
@@ -32,7 +39,7 @@ function MoveRow({ m, onClick, pasiva = false }) {
         </span>
         <span className="text-[12px] font-bold text-white rounded px-1.5 py-0.5 shrink-0"
           style={{ backgroundColor: pasiva ? '#7C3AED' : (TYPE_COLORS[m.move_type] || '#9CA3AF') }}>
-          {pasiva ? 'pasiva' : m.move_type}
+          {pasiva ? i18next.t('ficha:PokemonDetailView.pasiva') : m.move_type}
         </span>
       </div>
       {!pasiva && (
@@ -48,7 +55,8 @@ function MoveRow({ m, onClick, pasiva = false }) {
 // Exportado para reutilizarlo fuera del cinturón/computador (p. ej. party del master).
 // `endpoint` permite apuntar a otra fuente (p. ej. /master/pokemon/:idmp).
 // estados: los del ejemplar en mesa (Paralizado muestra la velocidad a la mitad)
-export function PokemonDetailView({ personajeId, idpp, endpoint, master = false, onBack, actionLabel, onAction, onInvoke, estados = null }) {
+// soloLectura: se mira desde la sala (otro jugador o el DM): no se cambia nada
+export function PokemonDetailView({ personajeId, idpp, endpoint, master = false, onBack, actionLabel, onAction, onInvoke, estados = null, soloLectura = false }) {
   const [d, setD] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -57,16 +65,19 @@ export function PokemonDetailView({ personajeId, idpp, endpoint, master = false,
   const [featInfo, setFeatInfo] = useState(null) // feat cuyo detalle se muestra
   const [itemDetailId, setItemDetailId] = useState(null) // held item cuyo detalle se muestra
   const url = endpoint || `/personaje/${personajeId}/pokemon/${idpp}`
+  // Sube para volver a leer el detalle tras un cambio hecho desde aquí
+  const [recarga, setRecarga] = useState(0)
+  const [featEvo, setFeatEvo] = useState(false) // eligiendo el feat de Evolution Expert
 
   useEffect(() => {
-    setD(null)
+    if (recarga === 0) setD(null)
     apiFetch(url)
       .then(r => r.json())
       .then(setD)
       .catch(() => {})
-  }, [url])
+  }, [url, recarga])
 
-  if (!d) return <div className="flex-1 flex items-center justify-center text-texto-2 text-sm">Cargando…</div>
+  if (!d) return <div className="flex-1 flex items-center justify-center text-texto-2 text-sm">{i18next.t('ficha:PokemonDetailView.cargando')}</div>
 
   const stats = d.stats || {}
   const level = Number(d.pokemon_level) || 1
@@ -117,7 +128,7 @@ export function PokemonDetailView({ personajeId, idpp, endpoint, master = false,
   const speeds = [1, 2, 3, 4]
     .map(i => d[`personaje_pokemon_speed${i}_name`] && `${aMitad ? mitadVelocidad(d[`personaje_pokemon_speed${i}_value`]) : d[`personaje_pokemon_speed${i}_value`]} ${d[`personaje_pokemon_speed${i}_name`]}`)
     .filter(Boolean).join(' · ')
-  const speedsTexto = speeds && aMitad ? `${speeds} (⚡ paralizado: a la mitad)` : speeds
+  const speedsTexto = speeds && aMitad ? i18next.t('ficha:PokemonDetailView.paralizadoALaMitad', { speeds }) : speeds
 
   const skills = d.skills || []
   const half = Math.ceil(skills.length / 2)
@@ -127,7 +138,8 @@ export function PokemonDetailView({ personajeId, idpp, endpoint, master = false,
     const { pref, expert } = skillFlags(s)
     // especializacion_extra lo resuelve el backend: +1 por especialización del
     // entrenador que coincida con un tipo del Pokémon; 0 si no hay coincidencia.
-    return m + (pref ? prof : 0) + (expert ? prof : 0) + (Number(s.especializacion_extra) || 0)
+    // ruta_extra: la WIS del entrenador si es su compañero del día (Ranger nv 9)
+    return m + bonoProfSkill({ pref, expert, prof, mediaProf: !!d.media_proficiencia }) + (Number(s.especializacion_extra) || 0) + (Number(s.ruta_extra) || 0)
   }
 
   const doAction = async () => {
@@ -142,7 +154,7 @@ export function PokemonDetailView({ personajeId, idpp, endpoint, master = false,
       {/* header */}
       <div className="flex items-center justify-between gap-3 pl-3 pr-14 py-3 border-b border-separador shrink-0">
         <button onClick={onBack} className="flex items-center gap-0.5 text-[15px] text-tinte hover:opacity-75 shrink-0">
-          <ChevronLeft size={16} /> Volver
+          <ChevronLeft size={16} /> {' '}{i18next.t('ficha:PokemonDetailView.volver')}
         </button>
         <div className="flex items-center gap-2 min-w-0">
           <span className="font-bold text-texto truncate">{d.pokemon_apodo}</span>
@@ -164,8 +176,8 @@ export function PokemonDetailView({ personajeId, idpp, endpoint, master = false,
               {genero === 'Female' && <Venus size={18} className="text-pink-500" strokeWidth={2.5} />}
               {genero === 'Male' && <Mars size={18} className="text-blue-500" strokeWidth={2.5} />}
               {d.pokemon_is_shiny && (
-                <span title="Shiny" className="flex items-center gap-0.5 text-[10px] font-black text-aviso bg-aviso/10 border border-aviso/40 rounded-md px-1.5 py-0.5">
-                  <Sparkles size={11} strokeWidth={2.5} /> Shiny
+                <span title={i18next.t('ficha:PokemonDetailView.shiny')} className="flex items-center gap-0.5 text-[10px] font-black text-aviso bg-aviso/10 border border-aviso/40 rounded-md px-1.5 py-0.5">
+                  <Sparkles size={11} strokeWidth={2.5} /> {' '}{i18next.t('ficha:PokemonDetailView.shiny')}
                 </span>
               )}
             </div>
@@ -176,14 +188,14 @@ export function PokemonDetailView({ personajeId, idpp, endpoint, master = false,
             </div>
             {nature && (
               <div className="flex items-center gap-1.5 mt-1">
-                <span className="text-xs font-semibold text-texto-2">{nature.nature_name}</span>
+                <span className="text-xs font-semibold text-texto-2">{txt(nature, 'nature_name')}</span>
               </div>
             )}
             {/* Objeto que lleva encima. Solo lo traen los del máster: los del
                 entrenador llevan los suyos en su propia tabla y se gestionan
                 desde el maletín del cinturón. */}
             {d.held_item_name && (
-              <button onClick={() => setItemDetailId(d.personaje_pokemon_held_item)} title="Ver detalle del item"
+              <button onClick={() => setItemDetailId(d.personaje_pokemon_held_item)} title={i18next.t('ficha:PokemonDetailView.verDetalleDelItem')}
                 className="flex items-center gap-1.5 mt-1.5 hover:opacity-80 transition-opacity">
                 {d.held_item_sprite && (
                   <img src={d.held_item_sprite} alt="" className="w-5 h-5 object-contain shrink-0"
@@ -201,13 +213,13 @@ export function PokemonDetailView({ personajeId, idpp, endpoint, master = false,
                 {onAction && (
                   <button onClick={doAction} disabled={busy}
                     className="text-xs px-3 py-1 rounded-full bg-acento hover:bg-acento-hover disabled:opacity-60 text-white font-semibold transition-colors">
-                    {busy ? 'Guardando…' : actionLabel}
+                    {busy ? i18next.t('ficha:PokemonDetailView.guardando') : actionLabel}
                   </button>
                 )}
                 {onInvoke && (
                   <button onClick={() => onInvoke(idpp, mainImg, d.pokemon_size)}
                     className="text-xs px-3 py-1 rounded-full bg-acento hover:bg-acento-hover text-white font-semibold transition-colors">
-                    Invocar
+                    {i18next.t('ficha:PokemonDetailView.invocar')}
                   </button>
                 )}
               </div>
@@ -218,16 +230,16 @@ export function PokemonDetailView({ personajeId, idpp, endpoint, master = false,
           {/* Stat block */}
           <div className="bg-superficie rounded-grupo overflow-hidden divide-y divide-separador">
             <div className="px-4 py-1.5 space-y-0.5 text-xs text-texto">
-              {master && <p><span className="font-bold text-tinte">Nivel</span> {level}</p>}
-              <p><span className="font-bold text-tinte">Armor Class</span> {d.personaje_pokemon_ac}</p>
+              {master && <p><span className="font-bold text-tinte">{i18next.t('ficha:PokemonDetailView.nivel')}</span> {level}</p>}
+              <p><span className="font-bold text-tinte">{i18next.t('ficha:PokemonDetailView.armorClass')}</span> {d.personaje_pokemon_ac}</p>
               {/* pokemon_hp ya llega con el modCON y el healing de feats aplicados */}
-              <p><span className="font-bold text-tinte">Hit Points</span> {d.pokemon_current_hp ?? 0}/{d.pokemon_hp ?? 0} ({d.pokemon_hit_dice})</p>
+              <p><span className="font-bold text-tinte">{i18next.t('ficha:PokemonDetailView.hitPoints')}</span> {d.pokemon_current_hp ?? 0}/{d.pokemon_hp ?? 0} ({d.pokemon_hit_dice})</p>
               {/* Los disponibles sobre el total, igual que en la ficha del entrenador */}
-              <p><span className="font-bold text-tinte">Hit Dice Pool</span> {d.pokemon_hit_dice_left ?? 0}/{d.hit_dice_pool ?? 0}</p>
-              <p><span className="font-bold text-tinte">Experiencia</span> {(d.pokemon_experiencia ?? 0).toLocaleString()}
-                {d.exp_next != null ? `/${d.exp_next.toLocaleString()}` : ' · Máx'}</p>
+              <p><span className="font-bold text-tinte">{i18next.t('ficha:PokemonDetailView.hitDicePool')}</span> {d.pokemon_hit_dice_left ?? 0}/{d.hit_dice_pool ?? 0}</p>
+              <p><span className="font-bold text-tinte">{i18next.t('ficha:PokemonDetailView.experiencia')}</span> {(d.pokemon_experiencia ?? 0).toLocaleString()}
+                {d.exp_next != null ? `/${d.exp_next.toLocaleString()}` : i18next.t('ficha:PokemonDetailView.max')}</p>
               <BarraXP exp={d.pokemon_experiencia} nivel={level} className="py-1" />
-              {speedsTexto && <p><span className="font-bold text-tinte">Velocidad</span> {speedsTexto}</p>}
+              {speedsTexto && <p><span className="font-bold text-tinte">{i18next.t('ficha:PokemonDetailView.velocidad')}</span> {speedsTexto}</p>}
             </div>
             <div className="px-4 py-2 flex justify-around">
               {[['STR', 'str'], ['DEX', 'dex'], ['CON', 'con'], ['INT', 'int'], ['WIS', 'wis'], ['CHA', 'cha']].map(([lbl, k]) => {
@@ -235,7 +247,7 @@ export function PokemonDetailView({ personajeId, idpp, endpoint, master = false,
                 // que en la ficha del entrenador.
                 const esProf = !!stats[`pokemon_stats_${k}_prof`]
                 return (
-                  <div key={k} title={esProf ? 'Proficiente en su tirada de salvación' : undefined}
+                  <div key={k} title={esProf ? i18next.t('ficha:PokemonDetailView.proficienteEnSuTirada') : undefined}
                     className={`flex flex-col items-center px-2 py-0.5 rounded-lg border ${
                       esProf ? 'bg-ok/15 border-ok/70' : 'border-transparent'}`}>
                     <span className={`text-[10px] font-black ${esProf ? 'text-ok' : 'text-tinte'}`}>{lbl}</span>
@@ -278,12 +290,12 @@ export function PokemonDetailView({ personajeId, idpp, endpoint, master = false,
               </div>
             </div>
             <div className="px-4 py-1.5 space-y-0.5 text-xs text-texto">
-              {d.pokemon_saving_throw_prof && <p><span className="font-bold text-tinte">Tiradas de Salvación</span> {d.pokemon_saving_throw_prof}</p>}
+              {d.pokemon_saving_throw_prof && <p><span className="font-bold text-tinte">{i18next.t('ficha:PokemonDetailView.tiradasDeSalvacion')}</span> {d.pokemon_saving_throw_prof}</p>}
               {(() => {
                 const senses = [1, 2]
                   .map(i => d[`pokemon_sense_${i}_name`] && `${d[`pokemon_sense_${i}_value`]} ${d[`pokemon_sense_${i}_name`]}`)
                   .filter(Boolean).join(' · ')
-                return senses && <p><span className="font-bold text-tinte">Sentidos</span> {senses}</p>
+                return senses && <p><span className="font-bold text-tinte">{i18next.t('ficha:PokemonDetailView.sentidos')}</span> {senses}</p>
               })()}
               {d.bond_name && (() => {
                 // Si la ruta del entrenador otorga el rasgo de vínculo se marca
@@ -294,15 +306,15 @@ export function PokemonDetailView({ personajeId, idpp, endpoint, master = false,
                 return (
                   <>
                     <p className={ruta ? 'bg-blue-100 border border-blue-300 rounded px-1.5 py-0.5 inline-flex items-center gap-1.5' : ''}>
-                      <span className="font-bold text-tinte">Vínculo</span> {d.bond_name}
+                      <span className="font-bold text-tinte">{i18next.t('ficha:PokemonDetailView.vinculo')}</span> {d.bond_name}
                       {ruta && (
                         <span className="text-[10px] font-black text-blue-700 uppercase tracking-wide"
-                          title={`Vínculo mejorado por tu Trainer Path: ${ruta}`}>
-                          por {ruta} Path
+                          title={i18next.t('ficha:PokemonDetailView.vinculoMejoradoPorTu', { ruta })}>
+                          {i18next.t('ficha:PokemonDetailView.porPath', { ruta })}
                         </span>
                       )}
                     </p>
-                    {d.bond_description && <p className="text-texto-2">{d.bond_description}</p>}
+                    {d.bond_description && <p className="text-texto-2">{txt(d, 'bond_description')}</p>}
                   </>
                 )
               })()}
@@ -310,15 +322,15 @@ export function PokemonDetailView({ personajeId, idpp, endpoint, master = false,
           </div>
 
           {/* Efectividad de tipo */}
-          <TypeEffectivenessView typeId1={d.personaje_pokemon_type_1} typeId2={d.personaje_pokemon_type_2} showTypes />
+          <TypeEffectivenessView typeId1={d.personaje_pokemon_type_1} typeId2={d.personaje_pokemon_type_2} showTypes resisteExtra={d.resistencia_ruta} />
 
           {/* Habilidades */}
           {skills.length > 0 && (
             <div>
               <div className="flex items-center gap-2 flex-wrap mb-1.5">
-                <p className="text-xs font-black uppercase tracking-widest text-texto-2">Habilidades</p>
-                <span className="text-[12px] font-bold text-white bg-ok rounded px-1.5 py-0.5">Proficient</span>
-                <span className="text-[12px] font-bold text-white bg-blue-700 rounded px-1.5 py-0.5">Expert</span>
+                <p className="text-xs font-black uppercase tracking-widest text-texto-2">{i18next.t('ficha:PokemonDetailView.habilidades')}</p>
+                <span className="text-[12px] font-bold text-white bg-ok rounded px-1.5 py-0.5">{i18next.t('ficha:PokemonDetailView.proficient')}</span>
+                <span className="text-[12px] font-bold text-white bg-blue-700 rounded px-1.5 py-0.5">{i18next.t('ficha:PokemonDetailView.expert')}</span>
               </div>
               <div className="grid grid-cols-2 gap-x-3 sm:gap-x-5 gap-y-3">
                 {skillCols.map((col, ci) => (
@@ -345,13 +357,19 @@ export function PokemonDetailView({ personajeId, idpp, endpoint, master = false,
                   </div>
                 ))}
               </div>
+              {!endpoint && (
+                <SkillDeRuta personajeId={personajeId} idpp={idpp} rutaSkills={d.path_skills || []}
+                  skills={skills} editable={!soloLectura} onCambio={() => setRecarga(n => n + 1)} />
+              )}
+              <CompaneroRuta personajeId={personajeId} idpp={idpp} companero={d.companero_ruta}
+                editable={!endpoint && !soloLectura} onCambio={() => setRecarga(n => n + 1)} />
             </div>
           )}
 
           {/* Movimientos — las pasivas van al final de la misma lista */}
           {((d.moves || []).length > 0 || (d.pasivas || []).length > 0) && (
             <div>
-              <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">Movimientos</p>
+              <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">{i18next.t('ficha:PokemonDetailView.movimientos')}</p>
               <div className="space-y-1.5">
                 {/* El detalle del movimiento se abre en todas las vistas:
                     cinturón, femputadora y Pokémon del master */}
@@ -362,13 +380,30 @@ export function PokemonDetailView({ personajeId, idpp, endpoint, master = false,
                   <MoveRow key={`pasiva-${p.ability_id}`} m={p} pasiva onClick={() => setAbilityInfo(p)} />
                 ))}
               </div>
+              {!endpoint && !soloLectura && (
+                <PasivaDeRuta personajeId={personajeId} idpp={idpp} pasivaRuta={d.pasiva_ruta}
+                  onCambio={() => setRecarga(n => n + 1)} />
+              )}
             </div>
+          )}
+
+          {/* Researcher nv 9: feat pagado con puntos de una evolución, sin elegir aún */}
+          {!endpoint && !soloLectura && d.feats_evolucion > 0 && (
+            <button type="button" onClick={() => setFeatEvo(true)}
+              className="w-full text-left text-[13px] text-violet-200 bg-violet-500/10 border border-violet-500/40 hover:border-violet-400 rounded-xl px-3 py-2">
+              <b>{i18next.t('ficha:PokemonDetailView.evolutionExpert')}</b>: {d.feats_evolucion === 1 ? i18next.t('ficha:PokemonDetailView.tieneUnFeat') : i18next.t('ficha:PokemonDetailView.tieneFeats', { feats_evolucion: d.feats_evolucion })} {' '}{i18next.t('ficha:PokemonDetailView.porElegirConLos')}
+            </button>
+          )}
+          {featEvo && (
+            <EntrenarFeatPokemon personajeId={personajeId} creditoRuta
+              pokemon={{ id_personaje_pokemon: idpp, pokemon_apodo: d.pokemon_apodo || d.pokemon_name }}
+              onClose={() => setFeatEvo(false)} onEntrenado={() => setRecarga(n => n + 1)} />
           )}
 
           {/* Feats (master o entrenador) */}
           {(d.feats || []).length > 0 && (
             <div>
-              <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">Feats</p>
+              <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">{i18next.t('ficha:PokemonDetailView.feats')}</p>
               <div className="space-y-1.5">
                 {d.feats.map((f, i) => {
                   const shownBonos = (f.bonos || []).map(b => {
@@ -379,7 +414,7 @@ export function PokemonDetailView({ personajeId, idpp, endpoint, master = false,
                   <button key={f.master_pokemon_feat_id ?? f.personaje_pokemon_feat_id ?? i} onClick={() => setFeatInfo({ ...f, bonos: shownBonos })}
                     className="w-full text-left flex items-center justify-between gap-2 bg-superficie border border-separador rounded-lg px-3 py-2 hover:border-tinte/40 transition-colors">
                     <span className="text-sm font-semibold text-texto truncate">
-                      <span className="text-texto-2 font-normal mr-1.5">Rasgo {i + 1}:</span>{f.feat_name}
+                      <span className="text-texto-2 font-normal mr-1.5">{i18next.t('ficha:PokemonDetailView.rasgo', { v: i + 1 })}</span>{f.feat_name}
                     </span>
                     <div className="flex items-center gap-1 flex-wrap justify-end">
                       <ResolvedBonusBadges bonos={shownBonos} />
@@ -403,13 +438,13 @@ export function PokemonDetailView({ personajeId, idpp, endpoint, master = false,
             <div className="px-4 py-3 border-b border-separador flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <h4 className="font-bold text-texto text-sm truncate">{abilityInfo.ability_name}</h4>
-                <span className="text-[12px] font-bold text-white rounded px-1.5 py-0.5 shrink-0" style={{ backgroundColor: '#7C3AED' }}>pasiva</span>
+                <span className="text-[12px] font-bold text-white rounded px-1.5 py-0.5 shrink-0" style={{ backgroundColor: '#7C3AED' }}>{i18next.t('ficha:PokemonDetailView.pasiva')}</span>
               </div>
-              <button onClick={() => setAbilityInfo(null)} aria-label="Cerrar" className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 hover:text-texto shrink-0 disabled:opacity-40"><X size={16} strokeWidth={2.4} /></button>
+              <button onClick={() => setAbilityInfo(null)} aria-label={i18next.t('ficha:PokemonDetailView.cerrar')} className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 hover:text-texto shrink-0 disabled:opacity-40"><X size={16} strokeWidth={2.4} /></button>
             </div>
             <div className="px-4 py-3">
               <p className="text-xs text-texto-2 leading-relaxed">
-                {abilityInfo.ability_description || 'Sin descripción.'}
+                {abilityInfo.ability_description || i18next.t('ficha:PokemonDetailView.sinDescripcion')}
               </p>
             </div>
           </div>

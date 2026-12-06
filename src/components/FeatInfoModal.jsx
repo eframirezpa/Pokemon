@@ -1,4 +1,6 @@
 import { X } from 'lucide-react'
+import { txt } from '../lib/txt'
+import i18next from 'i18next'
 import { ResolvedBonusBadges, ArmorProfBadges } from './featBonoBadges'
 
 /* Estilos por tema: 'light' (hoja del personaje) y 'dark' (panel del master) */
@@ -48,18 +50,18 @@ export default function FeatInfoModal({ feat, onClose, theme = 'light' }) {
 
         <div className="flex-1 overflow-y-auto p-4 space-y-2 text-xs">
           {has(feat.feat_prerequisite) && (
-            <p className={t.text}><span className={`font-bold ${t.sectionLabel}`}>Prerrequisito: </span>{feat.feat_prerequisite}</p>
+            <p className={t.text}><span className={`font-bold ${t.sectionLabel}`}>{i18next.t('modales:FeatInfoModal.prerrequisito')}{' '} </span>{txt(feat, 'feat_prerequisite')}</p>
           )}
           {has(feat.feat_benefits) && (
             <div>
-              <p className={`font-bold uppercase tracking-widest mb-1 ${t.sectionLabel}`}>Beneficios</p>
-              <p className={`leading-relaxed whitespace-pre-line ${t.text}`}>{feat.feat_benefits}</p>
+              <p className={`font-bold uppercase tracking-widest mb-1 ${t.sectionLabel}`}>{i18next.t('modales:FeatInfoModal.beneficios')}</p>
+              <p className={`leading-relaxed whitespace-pre-line ${t.text}`}>{txt(feat, 'feat_benefits')}</p>
             </div>
           )}
           {/* Bonos ya entrenados (personaje_feat_bonus + armaduras) — bajo los beneficios */}
           {((feat.bonos || []).length > 0 || (feat.armor_profs || []).length > 0) && (
             <div>
-              <p className={`font-bold uppercase tracking-widest mb-1 ${t.sectionLabel}`}>Bonos</p>
+              <p className={`font-bold uppercase tracking-widest mb-1 ${t.sectionLabel}`}>{i18next.t('modales:FeatInfoModal.bonos')}</p>
               <div className="flex flex-wrap gap-1">
                 <ResolvedBonusBadges bonos={feat.bonos} />
                 <ArmorProfBadges profs={feat.armor_profs} />
@@ -67,11 +69,11 @@ export default function FeatInfoModal({ feat, onClose, theme = 'light' }) {
             </div>
           )}
           {has(feat.feat_ability_score_increase) && (
-            <p className={t.text}><span className={`font-bold ${t.sectionLabel}`}>Aumento de atributo: </span>{feat.feat_ability_score_increase}</p>
+            <p className={t.text}><span className={`font-bold ${t.sectionLabel}`}>{i18next.t('modales:FeatInfoModal.aumentoDeAtributo')}{' '} </span>{feat.feat_ability_score_increase}</p>
           )}
-          {Number(feat.feat_is_repeatable) === 1 && <p className={`font-medium ${t.good}`}>✓ Repetible</p>}
+          {Number(feat.feat_is_repeatable) === 1 && <p className={`font-medium ${t.good}`}>{i18next.t('modales:FeatInfoModal.repetible')}</p>}
           {has(feat.feat_notes) && (
-            <p className={t.text}><span className={`font-bold ${t.sectionLabel}`}>Notas: </span>{feat.feat_notes}</p>
+            <p className={t.text}><span className={`font-bold ${t.sectionLabel}`}>{i18next.t('modales:FeatInfoModal.notas')}{' '} </span>{txt(feat, 'feat_notes')}</p>
           )}
         </div>
       </div>

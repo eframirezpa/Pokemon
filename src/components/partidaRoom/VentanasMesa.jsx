@@ -1,6 +1,7 @@
 // Ventanas de la mesa: iniciativa, intercambio, NPC, Pokédex, notas del parche y tiradas ajenas.
 // Salió de PartidaRoom.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { MAX_NPC, MAX_POKEMON } from '../../lib/limitesCampo'
+import i18next from 'i18next'
 import { useSala } from './salaContext'
 import { X } from 'lucide-react'
 import NotasParche from '../NotasParche'
@@ -68,7 +69,7 @@ export default function VentanasMesa({ cerrarPokedexInspect, handlePickNpc, hand
       {(pokedexInspectId != null || pokedexLibre) && (
         <>
           {!pokedexInspectListo && (
-            <LoadingOverlay label="Pokédex" onClose={cerrarPokedexInspect} z="z-[75]" />
+            <LoadingOverlay label={i18next.t('sala:VentanasMesa.pokedex')} onClose={cerrarPokedexInspect} z="z-[75]" />
           )}
           <div
             className={`modo-oscuro fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-4 bg-black/50 ${
@@ -78,14 +79,14 @@ export default function VentanasMesa({ cerrarPokedexInspect, handlePickNpc, hand
             <div className="relative bg-fondo text-texto rounded-t-hoja sm:rounded-hoja overflow-hidden w-full max-w-5xl h-[92dvh] sm:h-[85vh] flex flex-col shadow-hoja">
               <button
                 onClick={cerrarPokedexInspect}
-                aria-label="Cerrar"
+                aria-label={i18next.t('sala:VentanasMesa.cerrar')}
                 className="absolute top-3 right-3 z-20 w-[30px] h-[30px] grid place-items-center
                            rounded-full bg-relleno hover:bg-relleno-2 text-texto-2 transition-colors"
-                title="Cerrar"
+                title={i18next.t('sala:VentanasMesa.cerrar')}
               >
                 <X size={16} strokeWidth={2.4} />
               </button>
-              <PokemonList title="Pokédex" moveDetail initialSelectedId={pokedexInspectId} initialInvokedLevel={pokedexInspectLevel}
+              <PokemonList title={i18next.t('sala:VentanasMesa.pokedex')} moveDetail initialSelectedId={pokedexInspectId} initialInvokedLevel={pokedexInspectLevel}
                 onReady={() => setPokedexInspectListo(true)} />
             </div>
           </div>
@@ -100,7 +101,7 @@ export default function VentanasMesa({ cerrarPokedexInspect, handlePickNpc, hand
         <div key={tiradaAjena.at} className="fixed top-36 left-1/2 -translate-x-1/2 z-[85] pointer-events-none animate-event-pop">
           <div className="bg-superficie border border-separador rounded-xl px-4 py-2 shadow-xl text-center">
             <p className="text-xs text-texto">
-              <span className="font-bold text-white">{tiradaAjena.nombre}</span> tiró{tiradaAjena.etiqueta ? ` ${tiradaAjena.etiqueta}` : ''}
+              <span className="font-bold text-white">{tiradaAjena.nombre}</span> {' '}{i18next.t('sala:VentanasMesa.tiro', { v: tiradaAjena.etiqueta ? ` ${tiradaAjena.etiqueta}` : '' })}
             </p>
             <p className="text-2xl font-black text-white tabular-nums leading-tight">{tiradaAjena.total}</p>
             <p className="text-[12px] text-texto-2">{tiradaAjena.detalle}</p>

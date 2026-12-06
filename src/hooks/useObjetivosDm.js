@@ -69,6 +69,10 @@ export function useObjetivosDm({ partidaId, presentes = [], invocados = {}, clim
     const acBase = Number(d.personaje_pokemon_ac) || null
     return { ...o, ac: acBase != null ? acBase + porClima.bono : null, acNota: porClima.motivo,
       tipos: tiposObj,
+      // Resistencia que le da la ruta de su entrenador (Type Master, Storing)
+      resistenciaRuta: d.resistencia_ruta || null,
+      // Nurse nv 15 (Tip-top): ventaja en salvaciones contra estados
+      ventajaEstados: !!d.ventaja_contra_estados,
       saves: STATS.map(k => ({ key: k.toUpperCase(), mod: statModPokemon(d, k), prof: !!d.stats?.[`pokemon_stats_${k}_prof`] })),
       prof: Number(d.pokemon_proficient) || 2 }
   }

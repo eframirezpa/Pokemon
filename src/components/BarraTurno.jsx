@@ -1,4 +1,5 @@
 import { Crown, ChevronRight } from 'lucide-react'
+import i18next from 'i18next'
 
 /**
  * Quién juega ahora y quién sigue. La ve toda la mesa mientras dure el combate.
@@ -23,7 +24,7 @@ export default function BarraTurno({ iniciativa, userId, onTerminar, busy = fals
                     h-11 pl-4 pr-1.5 max-w-full min-w-0 whitespace-nowrap ${esMio ? 'ring-2 ring-acento/45 border-[#B45CE6] animate-turno-aura' : ''}`}>
       <span className="text-[11px] font-bold uppercase tracking-[.06em] text-tinte shrink-0">
         {/* En el celular la barra va entre dos botones: «R1» en vez de «Ronda 1» */}
-        <span className="hidden sm:inline">Ronda </span><span className="sm:hidden">R</span>{iniciativa.ronda ?? 1}
+        <span className="hidden sm:inline">{i18next.t('sala:BarraTurno.ronda')}{' '} </span><span className="sm:hidden">R</span>{iniciativa.ronda ?? 1}
       </span>
 
       <div className="flex items-center gap-1.5 min-w-0">
@@ -31,7 +32,7 @@ export default function BarraTurno({ iniciativa, userId, onTerminar, busy = fals
         {/* Sin truncate en el turno propio: recortaría el brillo, y el margen deja
             sitio para cuando las letras crecen */}
         <span className={`text-[15px] font-bold ${esMio ? 'inline-block origin-left mr-2 text-white animate-turno-texto' : 'truncate text-white'}`}>
-          {esMio ? <><span className="sm:hidden">¡Tu turno!</span><span className="hidden sm:inline">¡Es tu turno!</span></> : (actual?.nombre || '—')}
+          {esMio ? <><span className="sm:hidden">{i18next.t('sala:BarraTurno.tuTurno')}</span><span className="hidden sm:inline">{i18next.t('sala:BarraTurno.esTuTurno')}</span></> : (actual?.nombre || '—')}
         </span>
       </div>
 
@@ -40,7 +41,7 @@ export default function BarraTurno({ iniciativa, userId, onTerminar, busy = fals
         <span className="hidden sm:flex items-center gap-2.5 min-w-0">
           <ChevronRight size={14} className="text-texto-2 shrink-0" />
           <span className="text-[13px] text-texto-2 truncate shrink min-w-0">
-            sigue <span className="font-semibold text-[#EBEBF5]">{siguiente?.nombre || '—'}</span>
+            {i18next.t('sala:BarraTurno.sigue')}{' '} <span className="font-semibold text-[#EBEBF5]">{siguiente?.nombre || '—'}</span>
           </span>
         </span>
       )}
@@ -49,7 +50,7 @@ export default function BarraTurno({ iniciativa, userId, onTerminar, busy = fals
         <button type="button" onClick={e => { e.stopPropagation(); onTerminar() }} disabled={busy}
           className="shrink-0 h-8 px-3.5 rounded-full text-[13px] font-semibold text-white bg-acento hover:bg-acento-hover
                      disabled:opacity-40 transition-colors">
-          Terminar<span className="hidden sm:inline"> turno</span>
+          {i18next.t('sala:BarraTurno.terminar')}<span className="hidden sm:inline"> {' '}{i18next.t('sala:BarraTurno.turno')}</span>
         </button>
       ) : <span className="w-2.5 shrink-0" aria-hidden />}
     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import i18next from 'i18next'
 import { Crosshair, Megaphone, Shield, Check, Swords, ShieldAlert, X as Equis } from 'lucide-react'
 import { apiFetch } from '../../api'
 import Hoja from '../ui/Hoja'
@@ -52,12 +53,12 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
   useEffect(() => {
     if (datos) return
     let vigente = true
-    apiFetch(`/master/npc/${npc.master_npc_id}`).then(r => (r.ok ? r.json() : Promise.reject(new Error('sin ficha'))))
+    apiFetch(`/master/npc/${npc.master_npc_id}`).then(r => (r.ok ? r.json() : Promise.reject(new Error(i18next.t('sala:AtaqueNpc.sinFicha')))))
       .then(d => { if (vigente) setDatos(d) }).catch(() => { if (vigente) setFallo(true) })
     return () => { vigente = false }
   }, [datos, npc.master_npc_id])
 
-  const nombreAtacante = npc.hidden ? 'Alguien' : npc.name
+  const nombreAtacante = npc.hidden ? i18next.t('comun:nombres.alguien') : npc.name
   const efectiva = datos ? fichaEfectiva(fichaDeDetalle(datos)) : null
   const acciones = datos ? accionesDe(datos.monster) : []
   const calc = accion && datos ? calcularAtaque(accion, datos.monster, efectiva) : null
@@ -108,7 +109,7 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
       desventaja: desventajaSalvacion(obj.estados, atributoSalv) })
   }
   const respuesta = salvacionResultado && salvacionResultado.id === idSalvacion ? salvacionResultado : null
-  const textoTiradaSalv = respuesta ? ` (sacó ${respuesta.total}: d20 ${respuesta.d20} ${respuesta.bono >= 0 ? '+' : '−'} ${Math.abs(respuesta.bono)})` : ''
+  const textoTiradaSalv = respuesta ? i18next.t('sala:AtaqueNpc.sacoD20', { total: respuesta.total, d20: respuesta.d20, v: respuesta.bono >= 0 ? '+' : '−', v2: Math.abs(respuesta.bono) }) : ''
 
   // ── Daño aplicado ──
   const aplicar = async (dano, detalleTexto, extra = {}) => {
@@ -120,36 +121,36 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
     // Con "Daño automático" apagado se anuncia igual, pero la vida no se toca
     if (restarVida && dano > 0) {
       const ok = await apiFetch(url, { method: 'PATCH', body: JSON.stringify({ delta_hp: -dano }) }).then(r => r.ok).catch(() => false)
-      if (ok) onDeshacer?.({ texto: `${dano} de daño de ${accion.nombre} a ${contra}`, url, dano })
+      if (ok) onDeshacer?.({ texto: i18next.t('sala:AtaqueNpc.deDanoDeA', { dano, nombre: accion.nombre, contra }), url, dano })
     }
-    const textoDano = dano <= 0 ? 'sin daño' : restarVida ? `${dano} de daño (vida ${cur} → ${nuevo})` : `${dano} de daño`
-    terminar(`${nombreAtacante} usó ${accion.nombre} contra ${contra}: ${detalleTexto} · ${textoDano}`, { dano, ...extra })
+    const textoDano = dano <= 0 ? i18next.t('sala:AtaqueNpc.sinDano') : restarVida ? i18next.t('sala:AtaqueNpc.deDanoVida', { dano, cur, nuevo }) : i18next.t('sala:AtaqueNpc.deDano', { dano })
+    terminar(i18next.t('sala:AtaqueNpc.usoContra', { nombreAtacante, nombre: accion.nombre, contra, detalleTexto, textoDano }), { dano, ...extra })
     onAplicado?.()
   }
 
   // ── Pasos ──
-  const pieAtras = (a) => <div className="flex justify-start"><Boton variante="plano" tamano="sm" onClick={a}>Atrás</Boton></div>
+  const pieAtras = (a) => <div className="flex justify-start"><Boton variante="plano" tamano="sm" onClick={a}>{i18next.t('sala:AtaqueNpc.atras')}</Boton></div>
 
   if (fallo) {
     return (
-      <Hoja titulo="Ataque del NPC" z="z-[126]" ancho="sm:max-w-sm" onClose={onCerrar}>
-        <p className="text-[15px]">No se pudo leer la ficha de {npc.name}.</p>
-        <div className="mt-4"><Boton tamano="lg" variante="tintado" onClick={() => { onSoloAnunciar?.(); onCerrar() }}><Megaphone size={16} /> Solo anunciar que atacó</Boton></div>
+      <Hoja titulo={i18next.t('sala:AtaqueNpc.ataqueDelNpc')} z="z-[126]" ancho="sm:max-w-sm" onClose={onCerrar}>
+        <p className="text-[15px]">{i18next.t('sala:AtaqueNpc.noSePudoLeer', { name: npc.name })}</p>
+        <div className="mt-4"><Boton tamano="lg" variante="tintado" onClick={() => { onSoloAnunciar?.(); onCerrar() }}><Megaphone size={16} /> {' '}{i18next.t('sala:AtaqueNpc.soloAnunciarQueAtaco')}</Boton></div>
       </Hoja>
     )
   }
 
   if (paso === 'listo') {
     return (
-      <Hoja titulo="Resuelto" z="z-[126]" ancho="sm:max-w-sm" onClose={onCerrar}>
+      <Hoja titulo={i18next.t('sala:AtaqueNpc.resuelto')} z="z-[126]" ancho="sm:max-w-sm" onClose={onCerrar}>
         <p className="text-[15px]">{resumen}</p>
         <div className="mt-4 grid grid-cols-2 gap-2">
           <Boton variante="tintado" onClick={() => { setObjetivo(null); setAccion(null); setTirada(null); setSalvacion(null); setPaso('accion') }}>
-            <Swords size={16} /> Otra acción
+            <Swords size={16} /> {' '}{i18next.t('sala:AtaqueNpc.otraAccion')}
           </Boton>
-          <Boton onClick={onCerrar}><Check size={16} /> Listo</Boton>
+          <Boton onClick={onCerrar}><Check size={16} /> {' '}{i18next.t('sala:AtaqueNpc.listo')}</Boton>
         </div>
-        <p className="text-[12px] text-texto-2 mt-2">Con multiataque o un efecto de área, repite la acción contra cada objetivo.</p>
+        <p className="text-[12px] text-texto-2 mt-2">{i18next.t('sala:AtaqueNpc.conMultiataqueOUn')}</p>
       </Hoja>
     )
   }
@@ -180,12 +181,12 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
 
   if (paso === 'acierto' && tirada) {
     return (
-      <Hoja titulo="¿Acertó?" z="z-[126]" ancho="sm:max-w-sm" onClose={onCerrar}>
-        <p className="text-[15px]">Ataque <b className="tabular-nums">{tirada.total}</b> contra <b>{contra}</b>.</p>
-        <p className="text-[13px] text-texto-2 mt-1">Su ficha no tiene AC (sin armadura ni AC guardada): decide tú.</p>
+      <Hoja titulo={i18next.t('sala:AtaqueNpc.acerto')} z="z-[126]" ancho="sm:max-w-sm" onClose={onCerrar}>
+        <p className="text-[15px]">{i18next.t('sala:AtaqueNpc.ataque')}{' '} <b className="tabular-nums">{tirada.total}</b> {' '}{i18next.t('sala:AtaqueNpc.contra')}{' '} <b>{contra}</b>.</p>
+        <p className="text-[13px] text-texto-2 mt-1">{i18next.t('sala:AtaqueNpc.suFichaNoTiene')}</p>
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <Boton variante="tintado" onClick={() => seguir(tirada, false)}><Equis size={16} /> Falló</Boton>
-          <Boton onClick={() => seguir(tirada, true)}><Check size={16} /> Acertó</Boton>
+          <Boton variante="tintado" onClick={() => seguir(tirada, false)}><Equis size={16} /> {' '}{i18next.t('sala:AtaqueNpc.fallo')}</Boton>
+          <Boton onClick={() => seguir(tirada, true)}><Check size={16} /> {' '}{i18next.t('sala:AtaqueNpc.acerto2')}</Boton>
         </div>
       </Hoja>
     )
@@ -197,37 +198,37 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
     const bono = bonoSalvDe(objetivo)
     const resolver = (resultado) => {
       if (resultado === 'nada') {
-        terminar(`${nombreAtacante} usó ${accion.nombre} contra ${contra}: superó la salvación de ${atributoSalv} (DC ${sv.dc})${textoTiradaSalv} · sin daño`)
+        terminar(i18next.t('sala:AtaqueNpc.usoContraSuperoLa', { nombreAtacante, nombre: accion.nombre, contra, atributoSalv, dc: sv.dc, textoTiradaSalv }))
         return
       }
       setSalvacion(resultado); setPaso('dano')
     }
     return (
-      <Hoja titulo="Tirada de salvación" z="z-[126]" ancho="sm:max-w-sm" onClose={onCerrar}>
+      <Hoja titulo={i18next.t('sala:AtaqueNpc.tiradaDeSalvacion')} z="z-[126]" ancho="sm:max-w-sm" onClose={onCerrar}>
         <p className="text-[15px]">
-          <b>{accion.nombre}</b>: <b>{contra}</b> tira salvación de <b>{atributoSalv}</b> contra <b>DC {sv.dc}</b>
+          <b>{accion.nombre}</b>: <b>{contra}</b> {' '}{i18next.t('sala:AtaqueNpc.tiraSalvacionDe')}{' '} <b>{atributoSalv}</b> {' '}{i18next.t('sala:AtaqueNpc.contra')}{' '} <b>DC {sv.dc}</b>
           <span className="text-texto-2"> ({signo(bono)})</span>.
         </p>
         {respuesta ? (
           <p className={`mt-3 rounded-xl px-3 py-2 text-[15px] font-semibold ${supera ? 'bg-ok/15 text-ok' : 'bg-peligro/15 text-peligro'}`}>
-            Sacó {respuesta.total} (d20 {respuesta.d20} {respuesta.bono >= 0 ? '+' : '−'} {Math.abs(respuesta.bono)}): {supera ? 'la superó' : 'la falló'}
+            {i18next.t('sala:AtaqueNpc.sacoD202', { total: respuesta.total, d20: respuesta.d20, v: respuesta.bono >= 0 ? '+' : '−', v2: Math.abs(respuesta.bono) })}{' '} {supera ? i18next.t('sala:AtaqueNpc.laSupero') : i18next.t('sala:AtaqueNpc.laFallo')}
           </p>
         ) : (
-          <p className="mt-3 text-[13px] text-texto-2">Esperando la tirada del jugador… Si no está conectado, márcalo a mano.</p>
+          <p className="mt-3 text-[13px] text-texto-2">{i18next.t('sala:AtaqueNpc.esperandoLaTiradaDel')}</p>
         )}
         <div className="mt-4 space-y-2">
           {(!respuesta || !supera) && (
             <Boton tamano="lg" variante={respuesta ? 'relleno' : 'tintado'} onClick={() => resolver('fallo')}>
-              <Equis size={18} /> La falló: daño completo
+              <Equis size={18} /> {' '}{i18next.t('sala:AtaqueNpc.laFalloDanoCompleto')}
             </Boton>
           )}
           {(!respuesta || supera) && (
             <Boton tamano="lg" variante={respuesta ? 'relleno' : 'tintado'} onClick={() => resolver(sv.mitad ? 'mitad' : 'nada')}>
-              <Check size={18} /> La superó: {sv.mitad ? 'mitad de daño' : 'sin daño'}
+              <Check size={18} /> {' '}{i18next.t('sala:AtaqueNpc.laSupero2')}{' '} {sv.mitad ? i18next.t('sala:AtaqueNpc.mitadDeDano') : i18next.t('sala:AtaqueNpc.sinDano')}
             </Boton>
           )}
         </div>
-        <p className="text-[12px] text-texto-2 mt-3">Las condiciones que ponga la acción (cegado, apresado…) las marcas tú en sus estados.</p>
+        <p className="text-[12px] text-texto-2 mt-3">{i18next.t('sala:AtaqueNpc.lasCondicionesQuePonga')}</p>
       </Hoja>
     )
   }
@@ -244,8 +245,8 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
         const partes = esAtaque
           ? `acertó${tirada.critico ? ' ¡crítico!' : ''} (ataque ${tirada.total} vs AC ${objetivo.ac ?? '—'})`
           : salvacion === 'mitad'
-            ? `superó la salvación de ${atributoSalv} (DC ${accion.salvacion.dc})${textoTiradaSalv} · mitad de daño`
-            : `falló la salvación de ${atributoSalv} (DC ${accion.salvacion.dc})${textoTiradaSalv}`
+            ? i18next.t('sala:AtaqueNpc.superoLaSalvacionDe', { atributoSalv, dc: accion.salvacion.dc, textoTiradaSalv })
+            : i18next.t('sala:AtaqueNpc.falloLaSalvacionDe', { atributoSalv, dc: accion.salvacion.dc, textoTiradaSalv })
         aplicar(final, partes, { critico: !!tirada?.critico, ataque: tirada?.total })
       }} />
   }
@@ -254,12 +255,12 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
     return (
       <Hoja z="z-[126]" ancho="sm:max-w-md" onClose={onCerrar} pie={accionInicial ? null : pieAtras(() => setPaso('accion'))}
         titulo={<span className="flex items-center gap-2"><Crosshair size={18} className="text-tinte" /> {accion.nombre}</span>}>
-        <p className="text-[13px] text-texto-2 -mt-1 mb-3">{npc.name}{npc.hidden ? ' (oculto)' : ''} · ¿contra quién?</p>
+        <p className="text-[13px] text-texto-2 -mt-1 mb-3">{npc.name}{npc.hidden ? i18next.t('sala:AtaqueNpc.oculto') : ''} {' '}{i18next.t('sala:AtaqueNpc.contraQuien')}</p>
         <ListaObjetivosDm objetivos={objetivos} listo={listo} deshabilitado={cargando || !datos} onElegir={elegirObjetivo} />
         <div className="mt-3 flex items-center justify-between gap-2">
-          <span className="flex items-center gap-1 text-[12px] text-texto-2"><Shield size={12} /> La AC se lee de su ficha al elegirlo</span>
+          <span className="flex items-center gap-1 text-[12px] text-texto-2"><Shield size={12} /> {' '}{i18next.t('sala:AtaqueNpc.laAcSeLee')}</span>
           <Boton variante="tintado" tamano="sm" onClick={() => { anunciar(`${nombreAtacante} ha usado ${accion.nombre}`, { objetivo: null }); onCerrar() }}>
-            <Megaphone size={14} /> Solo anunciar
+            <Megaphone size={14} /> {' '}{i18next.t('sala:AtaqueNpc.soloAnunciar')}
           </Boton>
         </div>
       </Hoja>
@@ -273,11 +274,11 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
     <Hoja z="z-[126]" ancho="sm:max-w-md" onClose={onCerrar}
       titulo={<span className="flex items-center gap-2"><Swords size={18} className="text-tinte" /> {npc.name}</span>}>
       {!datos ? (
-        <p className="text-[13px] text-texto-2">Leyendo su ficha…</p>
+        <p className="text-[13px] text-texto-2">{i18next.t('sala:AtaqueNpc.leyendoSuFicha')}</p>
       ) : (
         <>
-          <AvisoDesventaja motivo={desvAtaque} texto="Ataca con desventaja" className="mb-2 !text-left" />
-          {tirables.length === 0 && <p className="text-[13px] text-texto-2 mb-2">Su plantilla no trae acciones que la app pueda tirar.</p>}
+          <AvisoDesventaja motivo={desvAtaque} texto={i18next.t('sala:AtaqueNpc.atacaConDesventaja')} className="mb-2 !text-left" />
+          {tirables.length === 0 && <p className="text-[13px] text-texto-2 mb-2">{i18next.t('sala:AtaqueNpc.suPlantillaNoTrae')}</p>}
           <ul className="rounded-xl bg-superficie divide-y divide-separador overflow-hidden">
             {tirables.map((a, i) => {
               const c = calcularAtaque(a, datos.monster, efectiva)
@@ -292,8 +293,8 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
                         {a.nombre}{a.uso && <span className="ml-1.5 text-[11px] font-semibold text-tinte">{a.uso}</span>}
                       </span>
                       <span className="block text-[12px] text-texto-2 truncate tabular-nums">
-                        {c ? `${signo(c.bono)} al ataque${a.ataque.dano ? ` · ${textoDeDano(a.ataque, c.modDano)}` : ''}`
-                           : `Salvación de ${a.salvacion.atributo} DC ${a.salvacion.dc} · ${textoDeDano({ dano: a.salvacion.dano })}${a.salvacion.mitad ? ' (mitad si la supera)' : ''}`}
+                        {c ? i18next.t('sala:AtaqueNpc.alAtaque', { v: signo(c.bono), v2: a.ataque.dano ? ` · ${textoDeDano(a.ataque, c.modDano)}` : '' })
+                           : `Salvación de ${a.salvacion.atributo} DC ${a.salvacion.dc} · ${textoDeDano({ dano: a.salvacion.dano })}${a.salvacion.mitad ? i18next.t('sala:AtaqueNpc.mitadSiLaSupera') : ''}`}
                       </span>
                     </span>
                   </button>
@@ -304,7 +305,7 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
           {informativas.length > 0 && (
             <details className="mt-3">
               <summary className="text-[12px] font-semibold uppercase tracking-[.06em] text-texto-2 cursor-pointer">
-                Otras acciones ({informativas.length}): las resuelves tú
+                {i18next.t('sala:AtaqueNpc.otrasAccionesLasResuelves', { length: informativas.length })}
               </summary>
               <div className="mt-2 space-y-2">
                 {informativas.map((a, i) => (
@@ -317,7 +318,7 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
       )}
       <div className="mt-3 flex justify-end">
         <Boton variante="tintado" tamano="sm" onClick={() => { onSoloAnunciar?.(); onCerrar() }}>
-          <Megaphone size={14} /> Solo anunciar que atacó
+          <Megaphone size={14} /> {' '}{i18next.t('sala:AtaqueNpc.soloAnunciarQueAtaco')}
         </Boton>
       </div>
     </Hoja>
@@ -338,19 +339,19 @@ function TiradaAtaque({ accion, calc, contra, objetivo, desventaja, onTirar, onA
     <Hoja z="z-[126]" ancho="sm:max-w-sm" onClose={onCerrar}
       titulo={<span className="flex items-center gap-2"><Swords size={18} className="text-tinte" /> {accion.nombre}</span>}
       pie={<div className="flex items-center justify-between gap-2">
-        <Boton variante="plano" tamano="sm" onClick={onAtras}>Atrás</Boton>
-        <Boton disabled={!valido} onClick={confirmar}>Atacar</Boton>
+        <Boton variante="plano" tamano="sm" onClick={onAtras}>{i18next.t('sala:AtaqueNpc.atras')}</Boton>
+        <Boton disabled={!valido} onClick={confirmar}>{i18next.t('sala:AtaqueNpc.atacar')}</Boton>
       </div>}>
       <p className="text-[13px] text-texto-2 -mt-1">
-        Contra <b className="text-texto">{contra}</b>{objetivo.ac != null && <> · AC <b className="text-texto tabular-nums">{objetivo.ac}</b>{objetivo.acNota ? ` (${objetivo.acNota})` : ''}</>}
+        {i18next.t('sala:AtaqueNpc.contra2')}{' '} <b className="text-texto">{contra}</b>{objetivo.ac != null && <> · AC <b className="text-texto tabular-nums">{objetivo.ac}</b>{objetivo.acNota ? ` (${objetivo.acNota})` : ''}</>}
       </p>
-      <Segmentado opciones={MODOS} valor={modo} onChange={(m) => { auto.desarmar(); setModo(m) }} className="mt-3" etiqueta="Ventaja o desventaja" />
-      {modo === 'desventaja' && <AvisoDesventaja motivo={desventaja || 'elegida por el DM'} className="mt-2" />}
+      <Segmentado opciones={MODOS} valor={modo} onChange={(m) => { auto.desarmar(); setModo(m) }} className="mt-3" etiqueta={i18next.t('sala:AtaqueNpc.ventajaODesventaja')} />
+      {modo === 'desventaja' && <AvisoDesventaja motivo={desventaja || i18next.t('sala:AtaqueNpc.elegidaPorElDm')} className="mt-2" />}
       <div className="mt-3 flex items-center justify-center gap-2 font-bold">
-        <input type="number" min={1} max={20} inputMode="numeric" value={d20} placeholder="1d20" aria-label="Resultado del d20"
+        <input type="number" min={1} max={20} inputMode="numeric" value={d20} placeholder="1d20" aria-label={i18next.t('sala:AtaqueNpc.resultadoDelD20')}
           onChange={e => { auto.desarmar(); setD20(e.target.value) }}
           className="w-20 h-12 rounded-xl bg-relleno text-center text-[22px] tabular-nums focus:outline-none focus:ring-2 focus:ring-tinte/50" />
-        <BotonDado notacion="1d20" usar="dado" etiqueta={`Ataque · ${accion.nombre}`} className="!w-12 !h-12 !rounded-xl"
+        <BotonDado notacion="1d20" usar="dado" etiqueta={i18next.t('sala:AtaqueNpc.ataque2', { nombre: accion.nombre })} className="!w-12 !h-12 !rounded-xl"
           modo={modo === 'normal' ? null : modo} motivo={modo === 'desventaja' ? desventaja : null}
           onResultado={v => { setD20(String(v)); auto.armar() }} />
         <span className="text-[22px] tabular-nums text-texto-2">{signo(calc.bono)}</span>
@@ -358,10 +359,10 @@ function TiradaAtaque({ accion, calc, contra, objetivo, desventaja, onTirar, onA
         <span className="text-[26px] tabular-nums text-tinte min-w-10 text-center">{total ?? '—'}</span>
       </div>
       <p className="text-center text-[12px] text-texto-2 mt-2">
-        {calc.stat.toUpperCase()} + proficiencia{modo !== 'normal' && ` · con ${modo}: tira dos d20 y usa el ${modo === 'ventaja' ? 'mayor' : 'menor'}`}
+        {i18next.t('sala:AtaqueNpc.proficiencia', { v: calc.stat.toUpperCase() })}{modo !== 'normal' && ` · con ${modo}: tira dos d20 y usa el ${modo === 'ventaja' ? i18next.t('sala:AtaqueNpc.mayor') : i18next.t('sala:AtaqueNpc.menor')}`}
       </p>
-      {valido && n === 20 && <p className="text-center text-[13px] font-bold text-tinte mt-1">¡Crítico! Acierta y dobla los dados de daño</p>}
-      {valido && n === 1 && <p className="text-center text-[13px] font-bold text-peligro mt-1">Pifia: falla sin importar la AC</p>}
+      {valido && n === 20 && <p className="text-center text-[13px] font-bold text-tinte mt-1">{i18next.t('sala:AtaqueNpc.criticoAciertaYDobla')}</p>}
+      {valido && n === 1 && <p className="text-center text-[13px] font-bold text-peligro mt-1">{i18next.t('sala:AtaqueNpc.pifiaFallaSinImportar')}</p>}
     </Hoja>
   )
 }
@@ -378,15 +379,15 @@ function DanoNpc({ accion, fuente, mod, statKey, critico, mitad, menorDeDos, con
   const auto = useAutoConfirmar(!!r, confirmar, 900)
   return (
     <Hoja z="z-[126]" ancho="sm:max-w-sm" onClose={onCerrar}
-      titulo={<span className="flex items-center gap-2"><Swords size={18} className="text-tinte" /> Daño · {accion.nombre}</span>}
+      titulo={<span className="flex items-center gap-2"><Swords size={18} className="text-tinte" /> {' '}{i18next.t('sala:AtaqueNpc.dano', { nombre: accion.nombre })}</span>}
       pie={<div className="flex items-center justify-end gap-2">
-        <Boton variante="plano" tamano="sm" onClick={() => onConfirmar({ total: 0, dados: 0, mod: 0, adicional: 0 })}>Sin daño</Boton>
-        <Boton disabled={!r} onClick={confirmar}>{restarVida ? 'Aplicar' : 'Anunciar'} {final != null ? `${final} de daño` : 'daño'}</Boton>
+        <Boton variante="plano" tamano="sm" onClick={() => onConfirmar({ total: 0, dados: 0, mod: 0, adicional: 0 })}>{i18next.t('sala:AtaqueNpc.sinDano2')}</Boton>
+        <Boton disabled={!r} onClick={confirmar}>{restarVida ? i18next.t('sala:AtaqueNpc.aplicar') : i18next.t('sala:AtaqueNpc.anunciar')} {final != null ? i18next.t('sala:AtaqueNpc.deDano2', { final }) : i18next.t('sala:AtaqueNpc.dano2')}</Boton>
       </div>}>
-      <p className="text-[13px] text-texto-2 -mt-1">Contra <b className="text-texto">{contra}</b></p>
-      {critico && <p className="text-center text-[11px] font-black uppercase tracking-widest text-tinte mt-2">¡Golpe crítico! · doble de dados</p>}
-      {mitad && <p className="text-center text-[12px] font-semibold text-texto-2 mt-2">Superó la salvación: recibe la mitad</p>}
-      <AvisoDesventaja motivo={menorDeDos} texto="Tira dos veces y usa la menor" className="mt-2" />
+      <p className="text-[13px] text-texto-2 -mt-1">{i18next.t('sala:AtaqueNpc.contra2')}{' '} <b className="text-texto">{contra}</b></p>
+      {critico && <p className="text-center text-[11px] font-black uppercase tracking-widest text-tinte mt-2">{i18next.t('sala:AtaqueNpc.golpeCriticoDobleDe')}</p>}
+      {mitad && <p className="text-center text-[12px] font-semibold text-texto-2 mt-2">{i18next.t('sala:AtaqueNpc.superoLaSalvacionRecibe')}</p>}
+      <AvisoDesventaja motivo={menorDeDos} texto={i18next.t('sala:AtaqueNpc.tiraDosVecesY')} className="mt-2" />
       <div className="mt-3 space-y-2">
         {grupos.map(g => {
           const txt = valores[g.clave] ?? ''
@@ -395,31 +396,31 @@ function DanoNpc({ accion, fuente, mod, statKey, critico, mitad, menorDeDos, con
           return (
             <div key={g.clave} className="flex items-center gap-2">
               <span className="flex-1 min-w-0 text-[13px] truncate"><b className="tabular-nums">{g.notacion}</b> <span className="text-texto-2">{g.tipo}</span></span>
-              <input type="number" inputMode="numeric" value={txt} placeholder={`${g.min}–${g.max}`} aria-label={`Daño ${g.notacion} ${g.tipo || ''}`}
+              <input type="number" inputMode="numeric" value={txt} placeholder={`${g.min}–${g.max}`} aria-label={i18next.t('sala:AtaqueNpc.dano3', { notacion: g.notacion, v: g.tipo || '' })}
                 onChange={e => { auto.desarmar(); setValores(x => ({ ...x, [g.clave]: e.target.value })) }}
                 className={`w-20 h-10 rounded-xl bg-relleno text-center text-[17px] font-bold tabular-nums focus:outline-none focus:ring-2 ${fuera ? 'ring-2 ring-peligro/60' : 'focus:ring-tinte/50'}`} />
-              <BotonDado notacion={g.notacion} usar="dado" etiqueta={`Daño ${g.tipo || ''} · ${accion.nombre}`} className="!w-10 !h-10 !rounded-xl"
+              <BotonDado notacion={g.notacion} usar="dado" etiqueta={i18next.t('sala:AtaqueNpc.dano4', { v: g.tipo || '', nombre: accion.nombre })} className="!w-10 !h-10 !rounded-xl"
                 menorDeDos={!!menorDeDos} motivo={menorDeDos}
                 onResultado={x => { setValores(y => ({ ...y, [g.clave]: String(x) })); auto.armar() }} />
             </div>
           )
         })}
         <div className="flex items-center gap-2">
-          <span className="flex-1 min-w-0 text-[13px] text-texto-2 truncate">Modificador{statKey ? ` (${statKey})` : ''}</span>
+          <span className="flex-1 min-w-0 text-[13px] text-texto-2 truncate">{i18next.t('sala:AtaqueNpc.modificador', { v: statKey ? ` (${statKey})` : '' })}</span>
           <span className="w-20 h-10 rounded-xl bg-superficie grid place-items-center text-[17px] font-bold tabular-nums">{signo(mod)}</span>
           <span className="w-10" />
         </div>
         <div className="flex items-center gap-2">
-          <span className="flex-1 min-w-0 text-[13px] text-texto-2 truncate" title="Daño de una acción adicional o un rasgo (Deadly Aim…): tíralo aparte y escríbelo">Daño adicional</span>
-          <input type="number" inputMode="numeric" min={0} value={adicional} placeholder="0" aria-label="Daño adicional"
+          <span className="flex-1 min-w-0 text-[13px] text-texto-2 truncate" title={i18next.t('sala:AtaqueNpc.danoDeUnaAccion')}>{i18next.t('sala:AtaqueNpc.danoAdicional')}</span>
+          <input type="number" inputMode="numeric" min={0} value={adicional} placeholder="0" aria-label={i18next.t('sala:AtaqueNpc.danoAdicional')}
             onChange={e => { auto.desarmar(); setAdicional(e.target.value) }}
             className="w-20 h-10 rounded-xl bg-relleno text-center text-[17px] font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-tinte/50" />
           <span className="w-10" />
         </div>
       </div>
       <p className="mt-3 text-center text-[13px] text-texto-2">
-        Total: <b className="text-[22px] text-peligro tabular-nums align-middle">{final ?? '—'}</b>
-        {mitad && r && <span> (mitad de {r.total})</span>}
+        {i18next.t('sala:AtaqueNpc.total')}{' '} <b className="text-[22px] text-peligro tabular-nums align-middle">{final ?? '—'}</b>
+        {mitad && r && <span> {' '}{i18next.t('sala:AtaqueNpc.mitadDe', { total: r.total })}</span>}
       </p>
     </Hoja>
   )

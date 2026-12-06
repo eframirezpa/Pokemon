@@ -4,6 +4,12 @@ import sala from './temas/sala.js'
 import combate from './temas/combate.js'
 import dm from './temas/dm.js'
 import referencia from './temas/referencia.js'
+import empezarEn from './temas/en/empezar.js'
+import entrenadorEn from './temas/en/entrenador.js'
+import salaEn from './temas/en/sala.js'
+import combateEn from './temas/en/combate.js'
+import dmEn from './temas/en/dm.js'
+import referenciaEn from './temas/en/referencia.js'
 
 /**
  * Manual de la app, un tema por pantalla.
@@ -16,6 +22,11 @@ import referencia from './temas/referencia.js'
  *   { nota }     aviso            { consejo }  sugerencia
  * En el texto: **negrita** y [texto](id-de-tema) para enlazar otro tema.
  * `ver` lista temas relacionados que salen al final.
+ *
+ * Idiomas (plan de idiomas, etapa 7): temas/ en español y temas/en/ en inglés,
+ * con los mismos ids, roles, capturas y enlaces (lo vigila test/manual.test.js).
+ * Las funciones reciben `idioma` ('es' por defecto); Manual.jsx pasa el de la
+ * interfaz. Las capturas son las mismas en los dos idiomas.
  */
 export const GRUPOS = [
   { id: 'empezar', titulo: 'Empezar', descripcion: 'Cuenta, partidas y primeros pasos', temas: empezar },
@@ -26,15 +37,32 @@ export const GRUPOS = [
   { id: 'referencia', titulo: 'Referencia', descripcion: 'Siglas y problemas frecuentes', temas: referencia },
 ]
 
+export const GRUPOS_EN = [
+  { id: 'empezar', titulo: 'Getting started', descripcion: 'Account, games and first steps', temas: empezarEn },
+  { id: 'entrenador', titulo: 'Your trainer', descripcion: 'Character, Pokémon, sheet and experience', temas: entrenadorEn },
+  { id: 'sala', titulo: 'The game room', descripcion: 'Screen, icons, party and phone', temas: salaEn },
+  { id: 'combate', titulo: 'Combat', descripcion: 'Turns, attacks, dice, conditions and weather', temas: combateEn },
+  { id: 'dm', titulo: 'For the DM', descripcion: 'Preparing and running the game', temas: dmEn },
+  { id: 'referencia', titulo: 'Reference', descripcion: 'Acronyms and common problems', temas: referenciaEn },
+]
+
 // Todos los temas en orden de lectura, con su grupo
-export const TEMAS = GRUPOS.flatMap(g => g.temas.map(t => ({ ...t, grupo: g.id })))
-export const temaPorId = (id) => TEMAS.find(t => t.id === id) || null
-export const grupoDe = (tema) => GRUPOS.find(g => g.id === tema?.grupo) || null
+const aplanar = (grupos) => grupos.flatMap(g => g.temas.map(t => ({ ...t, grupo: g.id })))
+export const TEMAS = aplanar(GRUPOS)
+export const TEMAS_EN = aplanar(GRUPOS_EN)
+
+const MANUALES = { es: { grupos: GRUPOS, temas: TEMAS }, en: { grupos: GRUPOS_EN, temas: TEMAS_EN } }
+/** Grupos y temas de un idioma ('es' si no hay manual en ese idioma). */
+export const manualDe = (idioma = 'es') => MANUALES[idioma] || MANUALES.es
+
+export const temaPorId = (id, idioma) => manualDe(idioma).temas.find(t => t.id === id) || null
+export const grupoDe = (tema, idioma) => manualDe(idioma).grupos.find(g => g.id === tema?.grupo) || null
 
 /** Anterior y siguiente en el orden de lectura (null en los extremos). */
-export function vecinos(id) {
-  const i = TEMAS.findIndex(t => t.id === id)
-  return { anterior: i > 0 ? TEMAS[i - 1] : null, siguiente: i >= 0 && i < TEMAS.length - 1 ? TEMAS[i + 1] : null }
+export function vecinos(id, idioma) {
+  const temas = manualDe(idioma).temas
+  const i = temas.findIndex(t => t.id === id)
+  return { anterior: i > 0 ? temas[i - 1] : null, siguiente: i >= 0 && i < temas.length - 1 ? temas[i + 1] : null }
 }
 
 // Texto plano de un tema, para buscar (sin marcas ni enlaces)
@@ -81,4 +109,7 @@ export function buscar(consulta, temas = TEMAS) {
 }
 
 /** Temas que le tocan a cada rol (el DM ve todo; el jugador, sin lo del DM). */
-export const temasPara = (rol) => (rol === 'dm' ? TEMAS : TEMAS.filter(t => t.para !== 'dm'))
+export const temasPara = (rol, idioma) => {
+  const temas = manualDe(idioma).temas
+  return rol === 'dm' ? temas : temas.filter(t => t.para !== 'dm')
+}

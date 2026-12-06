@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Check } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import Hoja from './ui/Hoja'
 import Boton from './ui/Boton'
 import PokeballSpinner from './PokeballSpinner'
@@ -15,6 +16,7 @@ const toUrl = (path) => {
 
 export default function AvatarSelector({ onClose }) {
   const { user, updateAvatar } = useAuth()
+  const { t } = useTranslation('cuenta')
   const [avatars,  setAvatars]  = useState([])
   const [selected, setSelected] = useState(user?.avatar_id ?? null)
   const [saving,   setSaving]   = useState(null)
@@ -46,8 +48,8 @@ export default function AvatarSelector({ onClose }) {
   }
 
   return (
-    <Hoja titulo="Elige tu avatar" onClose={onClose} ancho="sm:max-w-md"
-      pie={<Boton tamano="lg" onClick={onClose}>Listo</Boton>}>
+    <Hoja titulo={t('avatar.titulo')} onClose={onClose} ancho="sm:max-w-md"
+      pie={<Boton tamano="lg" onClick={onClose}>{t('avatar.listo')}</Boton>}>
       <div className="grid grid-cols-4 gap-2.5 pt-1">
         {loading ? (
           Array.from({ length: 8 }, (_, i) => (
@@ -58,7 +60,7 @@ export default function AvatarSelector({ onClose }) {
             const elegido = selected === avatar.avatar_id
             return (
               <button key={avatar.avatar_id} type="button" onClick={() => handleSelect(avatar)}
-                disabled={saving !== null} aria-pressed={elegido} aria-label={`Avatar ${avatar.avatar_id}`}
+                disabled={saving !== null} aria-pressed={elegido} aria-label={t('avatar.avatar', { id: avatar.avatar_id })}
                 className={`relative rounded-2xl overflow-hidden aspect-square bg-superficie transition-transform
                             ${elegido ? 'ring-[3px] ring-acento' : 'hover:scale-[1.04]'}`}>
                 <img src={toUrl(avatar.avatar_sprite_face)} alt="" className="w-full h-full object-cover" />

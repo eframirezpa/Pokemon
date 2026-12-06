@@ -1,5 +1,7 @@
 // Abrir los paneles de combate del entrenador y del Pokémon (cargan su ficha) y lo que pasa tras curar, aprender una MT, evolucionar o mejorar.
 // Salió de TrainerPartida.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
+import { bonoProfSkill } from '../lib/skillBono'
+import i18next from 'i18next'
 import { useEffect, useRef } from 'react'
 import { apiFetch } from '../api'
 import { hpValues } from '../lib/hp'
@@ -59,7 +61,10 @@ export function usePanelesControl({
         ac:   acDelTrainer(d, dexMod),
         sr:   d.personaje_sr,
         init: dexMod,
-        speeds: d.personaje_speed != null ? [['Speed', `${d.personaje_speed} ft`]] : [],
+        // Ranger nv 2: el back ya suma el +10 y da trepar/nadar
+        speeds: d.velocidades_ruta
+          ? [['Speed', `${d.velocidades_ruta.caminar} ft`], ...d.velocidades_ruta.extra.map(([n, v]) => [n, `${v} ft`])]
+          : d.personaje_speed != null ? [['Speed', `${d.personaje_speed} ft`]] : [],
         exhaust: d.personaje_exahust_lvl ?? 0, dsts: d.personaje_dsts ?? 0, dstf: d.personaje_dstf ?? 0,
         // Bono de ataque de su ruta, para el campo Bonus de la fórmula
         attack_bonus_path: d.attack_bonus_path || { total: 0, detalle: [] },
@@ -78,7 +83,8 @@ export function usePanelesControl({
   const alCurar = (r, obj, item) => {
     partidaApiRef.current?.sendPartyUpdate?.()
     // Al log de la partida: quién usó qué, sobre quién y con qué resultado
-    const efecto = r.tipoEfecto === 'estado' ? `curó ${(r.curados || []).join(', ')}`
+    const efecto = r.tipoEfecto === 'estado'
+      ? (r.exito === false ? `no lo logró (Medicine ${r.total} contra DC ${r.dc})` : `curó ${(r.curados || []).join(', ')}`)
       : r.tipoEfecto === 'pp' ? `restauró ${r.restaurado} PP${r.movimientos > 1 ? ` (${r.movimientos} movimientos)` : ''}`
       : `recuperó ${r.curado} HP`
     partidaApiRef.current?.registrar?.(
@@ -137,7 +143,7 @@ export function usePanelesControl({
     const dm = r.confirmadas_dm?.length ? ` (confirmado por el DM: ${r.confirmadas_dm.join(', ')})` : ''
     partidaApiRef.current?.anunciar?.(
       `¡${p.pokemon_apodo} de ${nombrePj || 'el entrenador'} evolucionó a ${r.a}!${dm}`,
-      nombrePj || 'Entrenador', r.a, 'evolucion')
+      nombrePj || i18next.t('comun:nombres.entrenador'), r.a, 'evolucion')
     partidaApiRef.current?.sendPartyUpdate?.()
     trasEventoPokemon()
     if (String(p.id_personaje_pokemon) === String(pokemonInvocado)) {
@@ -208,8 +214,10 @@ export function usePanelesControl({
           pref, expert,
           // especializacion_extra lo resuelve el backend: +1 por especialización
           // del entrenador que coincida con un tipo del Pokémon (0 si ninguna).
-          mod: modOf((s.skill_related_ability || '').toLowerCase()) + (pref ? profBonus : 0) + (expert ? profBonus : 0)
-             + (Number(s.especializacion_extra) || 0),
+          mod: modOf((s.skill_related_ability || '').toLowerCase()) + bonoProfSkill({ pref, expert, prof: profBonus, mediaProf: !!d.media_proficiencia })
+             + (Number(s.especializacion_extra) || 0)
+             // Ranger nv 9: el compañero del día suma la WIS del entrenador
+             + (Number(s.ruta_extra) || 0),
         }
       })
       // Proficiencia en la tirada de salvación, igual que en el entrenador: es
@@ -259,6 +267,8 @@ export function usePanelesControl({
         feat_elementos: Array.isArray(d.feat_elementos) ? d.feat_elementos : [],
         // Bono de ataque que le da la ruta de su entrenador
         attack_bonus_path: d.attack_bonus_path || { total: 0, detalle: [] },
+        // Y el de daño (Ace Trainer)
+        damage_bonus_path: d.damage_bonus_path || { total: 0, detalle: [] },
         // Iniciativa: el modificador de DEX, igual que el entrenador. Se
         // calcula al leer y no se guarda, así ya viene con la naturaleza, los
         // bonos de feats y el tope por nivel que aplica statVal. La columna
@@ -274,6 +284,11 @@ export function usePanelesControl({
         // Para la barra de experiencia (solo los Pokémon tienen EXP)
         experiencia: Number(d.pokemon_experiencia) || 0,
         typeId1: d.personaje_pokemon_type_1, typeId2: d.personaje_pokemon_type_2,
+        // Type Master: resistencia elegida (Storing) y STAB en cualquier movimiento (Releasing)
+        resistenciaRuta: d.resistencia_ruta || null,
+        stabTodoMovimiento: !!d.stab_todo_movimiento,
+        // Collector nv 9: puede dejar en 1 HP al que debilitaría
+        noLetalRuta: !!d.no_letal_ruta,
         typeNames: [d.pokemon_type_1, d.pokemon_type_2],
       })
       setCharData(null)

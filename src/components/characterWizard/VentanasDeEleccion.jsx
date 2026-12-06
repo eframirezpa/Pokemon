@@ -1,16 +1,18 @@
 // Ventanas de elección del asistente: bonos de origen y background, habilidades y Skilled.
 // Salió de CharacterWizard.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import SkilledModal from '../SkilledModal'
+import { useTranslation } from 'react-i18next'
 import { STAT_FIELDS } from '../../lib/characterWizard'
 import { AbilityPointsPopup, SkillSelectPopup } from './Popups'
 
 export default function VentanasDeEleccion({ anySkillCount, bgPopup, bgSkillPopup, handleAcceptBg, handleAcceptOrigin, handleConfirmBgSkills, handleConfirmOriginSkills, originPopup, pendingBg, profSkillNames, setBgPopup, setBgSkillPopup, setOriginPopup, setPendingBg, setPendingOrigin, setSkillPopup, setSkilledChoices, setSkilledPopup, skillPopup, skilledChoices, skilledPopup, skillsList }) {
+  const { t } = useTranslation(['wizard', 'comun'])
   return (
     <>
       {/* Popup de bono de skills del background (abilities específicas) */}
       {bgPopup && (
         <AbilityPointsPopup
-          title="Bono de skills"
+          title={t('personaje.popups.bonoSkills')}
           options={[
             bgPopup.background_ability_scores_value_1,
             bgPopup.background_ability_scores_value_2,
@@ -24,8 +26,8 @@ export default function VentanasDeEleccion({ anySkillCount, bgPopup, bgSkillPopu
       {/* Popup de bono de ability del origen "any" (todas las abilities, [2,1]) */}
       {originPopup && (
         <AbilityPointsPopup
-          title="Bono de habilidad"
-          hint="2 puntos a una habilidad y 1 a otra"
+          title={t('personaje.popups.bonoHabilidad')}
+          hint={t('personaje.popups.ayuda21')}
           options={STAT_FIELDS.map(f => ({ key: f.key, label: f.label }))}
           requireTwo
           onCancel={() => setOriginPopup(null)}
@@ -60,7 +62,7 @@ export default function VentanasDeEleccion({ anySkillCount, bgPopup, bgSkillPopu
         <SkilledModal
           allSkills={skillsList}
           proficientNames={profSkillNames}
-          confirmLabel="Guardar"
+          confirmLabel={t('comun:acciones.guardar')}
           warn={false}
           initial={skilledChoices}
           onCancel={() => setSkilledPopup(false)}

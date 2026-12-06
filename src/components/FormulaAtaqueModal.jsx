@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import i18next from 'i18next'
 import { useAutoConfirmar } from '../hooks/useAutoConfirmar'
 import { X, Sword, Shield, Check, AlertTriangle } from 'lucide-react'
 import BotonDado, { AvisoDesventaja } from './dados/BotonDado'
@@ -192,7 +193,7 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
               {/* Tira el d20 de esta fila (el clic también la deja elegida);
                   entrega solo el dado, la fórmula suma el resto */}
               <BotonDado notacion="1d20" usar="dado" className="w-9 h-9 rounded-xl"
-                etiqueta={`${move?.move_name || 'Ataque'}${f.nombre ? ` (${f.nombre})` : ''}`}
+                etiqueta={`${move?.move_name || i18next.t('sala:FormulaAtaqueModal.ataque')}${f.nombre ? ` (${f.nombre})` : ''}`}
                 modo={desventaja ? 'desventaja' : null} motivo={desventaja}
                 onResultado={v => { setFilaSel(f.clave); setDado(f.clave, String(v)); auto.armar() }} />
             </>
@@ -200,7 +201,7 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
           {!d20 && (
             <span className={`shrink-0 w-11 h-9 rounded-xl border-2 font-black tabular-nums
                               flex items-center justify-center ${colorBase}`}
-              title="La Move DC no se tira: es un valor fijo">
+              title={i18next.t('sala:FormulaAtaqueModal.laMoveDcNo')}>
               8
             </span>
           )}
@@ -210,7 +211,7 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
           {/* PROF: fija, sale del Pokémon */}
           <span className="shrink-0 h-9 min-w-[2rem] px-0.5 rounded-xl border-2 border-emerald-500/60
                            bg-emerald-500/15 text-emerald-200 font-black tabular-nums
-                           flex items-center justify-center" title="Proficiencia del Pokémon">
+                           flex items-center justify-center" title={i18next.t('sala:FormulaAtaqueModal.proficienciaDelPokemon')}>
             {signo(profN)}
           </span>
 
@@ -228,11 +229,11 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
                   setElegidas(v => ({ ...v, [f.clave]: k }))
                   if (varias) setFilaSel(f.clave)
                 }}
-                title="Elige la característica del ataque"
+                title={i18next.t('sala:FormulaAtaqueModal.eligeLaCaracteristicaDel')}
                 className={`shrink-0 h-9 px-0.5 rounded-xl border-2 bg-superficie text-[10px] font-black
                             focus:outline-none focus:ring-2 focus:ring-sky-400/50 transition-colors ${
                   elegidas[f.clave] ? 'border-sky-500/60 text-sky-200' : 'border-dashed border-separador text-texto'}`}>
-                <option value="">Elegir</option>
+                <option value="">{i18next.t('sala:FormulaAtaqueModal.elegir')}</option>
                 {CARACTERISTICAS.map(k => (
                   <option key={k} value={k}>{k} {signo(modDe(k))}</option>
                 ))}
@@ -241,7 +242,7 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
               <span className={`shrink-0 h-9 min-w-[2rem] px-0.5 rounded-xl border-2 border-sky-500/60
                                 bg-sky-500/15 font-black tabular-nums flex items-center justify-center ${
                   modDeFila(f) < 0 ? 'text-tinte' : 'text-sky-200'}`}
-                title={elegidas[f.clave] ? `Modificador de ${elegidas[f.clave]}` : 'Aún sin elegir arriba'}>
+                title={elegidas[f.clave] ? i18next.t('sala:FormulaAtaqueModal.modificadorDe', { v: elegidas[f.clave] }) : i18next.t('sala:FormulaAtaqueModal.aunSinElegirArriba')}>
                 {elegidas[f.clave] ? signo(modDeFila(f)) : '—'}
               </span>
             )
@@ -249,7 +250,7 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
             <span className={`shrink-0 h-9 min-w-[2rem] px-0.5 rounded-xl border-2 border-sky-500/60
                               bg-sky-500/15 font-black tabular-nums flex items-center justify-center ${
                 modDeFila(f) < 0 ? 'text-tinte' : 'text-sky-200'}`}
-              title={f.nombre ? `Modificador de ${f.nombre}` : 'El movimiento no ataca con ninguna característica'}>
+              title={f.nombre ? i18next.t('sala:FormulaAtaqueModal.modificadorDe2', { nombre: f.nombre }) : i18next.t('sala:FormulaAtaqueModal.elMovimientoNoAtaca')}>
               {signo(modDeFila(f))}
             </span>
           )}
@@ -261,7 +262,7 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
             onChange={e => setBonus(b => ({ ...b, [f.clave]: e.target.value }))}
             title={bonoRuta.detalle.length
               ? bonoRuta.detalle.map(d => `Nv ${d.nivel} ${d.nombre}: ${d.valor >= 0 ? '+' : ''}${d.valor}`).join(' · ')
-              : 'Bonus adicional'}
+              : i18next.t('sala:FormulaAtaqueModal.bonusAdicional')}
             className={`shrink-0 w-11 h-9 text-center rounded-xl border-2 bg-superficie font-black tabular-nums
                         text-white focus:outline-none focus:ring-2 focus:ring-violet-400/60 transition-colors ${
               bonoRuta.total ? 'border-violet-500/60' : 'border-separador'}`} />
@@ -278,19 +279,19 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
 
         <div className="px-4 py-3 border-b border-separador flex items-center justify-between gap-2">
           <h4 className="font-bold text-white text-sm flex items-center gap-2 min-w-0">
-            <Sword size={15} className="text-tinte shrink-0" /> Formula
+            <Sword size={15} className="text-tinte shrink-0" /> {' '}{i18next.t('sala:FormulaAtaqueModal.formula')}
           </h4>
           <button onClick={onClose} className="text-texto-2 hover:text-white shrink-0"><X size={16} /></button>
         </div>
 
         <div className="px-4 py-4">
-          <AvisoDesventaja motivo={desventaja} texto="Ataque con desventaja" className="mb-2" />
+          <AvisoDesventaja motivo={desventaja} texto={i18next.t('sala:FormulaAtaqueModal.ataqueConDesventaja')} className="mb-2" />
           {/* Lo que la app no resuelve sola (varios ataques...): a hablarlo con el DM */}
           {requerimientosEspeciales(move).length > 0 && (
             <div className="mb-3 flex gap-2.5 rounded-xl bg-tinte/10 border border-tinte/40 px-3 py-2.5">
               <AlertTriangle size={17} className="text-tinte shrink-0 mt-0.5" />
               <div className="text-xs text-tinte leading-relaxed">
-                <p className="font-bold">Este movimiento tiene estos requerimientos especiales</p>
+                <p className="font-bold">{i18next.t('sala:FormulaAtaqueModal.esteMovimientoTieneEstos')}</p>
                 <ul className="mt-0.5">
                   {requerimientosEspeciales(move).map(a => <li key={a}>* {a}</li>)}
                 </ul>
@@ -305,7 +306,7 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
           {tieneAtaque && (
             <div>
               <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2 font-black">
-                <span className="text-texto text-sm">Attack</span>
+                <span className="text-texto text-sm">{i18next.t('sala:FormulaAtaqueModal.attack')}</span>
                 <span className="text-texto-2 text-sm">=</span>
                 <span className="text-[12px] text-tinte bg-tinte/10 border border-tinte/40 rounded-md px-2 py-1">
                   1d20
@@ -316,17 +317,17 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
                 </span>
                 <span className="text-texto-2 text-sm">+</span>
                 <span className="text-[12px] text-sky-300 bg-sky-500/10 border border-sky-500/40 rounded-md px-2 py-1">
-                  Power Mod
+                  {i18next.t('sala:FormulaAtaqueModal.powerMod')}
                 </span>
                 <span className="text-texto-2 text-sm">+</span>
                 <span className="text-[12px] text-violet-300 bg-violet-500/10 border border-violet-500/40 rounded-md px-2 py-1">
-                  Bonus
+                  {i18next.t('sala:FormulaAtaqueModal.bonus')}
                 </span>
               </div>
 
               {varias && (
                 <p className="mt-3 text-center text-[10px] font-bold text-texto-2 uppercase tracking-widest">
-                  Elige con cuál atacas
+                  {i18next.t('sala:FormulaAtaqueModal.eligeConCualAtacas')}
                 </p>
               )}
 
@@ -339,7 +340,7 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
 
               {tiradaPuesta && Number(dados[sel.clave]) === 20 && (
                 <p className="mt-2 text-center text-[10px] font-black uppercase tracking-widest text-tinte">
-                  ¡Golpe crítico!
+                  {i18next.t('sala:FormulaAtaqueModal.golpeCritico')}
                 </p>
               )}
             </div>
@@ -349,7 +350,7 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
           {tieneDC && (
             <div className={tieneAtaque ? 'mt-4 border-t border-separador pt-4' : ''}>
               <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2 font-black">
-                <span className="text-texto text-sm">Move DC</span>
+                <span className="text-texto text-sm">{i18next.t('sala:FormulaAtaqueModal.moveDc')}</span>
                 <span className="text-texto-2 text-sm">=</span>
                 <span className="text-[12px] text-rose-300 bg-rose-500/10 border border-rose-500/40 rounded-md px-2 py-1">
                   8
@@ -360,25 +361,25 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
                 </span>
                 <span className="text-texto-2 text-sm">+</span>
                 <span className="text-[12px] text-sky-300 bg-sky-500/10 border border-sky-500/40 rounded-md px-2 py-1">
-                  Power Mod
+                  {i18next.t('sala:FormulaAtaqueModal.powerMod')}
                 </span>
                 <span className="text-texto-2 text-sm">+</span>
                 <span className="text-[12px] text-violet-300 bg-violet-500/10 border border-violet-500/40 rounded-md px-2 py-1">
-                  Bonus
+                  {i18next.t('sala:FormulaAtaqueModal.bonus')}
                 </span>
                 {/* Informativo: qué tirada hace el OBJETIVO para resistirla. No
                     entra en la cuenta, es la que ya trae move_save_attribute. */}
                 {move?.move_save_attribute && (
                   <span className="shrink-0 flex items-center gap-1 text-[12px] font-bold text-texto-2
                                    bg-superficie border border-separador rounded-full px-2 py-0.5">
-                    <Shield size={10} /> Salva {move.move_save_attribute}
+                    <Shield size={10} /> {' '}{i18next.t('sala:FormulaAtaqueModal.salva', { move_save_attribute: move.move_save_attribute })}
                   </span>
                 )}
               </div>
 
               {!seleccionEnAtaque && varias && (
                 <p className="mt-3 text-center text-[10px] font-bold text-texto-2 uppercase tracking-widest">
-                  Elige con cuál se calcula
+                  {i18next.t('sala:FormulaAtaqueModal.eligeConCualSe')}
                 </p>
               )}
 
@@ -396,12 +397,12 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
           <button onClick={confirmar}
             disabled={!puedeContinuar}
             title={!puedeContinuar
-              ? (faltaElegir ? 'Elige la característica del ataque' : 'Escribe primero el resultado del d20')
-              : 'Continuar a los PP'}
+              ? (faltaElegir ? i18next.t('sala:FormulaAtaqueModal.eligeLaCaracteristicaDel') : i18next.t('sala:FormulaAtaqueModal.escribePrimeroElResultado'))
+              : i18next.t('sala:FormulaAtaqueModal.continuarALosPp')}
             className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-xl
                        text-xs font-black uppercase tracking-widest text-white transition-colors
                        bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed">
-            <Sword size={14} /> Atacar
+            <Sword size={14} /> {' '}{i18next.t('sala:FormulaAtaqueModal.atacar')}
           </button>
           </div>
         </div>

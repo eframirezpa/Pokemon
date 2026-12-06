@@ -1,4 +1,5 @@
 import { useAutoConfirmar } from '../hooks/useAutoConfirmar'
+import i18next from 'i18next'
 import { useState, useEffect } from 'react'
 import { Dices, Check, User } from 'lucide-react'
 import { apiFetch } from '../api'
@@ -93,16 +94,16 @@ export default function IniciativaTirada({ partidaId, personajeId, esMaster, pok
         }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'No se pudo enviar la tirada')
+      if (!res.ok) throw new Error(data.error || i18next.t('sala:IniciativaTirada.noSePudoEnviar'))
       // La iniciativa queda en el chat al enviarla, con dado o escrita a mano:
       // el botón del dado anota la tirada, esto anota el resultado que cuenta.
-      const quien = esMaster ? 'El DM'
-        : serVivo === 'pokemon' ? (pokeInfo?.nombre || 'El Pokémon') : (trainerInfo?.nombre || 'El entrenador')
+      const quien = esMaster ? i18next.t('comun:nombres.elDm')
+        : serVivo === 'pokemon' ? (pokeInfo?.nombre || i18next.t('sala:IniciativaTirada.elPokemon')) : (trainerInfo?.nombre || i18next.t('sala:IniciativaTirada.elEntrenador'))
       const signo = bono >= 0 ? `+ ${bono}` : `− ${Math.abs(bono)}`
-      onRegistrar?.(`Iniciativa de ${quien}: ${dado + bono} (d20 ${dado} ${signo})`)
+      onRegistrar?.(i18next.t('sala:IniciativaTirada.iniciativaDeD20', { quien, v: dado + bono, dado, signo }))
       onListo?.(data.iniciativa)
     } catch (e) {
-      setError(e.message || 'No se pudo enviar la tirada')
+      setError(e.message || i18next.t('sala:IniciativaTirada.noSePudoEnviar'))
       setBusy(false)
     }
   }
@@ -117,7 +118,7 @@ export default function IniciativaTirada({ partidaId, personajeId, esMaster, pok
         <div className="bg-fondo text-texto border border-tinte/40 animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-xs shadow-hoja overflow-hidden">
           <div className="px-5 py-4 border-b border-separador flex items-center gap-2">
             <Dices size={18} className="text-tinte shrink-0" />
-            <h3 className="font-bold text-white text-sm">¿Con quién tiras iniciativa?</h3>
+            <h3 className="font-bold text-white text-sm">{i18next.t('sala:IniciativaTirada.conQuienTirasIniciativa')}</h3>
           </div>
           <div className="px-5 py-4 space-y-2">
             <button onClick={() => setSerVivo('trainer')} disabled={cargando}
@@ -127,11 +128,11 @@ export default function IniciativaTirada({ partidaId, personajeId, esMaster, pok
                 <User size={18} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold text-white">Entrenador</span>
+                <span className="block text-sm font-bold text-white">{i18next.t('sala:IniciativaTirada.entrenador')}</span>
                 {trainerInfo && (
                   <span className="block text-[12px] text-texto-2">
-                    Modificador <span className="font-bold text-tinte">{trainerInfo.mod >= 0 ? `+${trainerInfo.mod}` : trainerInfo.mod}</span>
-                    {trainerInfo.conAlert && ' (incluye Alert)'}
+                    {i18next.t('sala:IniciativaTirada.modificador')}{' '} <span className="font-bold text-tinte">{trainerInfo.mod >= 0 ? `+${trainerInfo.mod}` : trainerInfo.mod}</span>
+                    {trainerInfo.conAlert && i18next.t('sala:IniciativaTirada.incluyeAlert')}
                   </span>
                 )}
               </span>
@@ -148,11 +149,11 @@ export default function IniciativaTirada({ partidaId, personajeId, esMaster, pok
                     : <Dices size={16} className="text-texto-2" />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold text-white truncate">{pokeInfo?.nombre || 'Pokémon'}</span>
+                  <span className="block text-sm font-bold text-white truncate">{pokeInfo?.nombre || i18next.t('sala:IniciativaTirada.pokemon')}</span>
                   {pokeInfo && (
                     <span className="block text-[12px] text-texto-2">
-                      Modificador <span className="font-bold text-tinte">{pokeInfo.mod >= 0 ? `+${pokeInfo.mod}` : pokeInfo.mod}</span>
-                      {pokeInfo.conAlert && ' (incluye Alert Pokemon)'}
+                      {i18next.t('sala:IniciativaTirada.modificador')}{' '} <span className="font-bold text-tinte">{pokeInfo.mod >= 0 ? `+${pokeInfo.mod}` : pokeInfo.mod}</span>
+                      {pokeInfo.conAlert && i18next.t('sala:IniciativaTirada.incluyeAlertPokemon')}
                     </span>
                   )}
                 </span>
@@ -170,17 +171,17 @@ export default function IniciativaTirada({ partidaId, personajeId, esMaster, pok
       <div className="bg-fondo text-texto border border-tinte/40 animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-xs shadow-hoja overflow-hidden">
         <div className="px-5 py-4 border-b border-separador flex items-center gap-2">
           <Dices size={18} className="text-tinte shrink-0" />
-          <h3 className="font-bold text-white text-sm">Tira iniciativa</h3>
+          <h3 className="font-bold text-white text-sm">{i18next.t('sala:IniciativaTirada.tiraIniciativa')}</h3>
         </div>
 
         {cargando ? (
           <div className="flex items-center justify-center py-10 text-texto-2 text-sm">
-            <PokeballSpinner size={16} className="mr-2" /> Buscando tu modificador...
+            <PokeballSpinner size={16} className="mr-2" /> {' '}{i18next.t('sala:IniciativaTirada.buscandoTuModificador')}
           </div>
         ) : (
           <div className="px-5 py-4 space-y-3">
             <div>
-              <label className="block text-[11px] font-bold text-texto-2 uppercase tracking-wide mb-1">Resultado del d20</label>
+              <label className="block text-[11px] font-bold text-texto-2 uppercase tracking-wide mb-1">{i18next.t('sala:IniciativaTirada.resultadoDelD20')}</label>
               <div className="flex items-center gap-2">
                 <input type="number" min="1" max="20" value={d20} autoFocus
                   onChange={e => { auto.desarmar(); setD20(e.target.value.replace(/[^0-9]/g, '')) }}
@@ -188,30 +189,30 @@ export default function IniciativaTirada({ partidaId, personajeId, esMaster, pok
                   placeholder="1 - 20"
                   className="w-full px-3 py-2 text-lg font-black text-center text-white bg-superficie border border-separador rounded-xl focus:outline-none focus:ring-2 focus:ring-tinte/60" />
                 {/* Solo el d20: el modificador lo suma la iniciativa aparte */}
-                <BotonDado notacion={notacion({ cantidad: 1, caras: 20, mod: Number(bono) || 0 })} etiqueta="iniciativa" usar="dado" onResultado={v => { setD20(String(v)); if (!esMaster) auto.armar() }} className="w-11 h-11" />
+                <BotonDado notacion={notacion({ cantidad: 1, caras: 20, mod: Number(bono) || 0 })} etiqueta={i18next.t('sala:IniciativaTirada.iniciativa')} usar="dado" onResultado={v => { setD20(String(v)); if (!esMaster) auto.armar() }} className="w-11 h-11" />
               </div>
             </div>
 
             {esMaster ? (
               <div>
-                <label className="block text-[11px] font-bold text-texto-2 uppercase tracking-wide mb-1">Tu modificador</label>
+                <label className="block text-[11px] font-bold text-texto-2 uppercase tracking-wide mb-1">{i18next.t('sala:IniciativaTirada.tuModificador')}</label>
                 <input type="number" value={modMaster}
                   onChange={e => setModMaster(e.target.value.replace(/[^0-9-]/g, ''))}
                   className="w-full px-3 py-2 text-sm text-white bg-superficie border border-separador rounded-xl focus:outline-none focus:ring-2 focus:ring-tinte/60" />
               </div>
             ) : (
               <p className="text-[12px] text-texto-2">
-                {serVivo === 'pokemon' ? `El modificador de ${pokeInfo?.nombre || 'tu Pokémon'} es` : 'Tu modificador de iniciativa es'}{' '}
-                <span className="font-bold text-tinte">{bono >= 0 ? `+${bono}` : bono}</span>, se suma solo.
+                {serVivo === 'pokemon' ? `El modificador de ${pokeInfo?.nombre || i18next.t('sala:IniciativaTirada.tuPokemon')} es` : i18next.t('sala:IniciativaTirada.tuModificadorDeIniciativa')}{' '}
+                <span className="font-bold text-tinte">{bono >= 0 ? `+${bono}` : bono}</span>{i18next.t('sala:IniciativaTirada.seSumaSolo')}
                 {(serVivo === 'pokemon' ? pokeInfo?.conAlert : trainerInfo?.conAlert) && (
-                  <> Incluye el bono de proficiencia de {serVivo === 'pokemon' ? 'Alert Pokemon' : 'Alert'}.</>
+                  <> {' '}{i18next.t('sala:IniciativaTirada.incluyeElBonoDe')}{' '} {serVivo === 'pokemon' ? i18next.t('sala:IniciativaTirada.alertPokemon') : i18next.t('sala:IniciativaTirada.alert')}.</>
                 )}
               </p>
             )}
 
             {/* El total en grande: es lo que se va a comparar con el resto */}
             <div className="flex items-center justify-center gap-2 py-1">
-              <span className="text-[12px] text-texto-2">Total</span>
+              <span className="text-[12px] text-texto-2">{i18next.t('sala:IniciativaTirada.total')}</span>
               <span className={`text-2xl font-black tabular-nums ${valido ? 'text-tinte' : 'text-texto-2'}`}>
                 {valido ? dado + bono : '—'}
               </span>
@@ -225,7 +226,7 @@ export default function IniciativaTirada({ partidaId, personajeId, esMaster, pok
           <button onClick={enviar} disabled={!valido || busy || cargando}
             className="w-full flex items-center justify-center gap-1.5 text-sm font-bold text-white bg-acento hover:bg-acento-hover
                        disabled:opacity-40 disabled:cursor-not-allowed px-4 py-2 rounded-xl transition-colors">
-            {busy ? <PokeballSpinner size={15} /> : <Check size={15} />} Enviar
+            {busy ? <PokeballSpinner size={15} /> : <Check size={15} />} {' '}{i18next.t('sala:IniciativaTirada.enviar')}
           </button>
         </div>
       </div>

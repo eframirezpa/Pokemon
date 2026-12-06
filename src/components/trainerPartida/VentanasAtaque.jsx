@@ -1,6 +1,7 @@
 // Pasos del ataque del Pokémon (objetivo, fórmula, PP y daño) y la gestión de PP.
 // Salió de TrainerPartida.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { useJugador } from './jugadorContext'
+import i18next from 'i18next'
 import { X, Minus, Plus } from 'lucide-react'
 import FormulaAtaqueModal from '../FormulaAtaqueModal'
 import { apiFetch } from '../../api'
@@ -24,7 +25,7 @@ export default function VentanasAtaque({ ataque }) {
           <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-[17rem] shadow-hoja overflow-hidden">
             <div className="px-4 py-3 border-b border-separador flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <h4 className="font-bold text-white text-sm">Gestion de PP</h4>
+                <h4 className="font-bold text-white text-sm">{i18next.t('sala:VentanasAtaque.gestionDePp')}</h4>
                 <p className="text-[12px] text-texto-2 truncate">{gpMove.move_name}</p>
               </div>
               <button onClick={() => setGpMove(null)} disabled={gpBusy}
@@ -32,7 +33,7 @@ export default function VentanasAtaque({ ataque }) {
             </div>
             <div className="px-4 py-3 space-y-3">
               {[
-                ['PP máximos', gpMax, (n) => { const v = Math.max(0, n); setGpMax(v); if (gpCur > v) setGpCur(v) }],
+                [i18next.t('sala:VentanasAtaque.ppMaximos'), gpMax, (n) => { const v = Math.max(0, n); setGpMax(v); if (gpCur > v) setGpCur(v) }],
                 ['PP actuales', gpCur, (n) => setGpCur(Math.max(0, Math.min(gpMax, n)))],
               ].map(([label, valor, set]) => (
                 <div key={label} className="flex items-center justify-between gap-2">
@@ -52,14 +53,14 @@ export default function VentanasAtaque({ ataque }) {
               ))}
               <button onClick={() => setGpCur(gpMax)} disabled={gpBusy || gpCur === gpMax}
                 className="w-full text-xs font-bold text-texto bg-elevada hover:bg-relleno-2 disabled:opacity-40 py-1.5 rounded-lg transition-colors">
-                Restore
+                {i18next.t('sala:VentanasAtaque.restore')}
               </button>
               {gpError && <p className="text-xs text-tinte font-medium text-center">{gpError}</p>}
             </div>
             <div className="px-4 py-3 border-t border-separador flex items-center justify-center">
               <button onClick={confirmarGestionPP} disabled={gpBusy}
                 className="flex items-center gap-1.5 text-sm font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 px-5 py-2 rounded-lg transition-colors">
-                {gpBusy ? <PokeballSpinner size={15} /> : null} Confirmar
+                {gpBusy ? <PokeballSpinner size={15} /> : null} {' '}{i18next.t('sala:VentanasAtaque.confirmar')}
               </button>
             </div>
           </div>
@@ -88,7 +89,7 @@ export default function VentanasAtaque({ ataque }) {
 
       {/* Objetivo del movimiento: lo primero al lanzar */}
       {objetivoMove && (
-        <ObjetivoModal titulo={`${pokeData?.name || 'Pokémon'} · ${objetivoMove.m.move_name}`}
+        <ObjetivoModal titulo={`${pokeData?.name || i18next.t('sala:VentanasAtaque.pokemon')} · ${objetivoMove.m.move_name}`}
           objetivos={objetivoMove.objetivos}
           onClose={() => { setObjetivoMove(null); setObjetivosLanzamiento(null) }}
           onElegir={o => { const { m, objetivos } = objetivoMove; setObjetivoMove(null); setObjetivosLanzamiento(objetivos); setObjetivoLanzado(o); abrirFormulaAtaque(m) }} />
@@ -100,7 +101,7 @@ export default function VentanasAtaque({ ataque }) {
           {...(({ menorDeDos, mayorDeDos, nota }) => ({ menorDeDos, mayorDeDos, notaClima: nota }))(
             ajusteDanoClima({ clima, tipoMove: danoPend.m.move_type, quemado: danoMenorDeDos(pokeEstados), curacion: esCuracion(danoPend.m) }))}
           critico={danoPend.critico} power={danoPend.power} heldItems={danoPend.heldItems}
-          stab={stabDe(danoPend.m)} objetivo={objetivoLanzado?.nombreChat || null} relacion={relacionObjetivo(danoPend.m)}
+          stab={stabDe(danoPend.m)} bonoRuta={pokeData?.damage_bonus_path} noLetalRuta={!!pokeData?.noLetalRuta} objetivo={objetivoLanzado?.nombreChat || null} relacion={relacionObjetivo(danoPend.m)}
           onConfirmar={(r) => {
             const d = danoPend; setDanoPend(null); lanzar(d.m, d.ataque, d.dificultad, d.pp, d.critico, r)
             // Fling: el held item lanzado se pierde (se gasta, no vuelve a la mochila)
@@ -108,7 +109,7 @@ export default function VentanasAtaque({ ataque }) {
               apiFetch(`/personaje/${personajeId}/pokemon/${pokemonInvocado}/held-items/${r.heldItem.personaje_pokemon_held_item_id}/usar`, { method: 'POST' })
                 .then(res => {
                   if (!res.ok) return
-                  partidaApiRef.current?.registrar?.(`${pokeData?.name || 'El Pokémon'} lanzó su ${r.heldItem.item_name} con Fling y lo perdió.`, 'item')
+                  partidaApiRef.current?.registrar?.(`${pokeData?.name || i18next.t('sala:VentanasAtaque.elPokemon')} lanzó su ${r.heldItem.item_name} con Fling y lo perdió.`, 'item')
                   partidaApiRef.current?.sendPartyUpdate?.()
                 })
                 .catch(() => {})
@@ -129,7 +130,7 @@ export default function VentanasAtaque({ ataque }) {
             <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-[15rem] shadow-hoja overflow-hidden">
               <div className="px-4 py-3 border-b border-separador flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <h4 className="font-bold text-white text-sm">PPs a gastar</h4>
+                  <h4 className="font-bold text-white text-sm">{i18next.t('sala:VentanasAtaque.ppsAGastar')}</h4>
                   <p className="text-[12px] text-texto-2 truncate">{ppMove.move_name}</p>
                 </div>
                 <button onClick={() => { setPpMove(null); setObjetivosLanzamiento(null); setObjetivoLanzado(null) }}
@@ -148,7 +149,7 @@ export default function VentanasAtaque({ ataque }) {
                   </button>
                 </div>
                 <p className="text-center text-[12px] text-texto-2 mt-2">
-                  {maxPP > 0 ? `Disponibles ${actual}/${maxPP}` : 'PP ilimitados'}
+                  {maxPP > 0 ? i18next.t('sala:VentanasAtaque.disponibles', { actual, maxPP }) : i18next.t('sala:VentanasAtaque.ppIlimitados')}
                 </p>
                 {ppError && <p className="text-xs text-tinte font-medium mt-2 text-center">{ppError}</p>}
               </div>
@@ -156,7 +157,7 @@ export default function VentanasAtaque({ ataque }) {
                 <BotonAtras onClick={(() => { const f = volverAFormula(ppMove); return f ? () => { setPpMove(null); f() } : null })()} />
                 <button onClick={confirmarPP}
                   className="flex items-center gap-1.5 text-sm font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 px-5 py-2 rounded-lg transition-colors">
-                  Confirmar
+                  {i18next.t('sala:VentanasAtaque.confirmar')}
                 </button>
               </div>
             </div>

@@ -1,11 +1,13 @@
 // Ventanas de elección del asistente del entrenador: habilidades y puntos de característica.
 // Salió de CharacterWizard.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { X, Check, Plus, Minus } from 'lucide-react'
 import { BG_POINTS } from '../../lib/characterWizard'
 
 /* Popup: elegir N skills distintas del catálogo */
 export function SkillSelectPopup({ skills, count = 1, onCancel, onConfirm }) {
+  const { t } = useTranslation(['wizard', 'comun'])
   const [chosen, setChosen] = useState([])
   const toggle = (name) => setChosen(c =>
     c.includes(name) ? c.filter(x => x !== name) : (c.length < count ? [...c, name] : c)
@@ -17,10 +19,10 @@ export function SkillSelectPopup({ skills, count = 1, onCancel, onConfirm }) {
       <div className="bg-fondo text-texto rounded-hoja w-full max-w-sm max-h-[80vh] flex flex-col shadow-hoja overflow-hidden">
         <div className="px-5 py-3 border-b border-separador flex items-center justify-between shrink-0">
           <div>
-            <h3 className="font-bold text-texto">{count === 1 ? 'Selecciona una habilidad' : `Selecciona ${count} habilidades`}</h3>
-            <p className="text-[12px] text-texto-2">{chosen.length}/{count} elegidas</p>
+            <h3 className="font-bold text-texto">{count === 1 ? t('personaje.popups.unaHabilidad') : t('personaje.popups.habilidades', { count })}</h3>
+            <p className="text-[12px] text-texto-2">{t('personaje.popups.elegidas', { n: chosen.length, total: count })}</p>
           </div>
-          <button onClick={onCancel} className="text-texto-2 hover:text-texto"><X size={18} /></button>
+          <button onClick={onCancel} aria-label={t('comun:acciones.cerrar')} className="text-texto-2 hover:text-texto"><X size={18} /></button>
         </div>
         <div className="overflow-y-auto p-3 space-y-1">
           {skills.map(s => {
@@ -39,11 +41,11 @@ export function SkillSelectPopup({ skills, count = 1, onCancel, onConfirm }) {
           })}
         </div>
         <div className="px-5 py-3 border-t border-separador flex items-center justify-between shrink-0">
-          <button onClick={onCancel} className="text-sm text-texto-2 hover:text-texto px-3 py-2 rounded-lg">Cancelar</button>
+          <button onClick={onCancel} className="text-sm text-texto-2 hover:text-texto px-3 py-2 rounded-lg">{t('comun:acciones.cancelar')}</button>
           <button onClick={() => onConfirm(chosen)} disabled={!canConfirm}
             className="bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed
                        text-white text-[15px] font-semibold px-5 h-10 rounded-full transition-colors">
-            Confirmar
+            {t('confirmar')}
           </button>
         </div>
       </div>
@@ -52,6 +54,7 @@ export function SkillSelectPopup({ skills, count = 1, onCancel, onConfirm }) {
 }
 
 export function AbilityPointsPopup({ title, hint, options, requireTwo, onCancel, onAccept }) {
+  const { t } = useTranslation(['wizard', 'comun'])
   const [points, setPoints] = useState(() => Object.fromEntries(options.map(o => [o.key, 0])))
   const total     = Object.values(points).reduce((a, b) => a + b, 0)
   const remaining = BG_POINTS - total
@@ -72,14 +75,14 @@ export function AbilityPointsPopup({ title, hint, options, requireTwo, onCancel,
       <div className="bg-fondo text-texto rounded-hoja w-full max-w-sm max-h-[85vh] flex flex-col shadow-hoja overflow-hidden">
         <div className="px-5 py-4 border-b border-separador flex items-center justify-between shrink-0">
           <h3 className="font-bold text-texto">{title}</h3>
-          <button onClick={onCancel} className="text-texto-2 hover:text-texto"><X size={18} /></button>
+          <button onClick={onCancel} aria-label={t('comun:acciones.cerrar')} className="text-texto-2 hover:text-texto"><X size={18} /></button>
         </div>
 
         <div className="px-5 py-4 overflow-y-auto">
           <div className="text-center mb-4">
-            <p className="text-xs text-texto-2 uppercase tracking-wide font-semibold">Puntos disponibles</p>
+            <p className="text-xs text-texto-2 uppercase tracking-wide font-semibold">{t('personaje.popups.puntos')}</p>
             <p className={`text-4xl font-black ${remaining === 0 ? 'text-texto-2' : 'text-tinte'}`}>{remaining}</p>
-            <p className="text-[12px] text-texto-2 mt-0.5">{hint || 'máx. 2 por habilidad'}</p>
+            <p className="text-[12px] text-texto-2 mt-0.5">{hint || t('personaje.popups.max2')}</p>
           </div>
 
           <div className="space-y-2">
@@ -105,11 +108,11 @@ export function AbilityPointsPopup({ title, hint, options, requireTwo, onCancel,
         </div>
 
         <div className="px-5 py-3 border-t border-separador flex items-center justify-between shrink-0">
-          <button onClick={onCancel} className="text-sm text-texto-2 hover:text-texto px-3 py-2 rounded-lg">Cancelar</button>
+          <button onClick={onCancel} className="text-sm text-texto-2 hover:text-texto px-3 py-2 rounded-lg">{t('comun:acciones.cancelar')}</button>
           <button onClick={handleAccept} disabled={!canAccept}
             className="bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed
                        text-white text-[15px] font-semibold px-5 h-10 rounded-full transition-colors">
-            Aceptar
+            {t('aceptar')}
           </button>
         </div>
       </div>

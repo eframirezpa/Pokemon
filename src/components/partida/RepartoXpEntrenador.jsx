@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
+import i18next from 'i18next'
 import { Sparkles, ArrowUp, Archive, AlertTriangle } from 'lucide-react'
 import { apiFetch } from '../../api'
 import Hoja from '../ui/Hoja'
 import Boton from '../ui/Boton'
 
-const miles = (n) => Number(n || 0).toLocaleString('es')
+const miles = (n) => Number(n || 0).toLocaleString(i18next.language)
 const repartoIgual = (total, n) => {
   if (!n) return []
   const base = Math.floor(total / n)
@@ -53,31 +54,31 @@ export default function RepartoXpEntrenador({ partidaId, personajeId, pokemonInv
 
   if (resultado) {
     return (
-      <Hoja z="z-[84]" ancho="sm:max-w-sm" titulo="Experiencia sumada"
-        pie={<div className="flex justify-end"><Boton onClick={terminar}>Entendido</Boton></div>}>
+      <Hoja z="z-[84]" ancho="sm:max-w-sm" titulo={i18next.t('sala:RepartoXpEntrenador.experienciaSumada')}
+        pie={<div className="flex justify-end"><Boton onClick={terminar}>{i18next.t('sala:RepartoXpEntrenador.entendido')}</Boton></div>}>
         <ul className="space-y-3">
           {resultado.map(r => (
             <li key={r.id_personaje_pokemon} className="rounded-xl bg-superficie px-3 py-2.5 space-y-1">
               <p className="text-[15px] font-semibold">{r.nombre}</p>
-              {r.error && <p className="text-[13px] text-peligro">No se pudo sumar: inténtalo de nuevo más tarde.</p>}
+              {r.error && <p className="text-[13px] text-peligro">{i18next.t('sala:RepartoXpEntrenador.noSePudoSumar')}</p>}
               {r.aplicar > 0 && <p className="text-[13px] text-ok">+{miles(r.aplicar)} XP</p>}
               {r.leveled_up && (
                 <p className="flex items-center gap-1.5 text-[13px] font-semibold text-tinte">
-                  <ArrowUp size={14} /> ¡Subió a nivel {r.pokemon_level}! Completa sus mejoras.
+                  <ArrowUp size={14} /> {' '}{i18next.t('sala:RepartoXpEntrenador.subioANivelCompleta', { pokemon_level: r.pokemon_level })}
                 </p>
               )}
               {r.guardar > 0 && (
                 <p className="flex items-start gap-1.5 text-[13px] text-texto-2">
                   <Archive size={14} className="shrink-0 mt-px" />
-                  {miles(r.guardar)} XP guardada: tiene mejoras de nivel por completar; se sumará después.
+                  {i18next.t('sala:RepartoXpEntrenador.xpGuardadaTieneMejoras', { v: miles(r.guardar) })}
                 </p>
               )}
               {r.perder > 0 && (
                 <p className="flex items-start gap-1.5 text-[13px] text-aviso">
                   <AlertTriangle size={14} className="shrink-0 mt-px" />
                   {r.motivo === 'max'
-                    ? `${miles(r.perder)} XP no se pueden sumar: ya está en el nivel 20.`
-                    : `${miles(r.perder)} XP no se suman: una ganancia sube como máximo un nivel.`}
+                    ? i18next.t('sala:RepartoXpEntrenador.xpNoSePueden', { v: miles(r.perder) })
+                    : i18next.t('sala:RepartoXpEntrenador.xpNoSeSuman', { v: miles(r.perder) })}
                 </p>
               )}
             </li>
@@ -101,9 +102,9 @@ export default function RepartoXpEntrenador({ partidaId, personajeId, pokemonInv
           }).catch(() => null)
           setBusy(false)
           const j = await r?.json().catch(() => null)
-          if (!r?.ok) { setError(j?.error || 'No se pudo sumar. Intenta de nuevo.'); return }
+          if (!r?.ok) { setError(j?.error || i18next.t('sala:RepartoXpEntrenador.noSePudoSumar2')); return }
           const nombre = Object.fromEntries(cinturon.map(p => [String(p.id_personaje_pokemon), p.pokemon_apodo]))
-          setResultado((j.resultados || []).map(x => ({ ...x, nombre: nombre[String(x.id_personaje_pokemon)] || 'Tu Pokémon' })))
+          setResultado((j.resultados || []).map(x => ({ ...x, nombre: nombre[String(x.id_personaje_pokemon)] || i18next.t('sala:RepartoXpEntrenador.tuPokemon') })))
         }} />
     )
   }
@@ -112,7 +113,7 @@ export default function RepartoXpEntrenador({ partidaId, personajeId, pokemonInv
   const guardada = datos?.guardadas?.find(g => !g.bloqueada)
   if (guardada) {
     return (
-      <Hoja z="z-[84]" ancho="sm:max-w-sm" titulo="Experiencia guardada"
+      <Hoja z="z-[84]" ancho="sm:max-w-sm" titulo={i18next.t('sala:RepartoXpEntrenador.experienciaGuardada')}
         pie={
           <div className="space-y-2">
             {error && <p className="text-[13px] text-peligro">{error}</p>}
@@ -122,15 +123,14 @@ export default function RepartoXpEntrenador({ partidaId, personajeId, pokemonInv
                 const r = await apiFetch(`/partida/${partidaId}/xp/personaje/${personajeId}/guardada/${guardada.id_personaje_pokemon}`, { method: 'POST' }).catch(() => null)
                 setBusy(false)
                 const j = await r?.json().catch(() => null)
-                if (!r?.ok) { setError(j?.error || 'No se pudo sumar. Intenta de nuevo.'); return }
+                if (!r?.ok) { setError(j?.error || i18next.t('sala:RepartoXpEntrenador.noSePudoSumar2')); return }
                 setResultado([{ ...j.resultado, nombre: guardada.pokemon_apodo }])
-              }}>Sumar a {guardada.pokemon_apodo}</Boton>
+              }}>{i18next.t('sala:RepartoXpEntrenador.sumarA', { pokemon_apodo: guardada.pokemon_apodo })}</Boton>
             </div>
           </div>
         }>
         <p className="text-[15px]">
-          <b>{guardada.pokemon_apodo}</b> (nv. {guardada.pokemon_level}) tiene <b>{miles(guardada.xp_guardada)} XP</b> guardada
-          de una ganancia anterior que esperaba sus mejoras de nivel. Ya las completó, así que se puede sumar.
+          <b>{guardada.pokemon_apodo}</b> {' '}{i18next.t('sala:RepartoXpEntrenador.nvTiene', { pokemon_level: guardada.pokemon_level })}{' '} <b>{miles(guardada.xp_guardada)} XP</b> {' '}{i18next.t('sala:RepartoXpEntrenador.guardadaDeUnaGanancia')}
         </p>
       </Hoja>
     )
@@ -156,20 +156,20 @@ function VentanaParte({ parte, candidatos, conInvocado, quedan, busy, error, onC
   const suma = marcados.reduce((s, k) => s + (Number(cifras[k]) || 0), 0)
   const valido = marcados.length > 0 && suma === total
 
-  const motivo = parte.xp_motivo === 'captura' ? 'por atrapar a' : 'por'
+  const motivo = parte.xp_motivo === 'captura' ? i18next.t('sala:RepartoXpEntrenador.porAtraparA') : 'por'
   return (
     <Hoja z="z-[84]" ancho="sm:max-w-md"
-      titulo={<span className="flex items-center gap-2"><Sparkles size={18} className="text-tinte" /> ¡Ganaste experiencia!</span>}
+      titulo={<span className="flex items-center gap-2"><Sparkles size={18} className="text-tinte" /> {' '}{i18next.t('sala:RepartoXpEntrenador.ganasteExperiencia')}</span>}
       pie={
         <div className="space-y-2">
           {error && <p className="text-[13px] text-peligro">{error}</p>}
           <div className="flex items-center justify-between gap-2">
             <p className={`text-[12px] ${suma === total ? 'text-texto-2' : 'text-aviso'}`}>
-              {candidatos.length > 1 && (suma === total ? 'Repartida completa' : `Repartida ${miles(suma)} de ${miles(total)}`)}
+              {candidatos.length > 1 && (suma === total ? i18next.t('sala:RepartoXpEntrenador.repartidaCompleta') : i18next.t('sala:RepartoXpEntrenador.repartidaDe', { v: miles(suma), v2: miles(total) }))}
             </p>
             <Boton disabled={!valido || busy}
               onClick={() => onConfirmar(marcados.map(k => ({ id_personaje_pokemon: Number(k), xp: Number(cifras[k]) || 0 })))}>
-              Confirmar
+              {i18next.t('sala:RepartoXpEntrenador.confirmar')}
             </Boton>
           </div>
         </div>
@@ -180,15 +180,15 @@ function VentanaParte({ parte, candidatos, conInvocado, quedan, busy, error, onC
             {miles(total)} <span className="text-[15px] font-semibold text-texto-2">XP</span>
           </p>
           <p className="text-[13px] text-texto-2 mt-1">
-            {motivo} {parte.xp_pokemon} (nv. {parte.xp_nivel}){quedan > 0 && ` · tienes ${quedan} más por repartir`}
+            {motivo} {parte.xp_pokemon} (nv. {parte.xp_nivel}){quedan > 0 && i18next.t('sala:RepartoXpEntrenador.tienesMasPorRepartir', { quedan })}
           </p>
         </div>
 
         <div>
           <p className="text-[12px] font-semibold uppercase tracking-[.06em] text-texto-2 mb-1.5">
-            {conInvocado ? 'Va para tu Pokémon invocado'
-              : candidatos.length === 1 ? 'Sin Pokémon invocado: va para el de tu cinturón'
-              : candidatos.length ? 'Sin Pokémon invocado: elige entre tu cinturón' : 'Cargando tus Pokémon…'}
+            {conInvocado ? i18next.t('sala:RepartoXpEntrenador.vaParaTuPokemon')
+              : candidatos.length === 1 ? i18next.t('sala:RepartoXpEntrenador.sinPokemonInvocadoVa')
+              : candidatos.length ? i18next.t('sala:RepartoXpEntrenador.sinPokemonInvocadoElige') : i18next.t('sala:RepartoXpEntrenador.cargandoTusPokemon')}
           </p>
           <ul className="rounded-xl bg-superficie divide-y divide-separador overflow-hidden">
             {candidatos.map(p => {
@@ -197,18 +197,18 @@ function VentanaParte({ parte, candidatos, conInvocado, quedan, busy, error, onC
               return (
                 <li key={k} className="flex items-center gap-3 px-3 py-2">
                   {candidatos.length > 1 && (
-                    <input type="checkbox" checked={on} onChange={() => alternar(k)} aria-label={`Dar experiencia a ${p.pokemon_apodo}`}
+                    <input type="checkbox" checked={on} onChange={() => alternar(k)} aria-label={i18next.t('sala:RepartoXpEntrenador.darExperienciaA', { pokemon_apodo: p.pokemon_apodo })}
                       className="w-5 h-5 accent-[#7F00B2] shrink-0" />
                   )}
                   <img src={spriteDe(p)} alt="" className="w-10 h-10 object-contain shrink-0" onError={e => { e.target.style.opacity = '0.2' }} />
                   <div className="flex-1 min-w-0">
                     <p className="text-[15px] font-semibold truncate">{p.pokemon_apodo}</p>
-                    <p className="text-[12px] text-texto-2">Nivel {p.pokemon_level}</p>
+                    <p className="text-[12px] text-texto-2">{i18next.t('sala:RepartoXpEntrenador.nivel', { pokemon_level: p.pokemon_level })}</p>
                   </div>
                   {on && candidatos.length > 1 && (
                     <input type="number" min={0} inputMode="numeric" value={cifras[k] ?? 0}
                       onChange={e => setCifras(c => ({ ...c, [k]: e.target.value === '' ? '' : Math.max(0, Math.floor(Number(e.target.value))) }))}
-                      aria-label={`Experiencia para ${p.pokemon_apodo}`}
+                      aria-label={i18next.t('sala:RepartoXpEntrenador.experienciaPara', { pokemon_apodo: p.pokemon_apodo })}
                       className="w-24 h-9 px-2 rounded-lg bg-relleno text-right tabular-nums text-[15px] focus:outline-none focus:ring-2 focus:ring-tinte/50" />
                   )}
                 </li>
@@ -216,7 +216,7 @@ function VentanaParte({ parte, candidatos, conInvocado, quedan, busy, error, onC
             })}
           </ul>
           <p className="text-[12px] text-texto-2 mt-1.5">
-            Cada ganancia sube como máximo un nivel (puede quedar a 1 punto del siguiente); lo que sobra se pierde.
+            {i18next.t('sala:RepartoXpEntrenador.cadaGananciaSubeComo')}
           </p>
         </div>
       </div>

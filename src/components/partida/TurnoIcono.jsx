@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import i18next from 'i18next'
 import { Hourglass } from 'lucide-react'
 import BarraTurno from '../BarraTurno'
 import { participanteEnTurno, posicionTurno, debeDesplegarTurno } from '../../lib/turno'
@@ -46,7 +47,7 @@ export function TurnoIcono({ iniciativa, userId, onTerminar, busy = false, parti
 
   if (!plegado) {
     return (
-      <div className="min-w-0 max-w-full cursor-pointer" title="Tocar para plegar"
+      <div className="min-w-0 max-w-full cursor-pointer" title={i18next.t('sala:TurnoIcono.tocarParaPlegar')}
         onClick={() => setPlegado({ en: pos })}>
         <BarraTurno iniciativa={iniciativa} userId={userId} onTerminar={onTerminar} busy={busy} />
       </div>
@@ -54,7 +55,7 @@ export function TurnoIcono({ iniciativa, userId, onTerminar, busy = false, parti
   }
   return (
     <button type="button" onClick={() => setPlegado(null)}
-      title={miTurno ? '¡Es tu turno! Toca para ver el turno' : `Turno de ${enTurno?.nombre || '—'} · toca para ver`}
+      title={miTurno ? i18next.t('sala:TurnoIcono.esTuTurnoToca') : i18next.t('sala:TurnoIcono.turnoDeTocaPara', { v: enTurno?.nombre || '—' })}
       className={`pointer-events-auto w-10 h-10 ${miTurno ? `${ICONO_REDONDO_ACTIVO} animate-turno-anillo` : ICONO_REDONDO}`}>
       <Hourglass size={18} />
     </button>

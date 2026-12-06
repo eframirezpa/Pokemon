@@ -1,4 +1,5 @@
 import { Component } from 'react'
+import i18next from 'i18next'
 
 // Un chunk lazy que ya no existe (se desplegó una versión nueva con la pestaña
 // abierta) o falló la red: recargar trae el index nuevo y lo arregla.
@@ -31,11 +32,11 @@ export default class ErrorBoundary extends Component {
     return (
       <div className="min-h-dvh flex items-center justify-center p-6 bg-fondo text-texto">
         <div className="max-w-sm w-full bg-superficie rounded-hoja px-6 py-7 text-center flex flex-col items-center gap-2">
-          <p className="text-[17px] font-bold tracking-[-.02em]">Algo salió mal al cargar la pantalla</p>
+          <p className="text-[17px] font-bold tracking-[-.02em]">{i18next.t('modales:ErrorBoundary.algoSalioMalAl')}</p>
           <p className="text-[13px] text-texto-2 mb-3 break-words">{String(this.state.error?.message || this.state.error)}</p>
           <button type="button" onClick={() => { try { sessionStorage.removeItem(YA_RECARGO) } catch { /* noop */ } window.location.reload() }}
             className="h-12 w-full rounded-grupo bg-acento hover:bg-acento-hover text-white text-base font-semibold">
-            Recargar
+            {i18next.t('modales:ErrorBoundary.recargar')}
           </button>
         </div>
       </div>

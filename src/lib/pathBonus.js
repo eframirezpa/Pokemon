@@ -1,3 +1,4 @@
+import i18next from 'i18next'
 // Interpretación de los bonos de ruta (path_bonus), compartida por las tres
 // vistas que los muestran: el catálogo del home, la ventana de subida de nivel
 // y el detalle de la ruta en la ficha.
@@ -12,12 +13,14 @@ const norm = s => (s ?? '').toLowerCase().trim()
 export const legible = s => (s ?? '').replace(/_/g, ' ')
 
 export const TIPO_BONO = {
-  resource: 'Recurso', resource_die: 'Dado de recurso', feature_uses: 'Usos',
-  ability_score_increase: 'Aumento de atributo', skill_proficiency: 'Proficiencia',
-  skill_expertise: 'Experiencia', stab_bonus: 'Bono STAB', saving_throw: 'Tirada de salvación',
+  get resource() { return i18next.t('reglas:pathBonus.tipo.resource') }, get resource_die() { return i18next.t('reglas:pathBonus.dadoDeRecurso') }, get feature_uses() { return i18next.t('reglas:pathBonus.tipo.feature_uses') },
+  get ability_score_increase() { return i18next.t('reglas:pathBonus.aumentoDeAtributo') }, get skill_proficiency() { return i18next.t('reglas:pathBonus.tipo.skill_proficiency') },
+  get skill_expertise() { return i18next.t('reglas:pathBonus.tipo.skill_expertise') }, get stab_bonus() { return i18next.t('reglas:pathBonus.tipo.stab_bonus') }, get saving_throw() { return i18next.t('reglas:pathBonus.tiradaDeSalvacion') },
+  get attack_bonus() { return i18next.t('reglas:pathBonus.bonoDeAtaque') }, get damage_bonus() { return i18next.t('reglas:pathBonus.bonoDeDano') },
 }
 export const TARGET_BONO = {
-  trainer: 'Entrenador', all_pokemon: 'Todos los Pokémon', pokemon: 'Pokémon',
+  get trainer() { return i18next.t('reglas:pathBonus.target.trainer') }, get all_pokemon() { return i18next.t('reglas:pathBonus.todosLosPokemon') }, get pokemon() { return i18next.t('reglas:pathBonus.target.pokemon') },
+  get specialized_type_pokemon() { return i18next.t('reglas:pathBonus.pokemonDeTusTipos') },
 }
 
 /* 'animal_handling' → 'Animal Handling' */
@@ -36,6 +39,8 @@ const campos = (b) => ({
   notas:  b.path_bonus_notes  ?? b.notes,
   recurso: b.path_bonus_resource_name ?? b.resource_name,
   usesFormula: b.path_bonus_uses_formula ?? b.uses_formula,
+  usesValue: b.path_bonus_uses_value ?? b.uses_value,
+  recovery: b.path_bonus_uses_recovery ?? b.uses_recovery,
 })
 
 /**
@@ -88,9 +93,44 @@ export function clasificarPathBonus(bonus) {
     return { modo: 'max_sr', valor: String(Math.max(1, Math.abs(parseInt(c.valor, 10) || 1))), target: tg }
   }
   if (t === 'stab_bonus') return { modo: 'stab', valor: '1', target: 'all_pokemon' }
-  // Attack +N: el +N a la tirada de ataque ya lo aplica ataqueDeRuta. El daño
-  // no tiene dónde sumarse solo, así que va aparte, informativo.
-  if (t === 'attack_bonus') return { modo: 'attack_bonus', valor: parseInt(c.valor, 10) || 0, target: tg }
+  // Attack +N / Damage +N: los aplica lib/path_attack.js en el back, el
+  // primero en la fórmula del ataque y el segundo en la ventana de daño.
+  // Usos por descanso: los cuenta lib/path_usos.js en el back y salen en el
+  // panel de recursos. Expert Tracker (llave pokemon_tracker) sube el tope del
+  // Pokemon Tracker en vez de dar un contador propio.
+  // Nurse: curación y estados (lib/curacion_ruta.js en el back)
+  if (['healing_bonus', 'healing_dice', 'status_cure_check', 'status_save_advantage'].includes(t)) {
+    return { modo: t, valor: c.valor, target: tg }
+  }
+  if (t === 'feat_cost') return { modo: 'feat_cost', llave: k, valor: c.valor, target: tg }
+  if (t === 'confusion_roll') return { modo: 'confusion_roll', target: tg }
+  // Hobbyist nv 9 (media proficiencia) y Guru nv 9 (segunda pasiva)
+  if (t === 'half_proficiency') return { modo: 'half_proficiency', target: tg }
+  if (t === 'second_ability') return { modo: 'second_ability', target: tg }
+  if (t === 'evolution_feat') return { modo: 'evolution_feat', valor: c.valor, target: tg }
+  // Ranger: velocidades (nv 2) y Capture Styler (nv 5)
+  if (['speed_bonus', 'speed_derived', 'capture_bonus'].includes(t)) return { modo: t, valor: c.valor, target: tg }
+  if (t === 'partner') return { modo: 'partner', target: tg }
+  if (t === 'tm_double_use') return { modo: 'tm_double_use', target: tg }
+  if (t === 'bond_on_capture') return { modo: 'bond_on_capture', valor: c.valor, target: tg }
+  if (t === 'nonlethal_option') return { modo: 'nonlethal_option', target: tg }
+  // Salvación para todos los Pokémon (Guru nv 5): la marca el back al leerlos
+  if (t === 'saving_throw' && tg === 'all_pokemon') return { modo: 'saving_throw', llave: k, target: tg }
+  // Type Master: resistencia elegida (nv 9) y STAB en cualquier movimiento (nv 15)
+  if (t === 'type_resistance') return { modo: 'type_resistance', target: tg }
+  if (t === 'stab_any_move') return { modo: 'stab_any_move', target: tg }
+  if (t === 'feature_uses') {
+    return {
+      modo: k === 'pokemon_tracker' ? 'tracker' : 'feature_uses',
+      usos: c.usesValue || c.usesFormula || '1',
+      recuperacion: /short/i.test(c.recovery || '') ? 'corto' : 'largo',
+      porPokemon: tg === 'pokemon' || tg === 'all_pokemon',
+      target: tg,
+    }
+  }
+  if (t === 'attack_bonus' || t === 'damage_bonus') {
+    return { modo: t, valor: parseInt(c.valor, 10) || 0, target: tg }
+  }
 
   if (t !== 'skill_proficiency' && t !== 'skill_expertise') return null
   const v = t === 'skill_expertise' ? 'expert' : 'prof'
@@ -121,27 +161,97 @@ export function describirPathBonus(bonus) {
     }
   }
   if (r?.modo === 'spec_extra') {
-    return { texto: `Ganas ${r.cuantas} especialización${r.cuantas > 1 ? 'es' : ''} más`, detalle: null, target: tg, aplica: true }
+    return { texto: i18next.t('reglas:pathBonus.ganasEspecializaciones', { count: r.cuantas }), detalle: null, target: tg, aplica: true }
   }
   if (r?.modo === 'resource') {
-    return { texto: `${r.nombre} · puntos gastables`, detalle: `El máximo sale de ${legible(r.columna)}`, target: tg, aplica: true }
+    return { texto: i18next.t('reglas:pathBonus.puntosGastables', { nombre: r.nombre }), detalle: i18next.t('reglas:pathBonus.elMaximoSaleDe', { v: legible(r.columna) }), target: tg, aplica: true }
   }
   if (r?.modo === 'bond') {
-    return { texto: 'Sube el vínculo de tus Pokémon', detalle: 'Solo los que ya lo tienen positivo; el inicial sube 2', target: tg, aplica: true }
+    return { texto: i18next.t('reglas:pathBonus.subeElVinculoDe'), detalle: i18next.t('reglas:pathBonus.soloLosQueYa'), target: tg, aplica: true }
   }
   if (r?.modo === 'max_sr') {
-    return { texto: `+${r.valor} al máximo de SR`, detalle: 'Permanente, se suma al tope de tu nivel', target: tg, aplica: true }
+    return { texto: i18next.t('reglas:pathBonus.alMaximoDeSr', { valor: r.valor }), detalle: i18next.t('reglas:pathBonus.permanenteSeSumaAl'), target: tg, aplica: true }
   }
   if (r?.modo === 'stab') {
-    return { texto: 'STAB por tus especializaciones', detalle: '+1 por cada especialización cuyo tipo coincida', target: tg, aplica: true }
+    return { texto: i18next.t('reglas:pathBonus.stabPorTusEspecializaciones'), detalle: i18next.t('reglas:pathBonus.t1PorCadaEspecializacion'), target: tg, aplica: true }
   }
-  if (r?.modo === 'attack_bonus') {
+  if (r?.modo === 'attack_bonus' || r?.modo === 'damage_bonus') {
     const signo = r.valor >= 0 ? '+' : ''
     return {
-      texto: `Attack ${signo}${r.valor}, Damage ${signo}${r.valor}`,
-      detalle: `${quien ? `Para ${quien.toLowerCase()}. ` : ''}El daño es informativo: no se suma solo, hay que aplicarlo al declarar el golpe.`,
+      texto: `${r.modo === 'attack_bonus' ? 'Attack' : 'Damage'} ${signo}${r.valor}`,
+      detalle: `${quien ? i18next.t('reglas:pathBonus.para', { v: quien.toLowerCase() }) : ''}${r.modo === 'attack_bonus' ? i18next.t('reglas:pathBonus.soloAtaque') : i18next.t('reglas:pathBonus.soloDano')}`,
       target: tg, aplica: true,
     }
+  }
+  if (r?.modo === 'healing_bonus') {
+    return { texto: i18next.t('reglas:pathBonus.wisAlCurarA'), detalle: i18next.t('reglas:pathBonus.conItemsORasgos'), target: tg, aplica: true }
+  }
+  if (r?.modo === 'healing_dice') {
+    return { texto: i18next.t('reglas:pathBonus.golosinaDelPokechefCura', { valor: r.valor }), detalle: i18next.t('reglas:pathBonus.seUsaDesdeLa'), target: tg, aplica: true }
+  }
+  if (r?.modo === 'status_cure_check') {
+    return { texto: i18next.t('reglas:pathBonus.fieldMedicMedicineDc', { valor: r.valor }), detalle: i18next.t('reglas:pathBonus.seUsaDesdeLa'), target: tg, aplica: true }
+  }
+  if (r?.modo === 'status_save_advantage') {
+    return { texto: i18next.t('reglas:pathBonus.ventajaEnSalvacionesContra'), detalle: i18next.t('reglas:pathBonus.seAplicaCuandoEl'), target: tg, aplica: true }
+  }
+  if (r?.modo === 'feat_cost') {
+    const feat = skillLegible(String(r.llave || '').replace(/_p$/, '').replace(/-/g, ' '))
+    return { texto: i18next.t('reglas:pathBonus.cuestaPuntosAsi', { feat, count: Number(r.valor) || 0, valor: r.valor }), detalle: i18next.t('reglas:pathBonus.paraTusPokemonAl'), target: tg, aplica: true }
+  }
+  if (r?.modo === 'half_proficiency') {
+    return { texto: i18next.t('reglas:pathBonus.mediaProficienciaEnSkills'), detalle: tg === 'trainer' ? i18next.t('reglas:pathBonus.paraElEntrenador') : i18next.t('reglas:pathBonus.paraTodosTusPokemon'), target: tg, aplica: true }
+  }
+  if (r?.modo === 'nonlethal_option') {
+    return { texto: i18next.t('reglas:pathBonus.puedeDejarEn1'), detalle: i18next.t('reglas:pathBonus.seMarcaEnLa'), target: tg, aplica: true }
+  }
+  if (r?.modo === 'bond_on_capture') {
+    return { texto: i18next.t('reglas:pathBonus.alVinculoDeLo', { valor: r.valor }), detalle: i18next.t('reglas:pathBonus.seAplicaAlAtrapar'), target: tg, aplica: true }
+  }
+  if (r?.modo === 'tm_double_use') {
+    return { texto: i18next.t('reglas:pathBonus.cadaTmSeUsa'), detalle: i18next.t('reglas:pathBonus.seDescuentaAlSegundo'), target: tg, aplica: true }
+  }
+  if (r?.modo === 'partner') {
+    return { texto: i18next.t('reglas:pathBonus.companeroDelDiaWis'), detalle: i18next.t('reglas:pathBonus.seEligeEnEl'), target: tg, aplica: true }
+  }
+  if (r?.modo === 'speed_bonus') {
+    return { texto: i18next.t('reglas:pathBonus.ftALaVelocidad', { valor: r.valor }), detalle: i18next.t('reglas:pathBonus.yaSumadoEnLa'), target: tg, aplica: true }
+  }
+  if (r?.modo === 'speed_derived') {
+    return { texto: i18next.t('reglas:pathBonus.trepaYNadaA'), detalle: i18next.t('reglas:pathBonus.yaSaleEnLa'), target: tg, aplica: true }
+  }
+  if (r?.modo === 'capture_bonus') {
+    return { texto: i18next.t('reglas:pathBonus.aLaCapturaSi', { valor: r.valor }), detalle: i18next.t('reglas:pathBonus.seMarcaEnLa2'), target: tg, aplica: true }
+  }
+  if (r?.modo === 'evolution_feat') {
+    return { texto: i18next.t('reglas:pathBonus.alEvolucionarPuntosPueden', { valor: r.valor }), detalle: i18next.t('reglas:pathBonus.seMarcaEnLa3'), target: tg, aplica: true }
+  }
+  if (r?.modo === 'second_ability') {
+    return { texto: i18next.t('reglas:pathBonus.segundaPasivaParaTus'), detalle: i18next.t('reglas:pathBonus.seEligeEnEl2'), target: tg, aplica: true }
+  }
+  if (r?.modo === 'confusion_roll') {
+    return { texto: i18next.t('reglas:pathBonus.tablaDeConfusoDos'), detalle: i18next.t('reglas:pathBonus.seAplicaEnLa'), target: tg, aplica: true }
+  }
+  if (r?.modo === 'saving_throw') {
+    const STAT = { wisdom: 'WIS', strength: 'STR', dexterity: 'DEX', constitution: 'CON', intelligence: 'INT', charisma: 'CHA' }
+    return { texto: i18next.t('reglas:pathBonus.proficienciaEnLaSalvacion', { v: STAT[r.llave] || legible(r.llave).toUpperCase() }), detalle: i18next.t('reglas:pathBonus.paraTodosTusPokemon2'), target: tg, aplica: true }
+  }
+  if (r?.modo === 'type_resistance') {
+    return { texto: i18next.t('reglas:pathBonus.resistenciaAUnoDe'), detalle: i18next.t('reglas:pathBonus.seEligeUnaVez'), target: tg, aplica: true }
+  }
+  if (r?.modo === 'stab_any_move') {
+    return { texto: i18next.t('reglas:pathBonus.stabEnCualquierMovimiento'), detalle: i18next.t('reglas:pathBonus.aunqueNoSeaDe'), target: tg, aplica: true }
+  }
+  if (r?.modo === 'feature_uses') {
+    const usos = /^\d+$/.test(String(r.usos).trim()) ? String(r.usos).trim() : legible(r.usos)
+    return {
+      texto: `${i18next.t(r.recuperacion === 'corto' ? 'reglas:pathBonus.usosDescansoCorto' : 'reglas:pathBonus.usosDescansoLargo', { count: /^\d+$/.test(usos) ? Number(usos) : 2, usos })}${r.porPokemon ? i18next.t('reglas:pathBonus.porPokemon') : ''}`,
+      detalle: i18next.t('reglas:pathBonus.seCuentaEnEl'),
+      target: tg, aplica: true,
+    }
+  }
+  if (r?.modo === 'tracker') {
+    return { texto: i18next.t('reglas:pathBonus.pokemonTrackerUsosPor', { usos: r.usos }), detalle: null, target: tg, aplica: true }
   }
   if (r?.modo === 'fija') {
     return {

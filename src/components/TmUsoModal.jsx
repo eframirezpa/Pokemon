@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import i18next from 'i18next'
 import { X, Disc3, AlertTriangle, Check } from 'lucide-react'
 import { apiFetch } from '../api'
 import PokeballSpinner from './PokeballSpinner'
@@ -29,15 +30,15 @@ export default function TmUsoModal({ personajeId, item, onAprendido, onClose }) 
       .then(async r => {
         const j = await r.json().catch(() => ({}))
         if (!vivo) return
-        if (!r.ok) setError(j.error || 'No se pudo leer el TM')
+        if (!r.ok) setError(j.error || i18next.t('ficha:TmUsoModal.noSePudoLeer'))
         else setDatos(j)
       })
-      .catch(() => { if (vivo) setError('No se pudo leer el TM') })
+      .catch(() => { if (vivo) setError(i18next.t('ficha:TmUsoModal.noSePudoLeer')) })
     return () => { vivo = false }
   }, [personajeId, item.id_personaje_equipo])
 
   const poke = datos?.pokemones.find(p => p.id_personaje_pokemon === elegido) || null
-  const moveNombre = datos?.move?.move_name || 'el movimiento'
+  const moveNombre = datos?.move?.move_name || i18next.t('ficha:TmUsoModal.elMovimiento')
 
   const aprender = async () => {
     if (!poke || busy) return
@@ -47,9 +48,9 @@ export default function TmUsoModal({ personajeId, item, onAprendido, onClose }) 
         method: 'POST', body: JSON.stringify({ id_personaje_pokemon: poke.id_personaje_pokemon, olvidar }),
       })
       const j = await res.json().catch(() => ({}))
-      if (!res.ok) { setError(j.error || 'No se pudo enseñar el movimiento'); return }
+      if (!res.ok) { setError(j.error || i18next.t('ficha:TmUsoModal.noSePudoEnsenar')); return }
       onAprendido?.(j)
-    } catch { setError('No se pudo enseñar el movimiento') } finally { setBusy(false) }
+    } catch { setError(i18next.t('ficha:TmUsoModal.noSePudoEnsenar')) } finally { setBusy(false) }
   }
 
   // Confirmar el Pokémon: si tiene hueco aprende directo; si no, a elegir qué olvidar
@@ -77,28 +78,28 @@ export default function TmUsoModal({ personajeId, item, onAprendido, onClose }) 
               <div className="flex gap-2.5 rounded-xl bg-tinte/10 border border-tinte/40 px-3 py-2.5">
                 <AlertTriangle size={18} className="text-tinte shrink-0 mt-0.5" />
                 <p className="text-xs text-tinte leading-relaxed">
-                  Esta acción debe estar <b>aprobada por el DM</b> y solo puede hacerse <b>durante un long rest</b>.
+                  {i18next.t('ficha:TmUsoModal.estaAccionDebeEstar')}{' '} <b>{i18next.t('ficha:TmUsoModal.aprobadaPorElDm')}</b> {' '}{i18next.t('ficha:TmUsoModal.ySoloPuedeHacerse')}{' '} <b>{i18next.t('ficha:TmUsoModal.duranteUnLongRest')}</b>.
                 </p>
               </div>
               <label className="mt-3 flex items-start gap-2.5 cursor-pointer select-none">
                 <input type="checkbox" checked={aprobado} onChange={e => setAprobado(e.target.checked)}
                   className="mt-0.5 w-4 h-4 accent-cyan-500 shrink-0" />
-                <span className="text-xs text-texto">El DM lo aprobó y estamos en un long rest.</span>
+                <span className="text-xs text-texto">{i18next.t('ficha:TmUsoModal.elDmLoAprobo')}</span>
               </label>
             </>
           )}
 
           {paso === 'elegir' && (
             !datos ? (
-              <p className="text-xs text-texto-2 flex items-center gap-1.5"><PokeballSpinner size={13} /> Cargando…</p>
+              <p className="text-xs text-texto-2 flex items-center gap-1.5"><PokeballSpinner size={13} /> {' '}{i18next.t('ficha:TmUsoModal.cargando')}</p>
             ) : (
               <>
                 <p className="text-xs text-texto mb-3">
-                  ¿Qué Pokémon va a aprender <b className="text-cyan-300">{moveNombre}</b>?
+                  {i18next.t('ficha:TmUsoModal.quePokemonVaA')}{' '} <b className="text-cyan-300">{moveNombre}</b>?
                 </p>
                 {datos.pokemones.length === 0 ? (
                   <p className="text-xs text-texto-2 italic">
-                    Ninguno de tus Pokémon puede aprender este movimiento o ya lo saben.
+                    {i18next.t('ficha:TmUsoModal.ningunoDeTusPokemon')}
                   </p>
                 ) : (
                   <div className="space-y-1.5">
@@ -114,11 +115,11 @@ export default function TmUsoModal({ personajeId, item, onAprendido, onClose }) 
                           <span className="min-w-0 flex-1">
                             <span className="block text-sm font-bold text-white truncate">{p.apodo}</span>
                             <span className="block text-[12px] text-texto-2 truncate">
-                              {p.especie} · Nv {p.nivel} · {p.en_equipo ? 'Cinturón' : 'Femputadora'}
+                              {p.especie} · Nv {p.nivel} · {p.en_equipo ? i18next.t('ficha:TmUsoModal.cinturon') : i18next.t('ficha:TmUsoModal.femputadora')}
                             </span>
                           </span>
                           {p.debe_olvidar && (
-                            <span title="Ya tiene 4 movimientos: tendrá que olvidar uno"
+                            <span title={i18next.t('ficha:TmUsoModal.yaTiene4Movimientos')}
                               className="shrink-0 text-[10px] font-black uppercase text-tinte bg-tinte/10 border border-tinte/40 rounded px-1.5 py-0.5">
                               4/4
                             </span>
@@ -136,8 +137,7 @@ export default function TmUsoModal({ personajeId, item, onAprendido, onClose }) 
           {paso === 'olvidar' && poke && (
             <>
               <p className="text-xs text-texto mb-3">
-                <b className="text-white">{poke.apodo}</b> ya conoce 4 movimientos. Elige cuál olvidará para
-                aprender <b className="text-cyan-300">{moveNombre}</b>.
+                <b className="text-white">{poke.apodo}</b> {' '}{i18next.t('ficha:TmUsoModal.yaConoce4Movimientos')}{' '} <b className="text-cyan-300">{moveNombre}</b>.
               </p>
               <div className="space-y-1.5">
                 {poke.moves.map(m => {
@@ -149,7 +149,7 @@ export default function TmUsoModal({ personajeId, item, onAprendido, onClose }) 
                       <span className="text-sm font-bold text-white truncate">{m.move_name}</span>
                       <span className="flex items-center gap-2 shrink-0">
                         {m.move_type && <span className="text-[12px] text-texto-2">{m.move_type}</span>}
-                        {activo && <span className="text-[10px] font-black uppercase text-tinte">Olvidar</span>}
+                        {activo && <span className="text-[10px] font-black uppercase text-tinte">{i18next.t('ficha:TmUsoModal.olvidar')}</span>}
                       </span>
                     </button>
                   )
@@ -164,24 +164,24 @@ export default function TmUsoModal({ personajeId, item, onAprendido, onClose }) 
         <div className="px-4 py-3 border-t border-separador flex items-center justify-end gap-2 shrink-0">
           {paso === 'olvidar' && (
             <button onClick={() => setPaso('elegir')} disabled={busy}
-              className="text-xs font-bold text-texto hover:text-white px-3 py-2">Atrás</button>
+              className="text-xs font-bold text-texto hover:text-white px-3 py-2">{i18next.t('ficha:TmUsoModal.atras')}</button>
           )}
           {paso === 'aviso' && (
             <button onClick={() => setPaso('elegir')} disabled={!aprobado}
               className="text-xs font-black uppercase tracking-wide text-white bg-cyan-600 hover:bg-cyan-700 disabled:opacity-40 disabled:cursor-not-allowed px-4 py-2 rounded-lg transition-colors">
-              Aceptar
+              {i18next.t('ficha:TmUsoModal.aceptar')}
             </button>
           )}
           {paso === 'elegir' && (
             <button onClick={confirmarPokemon} disabled={!poke || busy}
               className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wide text-white bg-cyan-600 hover:bg-cyan-700 disabled:opacity-40 disabled:cursor-not-allowed px-4 py-2 rounded-lg transition-colors">
-              {busy && <PokeballSpinner size={13} />} Confirmar
+              {busy && <PokeballSpinner size={13} />} {' '}{i18next.t('ficha:TmUsoModal.confirmar')}
             </button>
           )}
           {paso === 'olvidar' && (
             <button onClick={aprender} disabled={olvidar == null || busy}
               className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wide text-white bg-cyan-600 hover:bg-cyan-700 disabled:opacity-40 disabled:cursor-not-allowed px-4 py-2 rounded-lg transition-colors">
-              {busy && <PokeballSpinner size={13} />} Confirmar
+              {busy && <PokeballSpinner size={13} />} {' '}{i18next.t('ficha:TmUsoModal.confirmar')}
             </button>
           )}
         </div>

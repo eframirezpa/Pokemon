@@ -1,6 +1,8 @@
 // Parte narrativa de la ficha del entrenador: origen, background, camino e historia.
 // Salió de CharacterSheet.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { useState } from 'react'
+import { txt } from '../../lib/txt'
+import i18next from 'i18next'
 import { Check, Clock } from 'lucide-react'
 import { ResolvedBonusBadges } from '../featBonoBadges'
 
@@ -62,15 +64,15 @@ function TarjetaCuna({ etiqueta, nombre, descripcion, feat, onFeat }) {
           {larga && (
             <button type="button" onClick={() => setAbierta(a => !a)} aria-expanded={abierta}
               className="mt-0.5 text-[12px] font-semibold text-tinte hover:opacity-75">
-              {abierta ? 'Ver menos' : 'Ver más'}
+              {abierta ? i18next.t('ficha:FichaNarrativa.verMenos') : i18next.t('ficha:FichaNarrativa.verMas')}
             </button>
           )}
         </>
       )}
       {feat && (
         <p className="mt-1.5 text-xs text-texto-2">
-          Rasgo:{' '}
-          <button onClick={() => onFeat(feat)} title="Ver detalle del rasgo"
+          {i18next.t('ficha:FichaNarrativa.rasgo', { v: ' ' })}
+          <button onClick={() => onFeat(feat)} title={i18next.t('ficha:FichaNarrativa.verDetalleDelRasgo')}
             className="font-bold text-texto underline decoration-dotted decoration-texto-2/50 underline-offset-2 hover:text-tinte transition-colors">
             {feat.feat_name}
           </button>
@@ -85,34 +87,34 @@ export function FichaNarrativa({ data, profs, feats, featMet, onFeat, onPath, on
   // Ideales, falencias, conexiones y los detalles libres del personaje son todos
   // lo mismo -una etiqueta y un texto-, así que se pintan de una sola forma.
   const historia = [
-    ['Ideales',    data.personaje_ideales],
-    ['Falencias',  data.personaje_falencias],
-    ['Conexiones', data.personaje_conexiones],
+    [i18next.t('ficha:FichaNarrativa.ideales'), data.personaje_ideales],
+    [i18next.t('ficha:FichaNarrativa.falencias'), data.personaje_falencias],
+    [i18next.t('ficha:FichaNarrativa.conexiones'), data.personaje_conexiones],
     ...(data.details || []).map(d => [d.nombre_personaje_detail, d.descripcion_personaje_detail]),
   ].filter(([, texto]) => String(texto ?? '').trim())
 
   return (
     <>
-      <SeccionNarrativa titulo="Origen y trasfondo">
+      <SeccionNarrativa titulo={i18next.t('ficha:FichaNarrativa.origenYTrasfondo')}>
         <div className="grid gap-2 sm:grid-cols-2">
-          <TarjetaCuna etiqueta="Origen" nombre={data.origin_name}
-            descripcion={data.origin_description} feat={data.origin_feat} onFeat={onFeat} />
-          <TarjetaCuna etiqueta="Background" nombre={data.background_name}
-            descripcion={data.background_description} feat={data.background_feat} onFeat={onFeat} />
+          <TarjetaCuna etiqueta={i18next.t('ficha:FichaNarrativa.origen')} nombre={data.origin_name}
+            descripcion={txt(data, 'origin_description')} feat={data.origin_feat} onFeat={onFeat} />
+          <TarjetaCuna etiqueta={i18next.t('ficha:FichaNarrativa.background')} nombre={data.background_name}
+            descripcion={txt(data, 'background_description')} feat={data.background_feat} onFeat={onFeat} />
         </div>
       </SeccionNarrativa>
 
       {(data.path || specs.length > 0) && (
-        <SeccionNarrativa titulo="Camino">
+        <SeccionNarrativa titulo={i18next.t('ficha:FichaNarrativa.camino')}>
           <div className="space-y-2">
             {data.path && (
-              <Tarjeta etiqueta="Trainer Path">
-                <Enlace onClick={() => onPath(data.path)} title="Ver detalle de la ruta">
+              <Tarjeta etiqueta={i18next.t('ficha:FichaNarrativa.trainerPath')}>
+                <Enlace onClick={() => onPath(data.path)} title={i18next.t('ficha:FichaNarrativa.verDetalleDeLa')}>
                   {data.path.path_name}
                 </Enlace>
                 {data.path.path_full_description && (
                   <p className="mt-1 text-[12px] text-texto-2 leading-relaxed line-clamp-3">
-                    {data.path.path_full_description}
+                    {txt(data.path, 'path_full_description')}
                   </p>
                 )}
                 {(data.path_bonos || []).length > 0 && (
@@ -124,8 +126,8 @@ export function FichaNarrativa({ data, profs, feats, featMet, onFeat, onPath, on
                             ? 'text-blue-700 bg-blue-50 border-blue-200'
                             : 'text-ok bg-ok/10 border-ok/30'}`}
                         title={`Nivel ${b.level}${(b.target || '') !== 'trainer' ? ` · ${b.target}` : ''}`}>
-                        {b.llave}{(b.value || '').toLowerCase() === 'expert' ? ' exp' : ''}
-                        {(b.target || '') === 'all_pokemon' && <span className="font-normal"> (pkmn)</span>}
+                        {b.llave}{(b.value || '').toLowerCase() === 'expert' ? i18next.t('ficha:FichaNarrativa.exp') : ''}
+                        {(b.target || '') === 'all_pokemon' && <span className="font-normal"> {' '}{i18next.t('ficha:FichaNarrativa.pkmn')}</span>}
                       </span>
                     ))}
                   </div>
@@ -133,9 +135,9 @@ export function FichaNarrativa({ data, profs, feats, featMet, onFeat, onPath, on
               </Tarjeta>
             )}
             {specs.map(s => (
-              <Tarjeta key={s.specialization_id} etiqueta="Especialidad">
+              <Tarjeta key={s.specialization_id} etiqueta={i18next.t('ficha:FichaNarrativa.especialidad')}>
                 <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                  <Enlace onClick={() => onSpec(s)} title="Ver detalle de la especialidad">
+                  <Enlace onClick={() => onSpec(s)} title={i18next.t('ficha:FichaNarrativa.verDetalleDeLa2')}>
                     {s.specialization_name}
                   </Enlace>
                   {s.specialization_pokemon_type_name && (
@@ -145,7 +147,7 @@ export function FichaNarrativa({ data, profs, feats, featMet, onFeat, onPath, on
                   )}
                 </div>
                 {s.specialization_description && (
-                  <p className="mt-1 text-[12px] text-texto-2 leading-relaxed">{s.specialization_description}</p>
+                  <p className="mt-1 text-[12px] text-texto-2 leading-relaxed">{txt(s, 'specialization_description')}</p>
                 )}
                 {(s.bonos || []).length > 0 && (
                   <div className="mt-1.5 flex flex-wrap gap-1"><ResolvedBonusBadges bonos={s.bonos} /></div>
@@ -157,7 +159,7 @@ export function FichaNarrativa({ data, profs, feats, featMet, onFeat, onPath, on
       )}
 
       {feats.length > 0 && (
-        <SeccionNarrativa titulo="Rasgos">
+        <SeccionNarrativa titulo={i18next.t('ficha:FichaNarrativa.rasgos')}>
           <div className="space-y-1.5">
             {feats.map(f => {
               const met = featMet(f)
@@ -165,22 +167,22 @@ export function FichaNarrativa({ data, profs, feats, featMet, onFeat, onPath, on
                 <div key={f.personaje_feat_id}
                   className={`flex items-center justify-between gap-2 rounded-xl border border-separador px-3 py-2 ${met ? '' : 'opacity-60'}`}>
                   <div className="min-w-0">
-                    <Enlace onClick={() => onFeat(f)} title="Ver detalle del rasgo">{f.feat_name}</Enlace>
+                    <Enlace onClick={() => onFeat(f)} title={i18next.t('ficha:FichaNarrativa.verDetalleDelRasgo')}>{f.feat_name}</Enlace>
                     {!met && (
-                      <p className="text-[12px] font-bold text-aviso mt-0.5">No cumple prerequisitos</p>
+                      <p className="text-[12px] font-bold text-aviso mt-0.5">{i18next.t('ficha:FichaNarrativa.noCumplePrerequisitos')}</p>
                     )}
                   </div>
                   {/* El interruptor es la única función que solo vive aquí: un
                       rasgo gastado se apaga y sus bonos dejan de contar. */}
                   <button onClick={() => onToggleFeat(f)}
-                    title={f.personaje_feat_is_available ? 'Marcar como no disponible' : 'Marcar como disponible'}
+                    title={f.personaje_feat_is_available ? i18next.t('ficha:FichaNarrativa.marcarComoNoDisponible') : i18next.t('ficha:FichaNarrativa.marcarComoDisponible')}
                     className={`shrink-0 flex items-center gap-1.5 text-[12px] font-bold rounded-full border px-2 py-1 transition-colors ${
                       f.personaje_feat_is_available
                         ? 'text-ok bg-ok/10 border-ok/40 hover:bg-ok/15'
                         : 'text-aviso bg-aviso/10 border-aviso/30 hover:bg-aviso/15'}`}>
                     {f.personaje_feat_is_available
-                      ? <><Check size={11} strokeWidth={3} /> Activado</>
-                      : <><Clock size={11} /> No disponible</>}
+                      ? <><Check size={11} strokeWidth={3} /> {' '}{i18next.t('ficha:FichaNarrativa.activado')}</>
+                      : <><Clock size={11} /> {' '}{i18next.t('ficha:FichaNarrativa.noDisponible')}</>}
                   </button>
                 </div>
               )
@@ -190,7 +192,7 @@ export function FichaNarrativa({ data, profs, feats, featMet, onFeat, onPath, on
       )}
 
       {profs.tools.length > 0 && (
-        <SeccionNarrativa titulo="Herramientas">
+        <SeccionNarrativa titulo={i18next.t('ficha:FichaNarrativa.herramientas')}>
           <div className="flex flex-wrap gap-1.5">
             {profs.tools.map(t => (
               <span key={t.name}
@@ -202,9 +204,9 @@ export function FichaNarrativa({ data, profs, feats, featMet, onFeat, onPath, on
         </SeccionNarrativa>
       )}
 
-      <SeccionNarrativa titulo="Historia">
+      <SeccionNarrativa titulo={i18next.t('ficha:FichaNarrativa.historia')}>
         {historia.length === 0 ? (
-          <p className="text-xs text-texto-2 italic">Sin notas narrativas todavía.</p>
+          <p className="text-xs text-texto-2 italic">{i18next.t('ficha:FichaNarrativa.sinNotasNarrativasTodavia')}</p>
         ) : (
           <div className="space-y-2.5">
             {historia.map(([label, texto], i) => <Parrafo key={i} label={label}>{texto}</Parrafo>)}

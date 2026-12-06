@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import i18next from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { X, Search, Plus, Trash2 } from 'lucide-react'
 import { apiFetch } from '../api'
 import { featPrereqStatus } from '../lib/featPrereq'
@@ -13,6 +15,7 @@ import { ConfirmFeat } from './masterPokemon/ConfirmFeat'
 export default function MasterPokemonFeats({ feats, setFeats, level, stats, skills, skillsList,
   maxFeats = Infinity, ownedFeatIds = [], movePool = [], learnedMoves = [], hiddenAbilities = [],
   tipos = 'Pokemon', maxMovesActual = null, elementosExcluidos = [] }) {
+  const { t } = useTranslation(['wizard', 'comun'])
   const [catalog, setCatalog] = useState([])
   const [search, setSearch]   = useState('')
   const [confirm, setConfirm] = useState(null)
@@ -47,7 +50,7 @@ export default function MasterPokemonFeats({ feats, setFeats, level, stats, skil
       if (lower(b.type) !== 'known_moves') continue
       const tope = parseInt(b.limit, 10)
       if (Number.isFinite(tope) && maxMovesActual >= tope) {
-        return `Ya llega a ${tope} movimientos`
+        return i18next.t('sala:MasterPokemonFeats.yaLlegaAMovimientos', { tope })
       }
     }
     return null
@@ -88,7 +91,7 @@ export default function MasterPokemonFeats({ feats, setFeats, level, stats, skil
 
   return (
     <div>
-      <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">Feats</label>
+      <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">{i18next.t('sala:MasterPokemonFeats.feats')}</label>
 
       {/* 1. Feats agregados (arriba) */}
       {feats.length > 0 && (
@@ -97,11 +100,11 @@ export default function MasterPokemonFeats({ feats, setFeats, level, stats, skil
             <div key={f.key} className="flex items-center justify-between gap-2 bg-superficie border border-separador rounded-lg px-3 py-2">
               <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                 <span className="text-sm font-semibold text-texto truncate">
-                  <span className="text-texto-2 font-normal mr-1.5">Rasgo {i + 1}:</span>{f.feat_name}
+                  <span className="text-texto-2 font-normal mr-1.5">{t('dm.feats.rasgo', { n: i + 1 })}</span>{f.feat_name}
                 </span>
                 <ResolvedBonusBadges bonos={displayBonos(f.bonos, level)} />
               </div>
-              <button onClick={() => removeFeat(f.key)} title="Quitar" className="shrink-0 text-texto-2 hover:text-tinte"><Trash2 size={15} /></button>
+              <button onClick={() => removeFeat(f.key)} title={t('quitar')} className="shrink-0 text-texto-2 hover:text-tinte"><Trash2 size={15} /></button>
             </div>
           ))}
         </div>
@@ -111,13 +114,13 @@ export default function MasterPokemonFeats({ feats, setFeats, level, stats, skil
       {feats.length < maxFeats && (
       <><div className="relative mb-2">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-texto-2" />
-        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar feat..."
+        <input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('dm.feats.buscar')}
           className="w-full pl-8 pr-7 py-1.5 text-sm text-texto border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
         {search && <button onClick={() => setSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-texto-2"><X size={13} /></button>}
       </div>
       <div className="border border-separador rounded-xl divide-y divide-separador max-h-48 overflow-y-auto">
         {available.length === 0 ? (
-          <p className="text-xs text-texto-2 italic px-3 py-3">Sin feats disponibles.</p>
+          <p className="text-xs text-texto-2 italic px-3 py-3">{t('dm.feats.vacio')}</p>
         ) : available.map(f => {
           const tope = topeAlcanzado(f)
           const prereq = featStatus(f)
@@ -126,12 +129,12 @@ export default function MasterPokemonFeats({ feats, setFeats, level, stats, skil
           return (
             <div key={f.feat_id} className={`flex items-center justify-between gap-2 px-3 py-2 ${
               boon ? 'bg-ok/10 hover:bg-ok/15' : 'hover:bg-relleno'}`}>
-              <button onClick={() => setInfo(f)} title="Ver detalle"
+              <button onClick={() => setInfo(f)} title={t('verDetalle')}
                 className="text-left min-w-0 flex items-center gap-1.5 flex-wrap">
                 <span className="text-sm font-medium text-texto truncate underline decoration-dotted decoration-gray-300 underline-offset-2 hover:text-tinte">{f.feat_name}</span>
                 {boon && (
                   <span className="text-[12px] font-bold text-green-800 bg-ok/15 border border-ok/40 rounded px-1 shrink-0">
-                    Epic Boon
+                    {i18next.t('sala:MasterPokemonFeats.epicBoon')}
                   </span>
                 )}
                 <ResolvedBonusBadges bonos={displayBonos(previewBonos(f), level)} />
@@ -140,7 +143,7 @@ export default function MasterPokemonFeats({ feats, setFeats, level, stats, skil
               <button onClick={() => openAdd(f)} disabled={!status.met}
                 title={status.met ? undefined : status.reason}
                 className="shrink-0 flex items-center gap-1 text-xs font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-2.5 py-1 rounded-md transition-colors">
-                <Plus size={13} /> Agregar
+                <Plus size={13} /> {t('comun:acciones.agregar')}
               </button>
             </div>
           )

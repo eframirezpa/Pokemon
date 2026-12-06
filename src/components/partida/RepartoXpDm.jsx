@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import i18next from 'i18next'
 import { AlertTriangle, MessageCircle, UserPlus } from 'lucide-react'
 import { apiFetch } from '../../api'
 import Hoja from '../ui/Hoja'
@@ -12,7 +13,7 @@ const repartoIgual = (total, n) => {
   const resto = total - base * n
   return Array.from({ length: n }, (_, i) => base + (i < resto ? 1 : 0))
 }
-const miles = (n) => Number(n || 0).toLocaleString('es')
+const miles = (n) => Number(n || 0).toLocaleString(i18next.language)
 
 /**
  * Experiencia en mesa, lado del DM (plan-xp-y-mesa, etapa 4 parte C).
@@ -55,7 +56,7 @@ export default function RepartoXpDm({ partidaId, revisar, presentes = [], invoca
         setBusy(true); setError('')
         const r = await apiFetch(`/partida/${partidaId}/xp/${actual.id_xp}/manual`, { method: 'POST' }).catch(() => null)
         setBusy(false)
-        if (!r?.ok) { setError('No se pudo cerrar. Intenta de nuevo.'); return }
+        if (!r?.ok) { setError(i18next.t('sala:RepartoXpDm.noSePudoCerrar')); return }
         setPendientes(p => p.slice(1))
       }}
       onConfirmar={async (reparto) => {
@@ -66,7 +67,7 @@ export default function RepartoXpDm({ partidaId, revisar, presentes = [], invoca
         setBusy(false)
         if (!r?.ok) {
           const j = await r?.json().catch(() => ({}))
-          setError(j?.error || 'No se pudo confirmar. Intenta de nuevo.'); return
+          setError(j?.error || i18next.t('sala:RepartoXpDm.noSePudoConfirmar')); return
         }
         onConfirmada?.(actual, reparto.filter(x => x.xp > 0).map(x => ({ ...x, nombre: nombres[String(x.id_personaje)] })))
         setPendientes(p => p.slice(1))
@@ -108,14 +109,14 @@ function VentanaReparto({ xp, nombres, presentes, invocados, quedan, busy, error
   const sobra = xp.xp_total - suma
   const valido = marcados.length > 0 && sobra >= 0 && marcados.every(k => Number.isInteger(Number(cifras[k])) && Number(cifras[k]) >= 0)
 
-  const nombre = (k) => nombres[k] || presentePor[k]?.user_name || 'Entrenador'
+  const nombre = (k) => nombres[k] || presentePor[k]?.user_name || i18next.t('comun:nombres.entrenador')
   const sinInvocado = (k) => {
     const inv = k in invocados ? invocados[k] : presentePor[k]?.pokemon_invocado
     return inv == null
   }
   const resumen = (d) => [
     d.ataques ? `atacó ${d.ataques === 1 ? '1 vez' : `${d.ataques} veces`}` : null,
-    d.pokebolas ? `${d.pokebolas === 1 ? 'lanzó Poké Ball' : `lanzó ${d.pokebolas} Poké Balls`}` : null,
+    d.pokebolas ? `${d.pokebolas === 1 ? i18next.t('sala:RepartoXpDm.lanzoPokeBall') : i18next.t('sala:RepartoXpDm.lanzoPokeBalls', { pokebolas: d.pokebolas })}` : null,
   ].filter(Boolean).join(' · ')
 
   const accion = xp.xp_motivo === 'captura' ? 'fue atrapado' : 'fue derrotado'
@@ -127,12 +128,12 @@ function VentanaReparto({ xp, nombres, presentes, invocados, quedan, busy, error
           {error && <p className="text-[13px] text-peligro">{error}</p>}
           <div className="flex items-center justify-between gap-2">
             <Boton variante="plano" tamano="sm" onClick={onManual} disabled={busy}
-              title="No se otorga nada por la app: el DM lo maneja a mano">
-              Manual: cerrar e ignorar
+              title={i18next.t('sala:RepartoXpDm.noSeOtorgaNada')}>
+              {i18next.t('sala:RepartoXpDm.manualCerrarEIgnorar')}
             </Boton>
             <Boton onClick={() => onConfirmar(marcados.map(k => ({ id_personaje: Number(k), xp: Number(cifras[k]) || 0 })))}
               disabled={!valido || busy}>
-              Confirmar
+              {i18next.t('sala:RepartoXpDm.confirmar')}
             </Boton>
           </div>
         </div>
@@ -143,20 +144,20 @@ function VentanaReparto({ xp, nombres, presentes, invocados, quedan, busy, error
             {miles(xp.xp_total)} <span className="text-[15px] font-semibold text-texto-2">XP</span>
           </p>
           <p className="text-[13px] text-texto-2 mt-1">
-            {xp.xp_motivo === 'captura' ? '1/5 de la experiencia por atraparlo' : '200 × nivel × SR'}
-            {quedan > 0 && ` · quedan ${quedan} más por repartir`}
+            {xp.xp_motivo === 'captura' ? i18next.t('sala:RepartoXpDm.t15DeLa') : i18next.t('sala:RepartoXpDm.t200NivelSr')}
+            {quedan > 0 && i18next.t('sala:RepartoXpDm.quedanMasPorRepartir', { quedan })}
           </p>
         </div>
 
         <p className="flex items-center gap-2 rounded-xl bg-tinte/10 px-3 py-2 text-[13px] text-texto">
           <MessageCircle size={15} className="text-tinte shrink-0" />
-          Recuerda preguntar en la mesa quién intervino.
+          {i18next.t('sala:RepartoXpDm.recuerdaPreguntarEnLa')}
         </p>
 
         <div>
-          <p className="text-[12px] font-semibold uppercase tracking-[.06em] text-texto-2 mb-1.5">Entrenadores</p>
+          <p className="text-[12px] font-semibold uppercase tracking-[.06em] text-texto-2 mb-1.5">{i18next.t('sala:RepartoXpDm.entrenadores')}</p>
           {ids.length === 0 && (
-            <p className="text-[13px] text-texto-2">Nadie de la party está conectado y nadie intervino.</p>
+            <p className="text-[13px] text-texto-2">{i18next.t('sala:RepartoXpDm.nadieDeLaParty')}</p>
           )}
           <ul className="rounded-xl bg-superficie divide-y divide-separador overflow-hidden">
             {ids.map(k => {
@@ -165,25 +166,25 @@ function VentanaReparto({ xp, nombres, presentes, invocados, quedan, busy, error
               return (
                 <li key={k} className="px-3 py-2.5">
                   <div className="flex items-center gap-3">
-                    <input type="checkbox" checked={on} onChange={() => alternar(k)} aria-label={`Dar experiencia a ${nombre(k)}`}
+                    <input type="checkbox" checked={on} onChange={() => alternar(k)} aria-label={i18next.t('sala:RepartoXpDm.darExperienciaA', { v: nombre(k) })}
                       className="w-5 h-5 accent-[#7F00B2] shrink-0" />
                     <div className="flex-1 min-w-0">
                       <p className="text-[15px] font-semibold truncate">{nombre(k)}</p>
                       <p className="text-[12px] text-texto-2 truncate flex items-center gap-1">
-                        {d ? resumen(d) : <><UserPlus size={12} /> Agregar: no se detectó que interviniera</>}
+                        {d ? resumen(d) : <><UserPlus size={12} /> {' '}{i18next.t('sala:RepartoXpDm.agregarNoSeDetecto')}</>}
                       </p>
                     </div>
                     {on && (
                       <input type="number" min={0} inputMode="numeric" value={cifras[k] ?? 0}
                         onChange={e => setCifras(c => ({ ...c, [k]: e.target.value === '' ? '' : Math.max(0, Math.floor(Number(e.target.value))) }))}
-                        aria-label={`Experiencia para ${nombre(k)}`}
+                        aria-label={i18next.t('sala:RepartoXpDm.experienciaPara', { v: nombre(k) })}
                         className="w-24 h-9 px-2 rounded-lg bg-relleno text-right tabular-nums text-[15px] focus:outline-none focus:ring-2 focus:ring-tinte/50" />
                     )}
                   </div>
                   {on && sinInvocado(k) && (
                     <p className="mt-1.5 ml-8 flex items-start gap-1.5 text-[12px] text-aviso">
                       <AlertTriangle size={13} className="shrink-0 mt-px" />
-                      No tiene ningún Pokémon invocado. ¿Merece la experiencia? Si lo dejas marcado, la recibe igual.
+                      {i18next.t('sala:RepartoXpDm.noTieneNingunPokemon')}
                     </p>
                   )}
                 </li>
@@ -192,7 +193,7 @@ function VentanaReparto({ xp, nombres, presentes, invocados, quedan, busy, error
           </ul>
           {marcados.length > 0 && sobra !== 0 && (
             <p className={`text-[12px] mt-1.5 ${sobra < 0 ? 'text-peligro' : 'text-texto-2'}`}>
-              {sobra < 0 ? `Te pasas por ${miles(-sobra)} XP del total.` : `Quedan ${miles(sobra)} XP sin repartir.`}
+              {sobra < 0 ? i18next.t('sala:RepartoXpDm.tePasasPorXp', { v: miles(-sobra) }) : i18next.t('sala:RepartoXpDm.quedanXpSinRepartir', { v: miles(sobra) })}
             </p>
           )}
         </div>

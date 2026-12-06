@@ -1,0 +1,148 @@
+// Manual (English) · Combat: initiative, attacks, dice, conditions, effects, weather and capture.
+export default [
+  {
+    id: 'iniciativa',
+    titulo: 'Initiative and turns',
+    resumen: 'Rolling initiative, the order, the action boxes and ending your turn.',
+    para: 'trainer',
+    bloques: [
+      { pasos: [
+        'When the DM asks for initiative, choose **who you roll with**: your trainer or your Pokémon.',
+        'Roll the d20 with the app\'s die (the roll is sent by itself) or type it in and tap **Send**. Your bonus is added automatically.',
+        'The **order** appears at the top. On your turn **"It\'s your turn!"** shows for a few seconds, your phone vibrates and your figure carries the purple arrow.',
+        'When you\'re done, tap **End** in the bar at the top.',
+      ] },
+      { h: 'Action boxes' },
+      { p: 'Under the turn bar are your boxes: **Action, Bonus, Reaction and Movement**. They tick themselves when you use a move, attack with a weapon or throw a Poké Ball, and they clear at the start of your next turn. You can also tap them by hand.' },
+      { nota: 'If you try to use something already spent, the app only warns you: the DM can grant you extra actions.' },
+    ],
+    ver: ['atacar', 'dados'],
+  },
+  {
+    id: 'atacar',
+    titulo: 'Attacking with a move',
+    resumen: 'The steps: target, formula, PP and damage. With "Back" on each one.',
+    para: 'trainer',
+    bloques: [
+      { p: 'Tap your Pokémon (bottom center) to open its **combat panel**: HP with − and +, experience bar, stats, and the **MOVES, BONUS, SKILLS, STATS, SAVES, ITEMS** tabs.' },
+      { pasos: [
+        '**Use** next to the move → choose the **target**.',
+        '**Formula**: roll the d20 with the die (or type it in) and **Attack**. If you have a condition that gives disadvantage, the die warns you and rolls twice.',
+        '**PP**: choose how many it spends. They aren\'t subtracted yet.',
+        '**Damage**: roll the dice (or type them in). The app adds STAB and warns you if the target is **vulnerable** (×2), **resistant** (½) or **immune** (0). **Use** finishes the attack, and only then are the PP spent.',
+      ] },
+      { img: 'paso-dano.webp', celular: true, alt: 'Damage window with the Back button', pie: 'Each step has "‹ Back" to return to the previous one.' },
+      { p: 'Made a mistake? **‹ Back** returns to the previous step without losing the attack or spending anything. The **X** cancels the whole attack.' },
+      { p: 'The DM decides whether you hit, and the result shows at the top and in the [log](registro). If the move inflicts a condition, it applies by itself on a hit.' },
+      { consejo: 'With the app\'s die each step moves on by itself, without pressing confirm. See [Rolling dice](dados).' },
+    ],
+    ver: ['atacar-arma', 'estados', 'clima'],
+  },
+  {
+    id: 'atacar-arma',
+    titulo: 'Attacking with a weapon',
+    resumen: 'The trainer\'s attack, ammunition and elemental projectiles.',
+    para: 'trainer',
+    bloques: [
+      { p: 'In your trainer\'s panel, a weapon attack takes two steps, just like moves: **formula** (in the panel) and **damage** (in its window, with **‹ Back**).' },
+      { lista: [
+        'The stat comes from the weapon: ranged uses DEX, melee STR, Finesse the higher one. Tap it to change it.',
+        'If the weapon uses **ammunition**, you choose the projectile. **Elemental** ones (Fire Arrows, Water Crossbow Bolts…) change the damage type and count weaknesses and resistances.',
+        'Other projectiles have effects (explosives, poison darts…): the DM resolves them with a saving throw.',
+      ] },
+    ],
+    ver: ['atacar'],
+  },
+  {
+    id: 'dados',
+    titulo: 'Rolling dice',
+    resumen: 'The app\'s die, physical dice and what happens when you roll.',
+    para: 'todos',
+    bloques: [
+      { p: 'Next to every field that takes a roll there is a **red die**: it rolls the dice in 3D and fills in the result. If the die is **purple with a gold border**, it rolls twice for advantage or disadvantage (its tooltip says why).' },
+      { p: 'With the app\'s die the window **moves on by itself** after a moment, without pressing confirm: attack, damage, saving throws, initiative, short rest and medicines.' },
+      { lista: [
+        '**Physical dice?** Type the number by hand: then you do confirm with the button.',
+        'On **level up** the result of the app\'s die is locked in (no rerolls).',
+        '**PP** are always confirmed by hand: there\'s no die.',
+      ] },
+    ],
+    ver: ['atacar', 'iniciativa'],
+  },
+  {
+    id: 'ataques-dm',
+    titulo: 'When the DM attacks you',
+    resumen: 'HP that drops by itself, and saving throws.',
+    para: 'trainer',
+    bloques: [
+      { p: 'When one of the DM\'s Pokémon attacks you, the HP is subtracted by itself and the message stays at the top and in the log.' },
+      { p: 'If the attack calls for a **saving throw**, a window pops up: roll the d20 (with the app\'s die it is sent by itself) and the result goes back to the DM, who applies the effect.' },
+    ],
+    ver: ['estados'],
+  },
+  {
+    id: 'estados',
+    titulo: 'Conditions',
+    resumen: 'Paralyzed, asleep, poisoned, burned, frozen, confused and flinch.',
+    para: 'todos',
+    bloques: [
+      { p: 'Conditions show as a **ring** around the trainer or Pokémon (and as an icon on the DM\'s cards). Some moves apply them by themselves.' },
+      { tabla: { cols: ['Condition', 'What it does'], filas: [
+        ['⚡ Paralyzed', 'd4 at the start of the turn: on a 1 it can\'t act. Disadvantage on STR/DEX saves. Half speed.'],
+        ['💤 Asleep', 'Can\'t act; disadvantage on saves. d20 ≥ 11 at the end of the turn to wake up (3 rounds max).'],
+        ['☠ Poisoned', 'Loses its proficiency bonus in HP at the end of the turn; disadvantage on attacks.'],
+        ['💀 Badly poisoned', 'Same, but loses twice as much.'],
+        ['🔥 Burned', 'Loses its proficiency bonus in HP at the end of the turn; rolls damage twice and uses the lower.'],
+        ['❄ Frozen', 'Can\'t act; STR save at the end of the turn. Fire thaws it.'],
+        ['💫 Confused', 'd8 at the start of the turn: it may attack itself.'],
+        ['😵 Flinch', 'Disadvantage on attacks, checks and saves until the end of its turn.'],
+      ] } },
+      { p: 'When the turn changes, a window shows what is due: condition damage and the rolls to shake them off. If your creature can\'t act, its attack buttons turn off and show the reason.' },
+    ],
+    ver: ['efectos'],
+  },
+  {
+    id: 'efectos',
+    titulo: 'Effects with a duration',
+    resumen: 'The purple clock: moves that last several rounds.',
+    para: 'todos',
+    bloques: [
+      { p: 'Some moves last a while (for example "1 minute" = 10 rounds). While they last, a **purple clock** shows next to whoever has the effect, with the rounds left. Tap it to read the effect.' },
+      { nota: 'It\'s only a reminder: the app doesn\'t apply the effect. It expires by itself when its round comes or when combat ends.' },
+    ],
+    ver: ['estados'],
+  },
+  {
+    id: 'clima',
+    titulo: 'Weather',
+    resumen: 'Sun, rain, sand, hail, snow and fog, and what they change.',
+    para: 'todos',
+    bloques: [
+      { p: 'The DM sets the weather; it shows at the top center and in the field\'s background. The app applies its rules by itself:' },
+      { tabla: { cols: ['Weather', 'Effect'], filas: [
+        ['☀ Sun', 'Fire damage is rolled twice and the higher is used; Water damage, the lower.'],
+        ['🌧 Rain', 'The other way round: Water with advantage, Fire with disadvantage.'],
+        ['🏜 Sandstorm', '+1 AC for Rock Pokémon. If a Pokémon caused it, it damages those that don\'t share a type with it at the end of each turn.'],
+        ['🌨 Hail', 'If a Pokémon caused it, it damages those that don\'t share a type with it at the end of each turn.'],
+        ['❄ Snow', '+1 AC for Ice Pokémon.'],
+      ] } },
+      { nota: 'If the attacker is Burned, the weather\'s advantage and the burn\'s disadvantage cancel out.' },
+    ],
+    ver: ['atacar'],
+  },
+  {
+    id: 'capturar',
+    titulo: 'Catching a Pokémon',
+    resumen: 'Throwing the Poké Ball, the roll and the nickname.',
+    para: 'trainer',
+    bloques: [
+      { pasos: [
+        'With Poké Balls in your bag, a **Poké Ball** shows next to each wild Pokémon\'s card. Tap it and choose which one to throw.',
+        '**Capture roll**: d20 + Animal Handling (added automatically). If the Pokémon has a condition, you roll with advantage. Some Poké Balls ask you to tick a condition.',
+        'With automatic capture on, the server compares against the difficulty and the whole table sees the result.',
+        'If you catch it, give it a **nickname**. Catching gives 1/5 of the experience for defeating it.',
+      ] },
+    ],
+    ver: ['experiencia'],
+  },
+]

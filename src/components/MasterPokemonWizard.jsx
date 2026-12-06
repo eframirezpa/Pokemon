@@ -1,4 +1,7 @@
 import { useState, useEffect } from 'react'
+import { txt } from '../lib/txt'
+import i18next from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { X, Search, Venus, Mars, ChevronDown } from 'lucide-react'
 import PokemonList from '../pages/PokemonList'
 import { apiFetch } from '../api'
@@ -13,6 +16,7 @@ import MovimientosDm from './masterPokemon/MovimientosDm'
 import HeldItemDm from './masterPokemon/HeldItemDm'
 
 export default function MasterPokemonWizard({ mode = 'create', sourceId = null, onClose, onCreated }) {
+  const { t } = useTranslation(['wizard', 'comun'])
   const [pokemon, setPokemon] = useState(null)
   const [loading, setLoading] = useState(mode !== 'create') // edit/clone cargan el detalle
   // catálogos
@@ -184,7 +188,7 @@ export default function MasterPokemonWizard({ mode = 'create', sourceId = null, 
       setPokemon(pk)
       setPendingPk(null)
     } catch {
-      setError('No se pudo calcular el nivel')
+      setError(t('dm.errorNivel'))
     } finally { setLevelBusy(false) }
   }
 
@@ -272,8 +276,8 @@ export default function MasterPokemonWizard({ mode = 'create', sourceId = null, 
 
   const gOpts = (() => {
     const [f, m] = (pokemon?.pokemon_gender || '0:0').split(':').map(Number)
-    return [...(f > 0 ? [{ v:'F', L:'Hembra', Icon:Venus, on:'bg-pink-500 border-pink-500', off:'text-pink-500' }] : []),
-            ...(m > 0 ? [{ v:'M', L:'Macho',  Icon:Mars,  on:'bg-blue-500 border-blue-500', off:'text-blue-500' }] : [])]
+    return [...(f > 0 ? [{ v:'F', L:t('pokemon.hembra'), Icon:Venus, on:'bg-pink-500 border-pink-500', off:'text-pink-500' }] : []),
+            ...(m > 0 ? [{ v:'M', L:t('pokemon.macho'), Icon:Mars,  on:'bg-blue-500 border-blue-500', off:'text-blue-500' }] : [])]
   })()
 
   const save = async () => {
@@ -302,10 +306,10 @@ export default function MasterPokemonWizard({ mode = 'create', sourceId = null, 
       const res = mode === 'edit'
         ? await apiFetch(`/master/pokemon/${sourceId}`, { method: 'PATCH', body: JSON.stringify(payload) })
         : await apiFetch('/master/pokemon', { method: 'POST', body: JSON.stringify(payload) })
-      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'No se pudo guardar') }
+      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || t('dm.errorGuardar')) }
       onCreated?.()
     } catch (e) {
-      setError(e.message || 'No se pudo guardar')
+      setError(e.message || t('dm.errorGuardar'))
     } finally { setSaving(false) }
   }
 
@@ -314,7 +318,7 @@ export default function MasterPokemonWizard({ mode = 'create', sourceId = null, 
     return (
       <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center sm:p-4 bg-black/50 animate-velo">
         <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja px-8 py-6 shadow-hoja flex items-center gap-2 text-texto-2">
-          <PokeballSpinner size={18} /> Cargando...
+          <PokeballSpinner size={18} /> {' '}{i18next.t('sala:MasterPokemonWizard.cargando')}
         </div>
       </div>
     )
@@ -330,23 +334,23 @@ export default function MasterPokemonWizard({ mode = 'create', sourceId = null, 
         onClick={e => { if (e.target === e.currentTarget && !levelBusy) { setPendingPk(null) } }}>
         <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-xs flex flex-col shadow-hoja overflow-hidden">
           <div className="px-5 py-4 border-b border-separador flex items-center justify-between">
-            <h3 className="font-bold text-texto">Nivel del Pokémon</h3>
+            <h3 className="font-bold text-texto">{t('dm.nivelTitulo')}</h3>
             <button onClick={() => { if (!levelBusy) setPendingPk(null) }} className="text-texto-2 hover:text-texto"><X size={18} /></button>
           </div>
           <div className="px-5 py-4 space-y-2">
-            <p className="text-xs text-texto-2">{pendingPk.pokemon_name} · nivel mínimo {minLevel}</p>
+            <p className="text-xs text-texto-2">{t('dm.nivelMinimo', { nombre: pendingPk.pokemon_name, min: minLevel })}</p>
             <input type="number" min={minLevel} max={20} value={levelInput} autoFocus
               onChange={e => setLevelInput(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter' && !invalid && !levelBusy) acceptLevel() }}
               className="w-full px-3 py-2 text-sm border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
-            {invalid && <p className="text-xs text-tinte">El nivel debe estar entre {minLevel} y 20.</p>}
+            {invalid && <p className="text-xs text-tinte">{t('dm.nivelRango', { min: minLevel })}</p>}
           </div>
           <div className="px-5 py-3 border-t border-separador flex items-center justify-end gap-2">
             <button onClick={() => { if (!levelBusy) setPendingPk(null) }} disabled={levelBusy}
-              className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg disabled:opacity-40">Cancelar</button>
+              className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg disabled:opacity-40">{t('comun:acciones.cancelar')}</button>
             <button onClick={acceptLevel} disabled={invalid || levelBusy}
               className="flex items-center gap-1.5 text-sm font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 px-4 py-1.5 rounded-lg transition-colors">
-              {levelBusy && <PokeballSpinner size={15} />} Aceptar
+              {levelBusy && <PokeballSpinner size={15} />} {t('aceptar')}
             </button>
           </div>
         </div>
@@ -360,17 +364,17 @@ export default function MasterPokemonWizard({ mode = 'create', sourceId = null, 
       <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center sm:p-4 bg-black/50 animate-velo"
         onClick={e => { if (e.target === e.currentTarget) onClose() }}>
         <div className="relative bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja overflow-hidden w-full max-w-5xl h-[85vh] flex flex-col shadow-hoja">
-          <button onClick={onClose} className="absolute top-3 right-3 z-20 w-8 h-8 flex items-center justify-center rounded-full bg-relleno hover:bg-relleno-2 text-texto-2">
+          <button onClick={onClose} aria-label={t('comun:acciones.cerrar')} className="absolute top-3 right-3 z-20 w-8 h-8 flex items-center justify-center rounded-full bg-relleno hover:bg-relleno-2 text-texto-2">
             <X size={18} />
           </button>
-          <PokemonList title="Elige un Pokémon" onChoose={pickSpecies} />
+          <PokemonList title={t('dm.elige')} onChoose={pickSpecies} />
         </div>
       </div>
     )
   }
 
   const sprite = pokemon.pokemon_media_sprite || pokemon.pokemon_media_main
-  const heading = mode === 'edit' ? 'Editar Pokémon' : mode === 'clone' ? 'Clonar Pokémon' : 'Nuevo Pokémon'
+  const heading = mode === 'edit' ? t('dm.editar') : mode === 'clone' ? t('dm.clonar') : t('dm.nuevo')
 
   // ── Paso 2: confirmación editable ──
   return (
@@ -382,35 +386,35 @@ export default function MasterPokemonWizard({ mode = 'create', sourceId = null, 
             {sprite && <img src={sprite} alt="" className="w-8 h-8 object-contain shrink-0" />}
             <h2 className="font-bold text-texto truncate">{heading} <span className="text-texto-2 font-normal">({pokemon.pokemon_name})</span></h2>
           </div>
-          <button onClick={onClose} className="text-texto-2 hover:text-texto shrink-0"><X size={18} /></button>
+          <button onClick={onClose} aria-label={t('comun:acciones.cerrar')} className="text-texto-2 hover:text-texto shrink-0"><X size={18} /></button>
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
           {/* Nivel, proficiencia y experiencia (no editables) */}
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[12px] font-bold text-texto bg-relleno border border-separador rounded-lg px-2.5 py-1">Nivel {level}</span>
-            <span className="text-[12px] font-bold text-texto bg-relleno border border-separador rounded-lg px-2.5 py-1">Proficiencia {fmtMod(proficiency)}</span>
-            <span className="text-[12px] font-bold text-texto bg-relleno border border-separador rounded-lg px-2.5 py-1">Experiencia {experiencia.toLocaleString()}</span>
+            <span className="text-[12px] font-bold text-texto bg-relleno border border-separador rounded-lg px-2.5 py-1">{t('dm.nivel', { n: level })}</span>
+            <span className="text-[12px] font-bold text-texto bg-relleno border border-separador rounded-lg px-2.5 py-1">{t('dm.proficiencia', { mod: fmtMod(proficiency) })}</span>
+            <span className="text-[12px] font-bold text-texto bg-relleno border border-separador rounded-lg px-2.5 py-1">{t('dm.experiencia', { xp: experiencia.toLocaleString() })}</span>
           </div>
 
           {/* Nombre + etiqueta */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">Nombre</label>
+              <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">{t('dm.nombre')}</label>
               <input value={apodo} onChange={e => setApodo(e.target.value)} placeholder={pokemon.pokemon_name}
                 className="w-full px-3 py-2 text-sm border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
             </div>
             <div>
-              <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">Etiqueta</label>
-              <input value={tag} onChange={e => setTag(e.target.value)} placeholder="created"
-                title="Procedencia del Pokémon. Se conserva si lo transfieres a un entrenador."
+              <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">{t('dm.etiqueta')}</label>
+              <input value={tag} onChange={e => setTag(e.target.value)} placeholder={i18next.t('sala:MasterPokemonWizard.created')}
+                title={t('dm.ayudaEtiqueta')}
                 className="w-full px-3 py-2 text-sm border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
             </div>
           </div>
 
           {/* Tipos */}
           <div>
-            <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">Tipos</label>
+            <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">{t('dm.tipos')}</label>
             <div className="grid grid-cols-2 gap-2">
               <TypeSelect types={types} value={type1} onChange={setType1} />
               <TypeSelect types={types} value={type2} onChange={setType2} allowEmpty />
@@ -423,8 +427,8 @@ export default function MasterPokemonWizard({ mode = 'create', sourceId = null, 
           {/* Género + HP */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">Género</label>
-              {gOpts.length === 0 ? <p className="text-sm text-texto-2 italic">Sin género</p> : (
+              <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">{t('pokemon.genero')}</label>
+              {gOpts.length === 0 ? <p className="text-sm text-texto-2 italic">{t('pokemon.sinGenero')}</p> : (
                 <div className="flex gap-2">
                   {gOpts.map(o => {
                     const sel = genero === o.v
@@ -440,25 +444,25 @@ export default function MasterPokemonWizard({ mode = 'create', sourceId = null, 
               )}
             </div>
             <div>
-              <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">Hit Points</label>
+              <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">{i18next.t('sala:MasterPokemonWizard.hitPoints')}</label>
               <input type="number" min={0} value={hpShown}
                 onChange={e => setHp(e.target.value === '' ? '' : Math.max(0, (Number(e.target.value) || 0) - featFx.healing))}
                 className="w-full px-3 py-2 text-sm border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
               {featFx.healing > 0 && (
-                <p className="text-[12px] font-semibold text-ok mt-0.5">incluye +{featFx.healing} por feats</p>
+                <p className="text-[12px] font-semibold text-ok mt-0.5">{t('dm.incluyeFeats', { n: featFx.healing })}</p>
               )}
             </div>
           </div>
 
           {/* Naturaleza (editable; al cambiar actualiza los bonos de stats) */}
           <div>
-            <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">Naturaleza</label>
+            <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">{t('pokemon.naturaleza')}</label>
             <div className="relative">
               <select value={nature?.nature_id ?? ''} onChange={e => changeNature(natures.find(n => String(n.nature_id) === e.target.value) || null)}
                 className="appearance-none w-full pl-3 pr-8 py-2 text-sm border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50">
                 {natures.map(n => (
                   <option key={n.nature_id} value={n.nature_id}>
-                    {n.nature_name}{n.nature_effect_increase && n.nature_effect_increase !== '-'
+                    {txt(n, 'nature_name')}{n.nature_effect_increase && n.nature_effect_increase !== '-'
                       ? ` (${n.nature_effect_increase} +${n.nature_effect_increase_value} / ${n.nature_effect_decrease} ${n.nature_effect_decrease_value})` : ''}
                   </option>
                 ))}
@@ -473,10 +477,10 @@ export default function MasterPokemonWizard({ mode = 'create', sourceId = null, 
 
           {/* Pasiva */}
           <div>
-            <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">Pasiva</label>
+            <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">{t('pokemon.pasiva')}</label>
             <button onClick={() => setAbilityPicker(true)}
               className="w-full flex items-center justify-between gap-2 px-3 py-2 text-sm border border-separador rounded-xl bg-superficie hover:border-tinte/40 transition-colors text-left">
-              <span className={pasiva ? 'font-semibold text-texto' : 'text-texto-2'}>{pasiva ? pasiva.ability_name : 'Selecciona una pasiva...'}</span>
+              <span className={pasiva ? 'font-semibold text-texto' : 'text-texto-2'}>{pasiva ? pasiva.ability_name : t('dm.eligePasiva')}</span>
               <Search size={15} className="text-texto-2 shrink-0" />
             </button>
           </div>
@@ -491,10 +495,10 @@ export default function MasterPokemonWizard({ mode = 'create', sourceId = null, 
 
         {/* Footer */}
         <div className="px-5 py-3 border-t border-separador flex items-center justify-end gap-2 shrink-0">
-          <button onClick={onClose} disabled={saving} className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-2 rounded-lg disabled:opacity-40">Cancelar</button>
+          <button onClick={onClose} disabled={saving} className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-2 rounded-lg disabled:opacity-40">{t('comun:acciones.cancelar')}</button>
           <button onClick={save} disabled={saving}
             className="flex items-center gap-1.5 text-sm font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 px-5 py-2 rounded-lg transition-colors">
-            {saving && <PokeballSpinner size={15} />} Guardar
+            {saving && <PokeballSpinner size={15} />} {t('comun:acciones.guardar')}
           </button>
         </div>
       </div>

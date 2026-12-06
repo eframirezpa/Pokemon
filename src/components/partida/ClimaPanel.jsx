@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import i18next from 'i18next'
 import { apiFetch } from '../../api'
 import { CLIMAS, climaConCausante } from '../../lib/clima'
 import { TYPE_COLORS } from '../../lib/partidaShared'
@@ -40,13 +41,13 @@ export function ClimaPanel({ partidaId, clima, meta = null, pokemons = [], onCam
   return (
     <div className="shrink-0 px-4 pt-3">
       <div className="bg-superficie border border-separador rounded-xl px-3 py-2.5">
-        <p className="text-[11px] font-black uppercase tracking-widest text-texto-2 mb-2">Clima de combate</p>
+        <p className="text-[11px] font-black uppercase tracking-widest text-texto-2 mb-2">{i18next.t('sala:ClimaPanel.climaDeCombate')}</p>
         <div className="flex flex-wrap gap-1.5">
           {CLIMAS.map(c => {
             const activo = clima === c.clave
             return (
               <button key={c.clave} onClick={() => poner(c.clave)} disabled={busy}
-                title={activo ? 'Quitar el clima' : c.reglas.join(' ')}
+                title={activo ? i18next.t('sala:ClimaPanel.quitarElClima') : c.reglas.join(' ')}
                 className={`flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-lg border transition-colors disabled:opacity-40 ${
                   activo ? 'text-texto border-transparent' : 'text-texto border-separador bg-elevada hover:bg-relleno-2'}`}
                 style={activo ? { backgroundColor: c.color } : undefined}>
@@ -55,24 +56,23 @@ export function ClimaPanel({ partidaId, clima, meta = null, pokemons = [], onCam
             )
           })}
         </div>
-        {clima && <p className="text-[12px] text-texto-2 mt-1.5">Pulsa el clima activo para quitarlo.</p>}
+        {clima && <p className="text-[12px] text-texto-2 mt-1.5">{i18next.t('sala:ClimaPanel.pulsaElClimaActivo')}</p>}
 
         {admite && (
           <div className="mt-2.5 pt-2.5 border-t border-separador">
-            <p className="text-[12px] font-semibold text-texto">¿Lo provocó un Pokémon?</p>
+            <p className="text-[12px] font-semibold text-texto">{i18next.t('sala:ClimaPanel.loProvocoUnPokemon')}</p>
             <p className="text-[12px] text-texto-2 mb-2">
-              Si fue así, hace daño al final de cada turno (la mitad de su nivel) a los Pokémon que no comparten tipo con él.
+              {i18next.t('sala:ClimaPanel.siFueAsiHace')}
             </p>
             {causante ? (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[13px] text-texto">
-                  <b>{causante.nombre || 'Un Pokémon'}</b> · nivel {causante.nivel}
-                  {causante.tipos?.length ? ` · ${causante.tipos.join(' / ')}` : ''} ·{' '}
-                  <b className="text-peligro">{Math.max(1, Math.floor(causante.nivel / 2))} de daño por turno</b>
+                  <b>{causante.nombre || i18next.t('sala:ClimaPanel.unPokemon')}</b> {' '}{i18next.t('sala:ClimaPanel.nivel', { nivel: causante.nivel, v: causante.tipos?.length ? ` · ${causante.tipos.join(' / ')}` : '', v2: ' ' })}
+                  <b className="text-peligro">{i18next.t('sala:ClimaPanel.deDanoPorTurno', { v: Math.max(1, Math.floor(causante.nivel / 2)) })}</b>
                 </span>
                 <button disabled={busy} onClick={() => guardar(clima, null, true)}
                   className="text-xs font-bold px-2.5 py-1.5 rounded-lg border border-separador bg-elevada hover:bg-relleno-2 disabled:opacity-40">
-                  Quitar causante
+                  {i18next.t('sala:ClimaPanel.quitarCausante')}
                 </button>
               </div>
             ) : (
@@ -87,16 +87,16 @@ export function ClimaPanel({ partidaId, clima, meta = null, pokemons = [], onCam
                   ))}
                   <button onClick={() => setManual(m => !m)}
                     className="text-xs font-bold px-2.5 py-1.5 rounded-lg border border-separador bg-elevada hover:bg-relleno-2">
-                    {manual ? 'Cancelar' : 'Otro (de un jugador)…'}
+                    {manual ? i18next.t('sala:ClimaPanel.cancelar') : i18next.t('sala:ClimaPanel.otroDeUnJugador')}
                   </button>
                 </div>
                 {manual && (
                   <div className="mt-2 flex flex-wrap items-end gap-2">
-                    <label className="text-[12px] text-texto-2">Nombre
-                      <input value={nombre} onChange={e => setNombre(e.target.value)} maxLength={60} placeholder="Tyranitar"
+                    <label className="text-[12px] text-texto-2">{i18next.t('sala:ClimaPanel.nombre')}
+                      <input value={nombre} onChange={e => setNombre(e.target.value)} maxLength={60} placeholder={i18next.t('sala:ClimaPanel.tyranitar')}
                         className="block mt-0.5 w-32 h-8 px-2 rounded-lg bg-relleno text-[13px] text-texto focus:outline-none focus:ring-2 focus:ring-tinte/50" />
                     </label>
-                    <label className="text-[12px] text-texto-2">Nivel
+                    <label className="text-[12px] text-texto-2">{i18next.t('sala:ClimaPanel.nivel2')}
                       <input type="number" min={1} max={20} inputMode="numeric" value={nivel} onChange={e => setNivel(e.target.value)}
                         className="block mt-0.5 w-16 h-8 px-2 rounded-lg bg-relleno text-[13px] text-texto tabular-nums focus:outline-none focus:ring-2 focus:ring-tinte/50" />
                     </label>
@@ -112,7 +112,7 @@ export function ClimaPanel({ partidaId, clima, meta = null, pokemons = [], onCam
                     <button disabled={busy || !manualValido}
                       onClick={() => { setManual(false); guardar(clima, { causante: { nombre, nivel: nivelN, tipos: [tipo1, tipo2].filter(Boolean) } }, true) }}
                       className="h-8 text-xs font-bold px-3 rounded-lg bg-acento text-white hover:bg-acento-hover disabled:opacity-40">
-                      Guardar
+                      {i18next.t('sala:ClimaPanel.guardar')}
                     </button>
                   </div>
                 )}

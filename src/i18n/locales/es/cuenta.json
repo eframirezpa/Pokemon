@@ -1,0 +1,31 @@
+{
+  "titulo": "Mi cuenta",
+  "errorCarga": "No se pudo cargar tu cuenta",
+  "idioma": {
+    "titulo": "Idioma",
+    "ayuda": "El de la interfaz. Los nombres de Pokémon, movimientos y habilidades siguen en inglés.",
+    "guardado": "Idioma guardado: {{nombre}}.",
+    "error": "No se pudo guardar el idioma."
+  },
+  "correo": {
+    "titulo": "Correo",
+    "asociado": "Asociado: <1>{{email}}</1>",
+    "sinCorreo": "Sin correo. Agrégalo para poder recuperar tu contraseña.",
+    "pendiente": "Esperando confirmación: {{email}}",
+    "nuevo": "Nuevo",
+    "enviado": "Te enviamos un enlace a {{email}}. Ábrelo para asociarlo (vale 24 horas).",
+    "enviar": "Enviar enlace de confirmación"
+  },
+  "contrasena": {
+    "titulo": "Contraseña",
+    "actual": "Actual",
+    "actualPlaceholder": "Tu contraseña actual",
+    "cambiada": "Contraseña cambiada.",
+    "cambiar": "Cambiar contraseña"
+  },
+  "avatar": {
+    "titulo": "Elige tu avatar",
+    "listo": "Listo",
+    "avatar": "Avatar {{id}}"
+  }
+}

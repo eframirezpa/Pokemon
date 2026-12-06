@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import i18next from 'i18next'
 import { X, ArrowUp, ArrowDown, Sparkles, DoorOpen, ArrowRightLeft, AlertTriangle, Monitor, ChevronDown, Briefcase, Pencil } from 'lucide-react'
 import PokeballsIcon from './PokeballsIcon'
 import { apiFetch } from '../api'
@@ -8,18 +9,18 @@ import HeldItemsModal from './HeldItemsModal'
 import EvolucionModal from './EvolucionModal'
 import AvisoAprobacionDm from './AvisoAprobacionDm'
 import EntrenarFeatPokemon from './EntrenarFeatPokemon'
-import { NARRATIVA } from '../lib/pokemonBox'
+import { narrativa } from '../lib/pokemonBox'
 import { PokemonDetailView } from './pokemonBox/PokemonDetailView'
 import { AddExpModal } from './pokemonBox/AddExpModal'
 import ConfirmacionesPokemon from './pokemonBox/ConfirmacionesPokemon'
 
 export default function PokemonBox({ personajeId, partidaId = null, getConectados = null, mode, editable = false, enCentro = false, onClose, onInvoke, onMoved, onExpAdded, nombrePersonaje = null, onAnuncio = null, onSwitchMode = null, onEvolved = null, onRegistrar = null }) {
   const isBelt = mode === 'belt'
-  const title    = isBelt ? 'Cinturón' : 'Femputadora'
-  const subtitle = isBelt ? 'Pokémones en tu equipo' : 'Pokémones almacenados'
-  const actionLabel = isBelt ? 'Enviar al computador' : 'Agregar al cinturón'
+  const title    = isBelt ? i18next.t('comun:nombres.cinturon') : i18next.t('comun:nombres.femputadora')
+  const subtitle = isBelt ? i18next.t('ficha:PokemonBox.pokemonesEnTuEquipo') : i18next.t('ficha:PokemonBox.pokemonesAlmacenados')
+  const actionLabel = isBelt ? i18next.t('ficha:PokemonBox.enviarAlComputador') : i18next.t('ficha:PokemonBox.agregarAlCinturon')
   // El otro sitio donde viven los Pokémon, para el atajo de la cabecera
-  const otroSitio = isBelt ? 'Femputadora' : 'Cinturón'
+  const otroSitio = isBelt ? i18next.t('comun:nombres.femputadora') : i18next.t('comun:nombres.cinturon')
   const targetEnEquipo = !isBelt   // belt → false (al PC); pc → true (al cinturón)
 
   const [list, setList] = useState([])
@@ -83,7 +84,7 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
   useEffect(() => { load()   }, [personajeId, isBelt])
 
   const handleAction = async (idpp) => {
-    if (!permitido()) return NARRATIVA
+    if (!permitido()) return narrativa()
     try {
       const res = await apiFetch(`/personaje/${personajeId}/pokemon/${idpp}/en-equipo`, {
         method: 'PATCH',
@@ -91,13 +92,13 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
       })
       if (!res.ok) {
         const j = await res.json().catch(() => ({}))
-        return j.error || 'No se pudo actualizar el Pokémon'
+        return j.error || i18next.t('ficha:PokemonBox.noSePudoActualizar')
       }
       onMoved?.(idpp)   // notifica al padre qué Pokémon se movió
       onClose()   // cierra la ventana completamente
       return null
     } catch {
-      return 'No se pudo actualizar el Pokémon'
+      return i18next.t('ficha:PokemonBox.noSePudoActualizar')
     }
   }
 
@@ -116,13 +117,13 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
       })
       if (!res.ok) {
         const j = await res.json().catch(() => ({}))
-        setErrorMover(j.error || 'No se pudo mover el Pokémon')
+        setErrorMover(j.error || i18next.t('ficha:PokemonBox.noSePudoMover'))
         return
       }
       setList(prev => prev.filter(x => x.id_personaje_pokemon !== idpp))
       onMoved?.(idpp)
     } catch {
-      setErrorMover('No se pudo mover el Pokémon')
+      setErrorMover(i18next.t('ficha:PokemonBox.noSePudoMover'))
     } finally { setMovingId(null) }
   }
 
@@ -134,7 +135,7 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4 bg-black/50 animate-velo"
       onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="relative bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja overflow-hidden w-full max-w-3xl h-[85vh] flex flex-col shadow-hoja">
-        <button onClick={onClose} aria-label="Cerrar" title="Cerrar"
+        <button onClick={onClose} aria-label={i18next.t('ficha:PokemonBox.cerrar')} title={i18next.t('ficha:PokemonBox.cerrar')}
           className="absolute top-3 right-3 z-20 w-[30px] h-[30px] grid place-items-center rounded-full bg-relleno hover:bg-relleno-2 text-texto-2">
           <X size={16} strokeWidth={2.4} />
         </button>
@@ -145,9 +146,9 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
             onDone={(r) => {
               // Las subidas de nivel quedan en el registro (cuentan para el
               // resumen de la sesión). Subir un Pokémon puede subir al entrenador.
-              const quien = nombrePersonaje || 'el entrenador'
-              if (r?.leveled_up) onRegistrar?.(`${expFor.pokemon_apodo} de ${quien} subió a nivel ${r.pokemon_level}`, 'nivel')
-              if (r?.nivel_entrenador?.subio) onRegistrar?.(`${nombrePersonaje || 'El entrenador'} subió a nivel ${r.nivel_entrenador.nivel} de entrenador`, 'nivel')
+              const quien = nombrePersonaje || i18next.t('ficha:PokemonBox.elEntrenador')
+              if (r?.leveled_up) onRegistrar?.(i18next.t('ficha:PokemonBox.deSubioANivel', { pokemon_apodo: expFor.pokemon_apodo, quien, pokemon_level: r.pokemon_level }), 'nivel')
+              if (r?.nivel_entrenador?.subio) onRegistrar?.(`${nombrePersonaje || i18next.t('ficha:PokemonBox.elEntrenador2')} subió a nivel ${r.nivel_entrenador.nivel} de entrenador`, 'nivel')
               setExpFor(null); load(); onExpAdded?.()
             }} />
         )}
@@ -170,33 +171,33 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
           onClick={e => { if (e.target === e.currentTarget && !bondBusy) setBondFor(null) }}>
           <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-xs shadow-hoja overflow-hidden">
             <div className="px-5 py-4 border-b border-separador">
-              <h3 className="font-bold text-texto">Editar bond</h3>
+              <h3 className="font-bold text-texto">{i18next.t('ficha:PokemonBox.editarBond')}</h3>
               <p className="text-[12px] text-texto-2 truncate">{bondFor.pokemon_apodo}</p>
             </div>
             <div className="px-5 py-4">
               {bondOpts === null ? (
-                <p className="text-sm text-texto-2 flex items-center gap-2"><PokeballSpinner size={14} /> Cargando…</p>
+                <p className="text-sm text-texto-2 flex items-center gap-2"><PokeballSpinner size={14} /> {' '}{i18next.t('ficha:PokemonBox.cargando')}</p>
               ) : (
                 <>
-                  <label className="block text-xs font-bold text-texto-2 mb-1">Vínculo</label>
+                  <label className="block text-xs font-bold text-texto-2 mb-1">{i18next.t('ficha:PokemonBox.vinculo')}</label>
                   <div className="relative">
                     <select value={bondVal ?? ''} onChange={e => setBondVal(Number(e.target.value))} disabled={bondBusy}
                       className="appearance-none w-full pl-3 pr-8 py-2 text-sm text-texto border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50">
                       {bondOpts.opciones.map(o => (
                         <option key={o.bond_id} value={o.bond_id}>
-                          {o.bond_name}{Number(o.bond_id) === Number(bondOpts.actual) ? ' (actual)' : ''}
+                          {o.bond_name}{Number(o.bond_id) === Number(bondOpts.actual) ? i18next.t('ficha:PokemonBox.actual') : ''}
                         </option>
                       ))}
                     </select>
                     <ChevronDown size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-texto-2 pointer-events-none" />
                   </div>
-                  <p className="text-[12px] text-texto-2 mt-2">Solo se puede subir o bajar un nivel.</p>
+                  <p className="text-[12px] text-texto-2 mt-2">{i18next.t('ficha:PokemonBox.soloSePuedeSubir')}</p>
                 </>
               )}
             </div>
             <div className="px-5 py-3 border-t border-separador flex items-center justify-end gap-2">
               <button onClick={() => setBondFor(null)} disabled={bondBusy}
-                className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg disabled:opacity-40">Cancelar</button>
+                className="text-sm font-semibold text-texto-2 hover:text-texto px-3 py-1.5 rounded-lg disabled:opacity-40">{i18next.t('ficha:PokemonBox.cancelar')}</button>
               <button onClick={async () => {
                   setBondBusy(true)
                   try {
@@ -206,7 +207,7 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
                   } catch { /* noop */ } finally { setBondBusy(false) }
                 }} disabled={bondBusy}
                 className="flex items-center gap-1.5 text-sm font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 px-4 py-1.5 rounded-lg transition-colors">
-                {bondBusy && <PokeballSpinner size={15} />} Guardar
+                {bondBusy && <PokeballSpinner size={15} />} {' '}{i18next.t('ficha:PokemonBox.guardar')}
               </button>
             </div>
           </div>
@@ -224,7 +225,7 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
                 {/* Atajo al otro sitio: del cinturón a la femputadora y al revés,
                     sin tener que cerrar y volver a abrir desde la barra lateral. */}
                 {onSwitchMode && (
-                  <button onClick={onSwitchMode} title={`Ir a ${otroSitio}`}
+                  <button onClick={onSwitchMode} title={i18next.t('ficha:PokemonBox.irA', { sitio: otroSitio })}
                     className="shrink-0 w-8 h-8 flex items-center justify-center rounded-full
                                bg-[#4169E1] hover:bg-[#3355c4] text-white shadow-sm transition-colors">
                     {isBelt ? <Monitor size={16} /> : <PokeballsIcon size={16} />}
@@ -242,11 +243,11 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
               )}
               {loading ? (
                 <p className="flex items-center justify-center gap-2 text-texto-2 text-sm py-10">
-                  <PokeballSpinner size={16} /> Cargando…
+                  <PokeballSpinner size={16} /> {' '}{i18next.t('ficha:PokemonBox.cargando')}
                 </p>
               ) : list.length === 0 ? (
                 <p className="text-center text-texto-2 text-sm py-10">
-                  {isBelt ? 'No tienes Pokémon en el cinturón.' : 'No tienes Pokémon almacenados.'}
+                  {isBelt ? i18next.t('ficha:PokemonBox.noTienesPokemonEn') : i18next.t('ficha:PokemonBox.noTienesPokemonAlmacenados')}
                 </p>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -254,12 +255,12 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
                     <div key={p.id_personaje_pokemon} onClick={() => setSelected(p.id_personaje_pokemon)}
                       className="relative flex flex-col items-center gap-1 p-3 rounded-xl border border-separador hover:border-tinte/60 hover:shadow transition-all bg-superficie cursor-pointer">
                       {p.pokemon_is_shiny && (
-                        <span title="Shiny" className="absolute top-1.5 left-1/2 -translate-x-1/2 flex items-center gap-0.5 text-[10px] font-black text-aviso bg-aviso/10 border border-aviso/40 rounded-md px-1 py-0.5">
-                          <Sparkles size={10} strokeWidth={2.5} /> Shiny
+                        <span title={i18next.t('ficha:PokemonBox.shiny')} className="absolute top-1.5 left-1/2 -translate-x-1/2 flex items-center gap-0.5 text-[10px] font-black text-aviso bg-aviso/10 border border-aviso/40 rounded-md px-1 py-0.5">
+                          <Sparkles size={10} strokeWidth={2.5} /> {' '}{i18next.t('ficha:PokemonBox.shiny')}
                         </span>
                       )}
                       {editable && Number(p.pokemon_level) < 20 && (
-                        <button onClick={e => { e.stopPropagation(); setExpFor(p) }} title="Subir experiencia"
+                        <button onClick={e => { e.stopPropagation(); setExpFor(p) }} title={i18next.t('ficha:PokemonBox.subirExperiencia')}
                           className="absolute top-1.5 right-1.5 flex items-center gap-0.5 text-[10px] font-black text-white bg-acento hover:bg-acento-hover rounded-md px-1.5 py-0.5 shadow transition-colors">
                           EXP <ArrowUp size={11} strokeWidth={3} />
                         </button>
@@ -273,7 +274,7 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
                               .then(d => { setBondOpts(d); setBondVal(d.actual ?? d.opciones?.[0]?.bond_id ?? null) })
                               .catch(() => setBondOpts({ opciones: [], actual: null }))
                           }}
-                          title="Editar bond"
+                          title={i18next.t('ficha:PokemonBox.editarBond')}
                           className="absolute top-1.5 left-1.5 flex items-center gap-0.5 text-[10px] font-black text-white bg-blue-600 hover:bg-blue-700 rounded-md px-1.5 py-0.5 shadow transition-colors">
                           BOND <ArrowUp size={11} strokeWidth={3} />
                         </button>
@@ -281,7 +282,7 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
                       {/* Objetos equipados. Debajo de BOND y con el mismo tamaño que el
                           atajo circular; en verde para no confundirlo con ninguno de los dos. */}
                       <button onClick={e => { e.stopPropagation(); setHeldFor(p) }}
-                        title="Held items"
+                        title={i18next.t('ficha:PokemonBox.heldItems')}
                         className="absolute top-8 left-1.5 z-10 flex items-center justify-center
                                    w-6 h-6 rounded-full bg-ok hover:brightness-110 text-white shadow
                                    border border-ok transition-all">
@@ -293,7 +294,7 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
                           Mismo botón circular gris que la barra de la partida. */}
                       <button onClick={e => moverRapido(e, p.id_personaje_pokemon)}
                         disabled={movingId != null}
-                        title={isBelt ? 'Enviar a la computadora' : 'Enviar al cinturón'}
+                        title={isBelt ? i18next.t('ficha:PokemonBox.enviarALaComputadora') : i18next.t('ficha:PokemonBox.enviarAlCinturon')}
                         className="absolute left-1 top-1/2 -translate-y-1/2 z-10 shrink-0 flex items-center justify-center
                                    w-6 h-6 rounded-full bg-blue-200 hover:bg-blue-300 text-blue-900 shadow
                                    border border-blue-300 disabled:opacity-40 transition-all">
@@ -314,7 +315,7 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
                               ? p.pokemon_media_main_shiny : p.pokemon_media_main
                             onInvoke(p.id_personaje_pokemon, img, p.pokemon_size)
                           }}
-                          title="Invocar al campo"
+                          title={i18next.t('ficha:PokemonBox.invocarAlCampo')}
                           className="absolute right-1 top-1/2 -translate-y-1/2 z-10 shrink-0 flex items-center justify-center
                                      w-6 h-6 rounded-full bg-pink-200 hover:bg-pink-300 text-pink-900 shadow
                                      border border-pink-300 transition-all">
@@ -326,7 +327,7 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
                           Va donde el cinturón tiene "Invocar". */}
                       {!isBelt && editable && (
                         <button onClick={e => { e.stopPropagation(); setFeatAviso(p) }}
-                          title="Entrenar feats (con aprobación del DM)" aria-label={`Entrenar feats a ${p.pokemon_apodo}`}
+                          title={i18next.t('ficha:PokemonBox.entrenarFeatsConAprobacion')} aria-label={i18next.t('ficha:PokemonBox.entrenarFeatsA', { pokemon_apodo: p.pokemon_apodo })}
                           className="absolute right-1 top-1/2 -translate-y-1/2 z-10 shrink-0 flex items-center justify-center
                                      w-6 h-6 rounded-full bg-acento/20 hover:bg-acento text-tinte hover:text-white shadow
                                      border border-tinte/40 transition-all">
@@ -337,11 +338,11 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
                       {/* Solo en la femputadora: liberar (izquierda) y transferir (derecha) */}
                       {!isBelt && (
                         <>
-                          <button onClick={e => { e.stopPropagation(); if (permitido()) setReleaseFor(p) }} title="Liberar Pokémon"
+                          <button onClick={e => { e.stopPropagation(); if (permitido()) setReleaseFor(p) }} title={i18next.t('ficha:PokemonBox.liberarPokemon')}
                             className="absolute bottom-1.5 left-1.5 text-white bg-ok hover:brightness-110 rounded-md p-1 shadow transition-colors">
                             <DoorOpen size={16} />
                           </button>
-                          <button onClick={e => { e.stopPropagation(); abrirTransferencia(p) }} title="Transferir a otro entrenador"
+                          <button onClick={e => { e.stopPropagation(); abrirTransferencia(p) }} title={i18next.t('ficha:PokemonBox.transferirAOtroEntrenador')}
                             className="absolute bottom-1.5 right-1.5 text-white bg-yellow-500 hover:bg-yellow-600 rounded-md p-1 shadow transition-colors">
                             <ArrowRightLeft size={16} />
                           </button>
@@ -354,7 +355,7 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
                       {/* El nivel acompaña a la especie; el nombre trunca pero el nivel siempre se ve */}
                       <span className="flex items-baseline gap-1 max-w-full text-[12px] text-texto-2">
                         <span className="truncate">{p.pokemon_name}</span>
-                        <span className="shrink-0">Nivel {p.pokemon_level}</span>
+                        <span className="shrink-0">{i18next.t('ficha:PokemonBox.nivel', { pokemon_level: p.pokemon_level })}</span>
                       </span>
                       {/* Procedencia: va bajo el nombre de especie, no bajo el apodo */}
                       {p.pokemon_tag && (
@@ -367,11 +368,11 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
                           revisa la ventana al abrirse). */}
                       {p.tiene_evolucion && (
                         <button type="button" onClick={e => { e.stopPropagation(); setEvoFor(p) }}
-                          title={p.evolucion_lista ? '¡Puede evolucionar!' : 'Ver evoluciones'}
+                          title={p.evolucion_lista ? i18next.t('ficha:PokemonBox.puedeEvolucionar') : i18next.t('ficha:PokemonBox.verEvoluciones')}
                           className={`mt-1 max-w-full text-[10px] font-black uppercase tracking-wide text-white rounded px-1.5 py-1
                                      bg-gradient-to-r from-red-600 to-blue-600 hover:brightness-110 transition
                                      ${p.evolucion_lista ? 'animate-evo-lista' : 'opacity-70'}`}>
-                          Evolucionar
+                          {i18next.t('ficha:PokemonBox.evolucionar')}
                         </button>
                       )}
                     </div>
@@ -386,7 +387,11 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
       {evoFor && (
         <EvolucionModal personajeId={personajeId} pokemon={evoFor}
           onClose={() => { setEvoFor(null); load() }}
-          onEvolved={(r) => onEvolved?.(r, evoFor)} />
+          onEvolved={(r) => {
+            onEvolved?.(r, evoFor)
+            // Evolution Expert: el feat de los puntos apartados se elige ya
+            if (r?.feat_ruta) setFeatFor({ ...evoFor, pokemon_apodo: r.apodo || evoFor.pokemon_apodo, creditoRuta: true })
+          }} />
       )}
 
       {featAviso && (
@@ -395,8 +400,11 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
       )}
       {featFor && (
         <EntrenarFeatPokemon personajeId={personajeId} pokemon={featFor} onClose={() => setFeatFor(null)}
+          creditoRuta={!!featFor.creditoRuta}
           onEntrenado={(nombreFeat) => {
-            onRegistrar?.(`${nombrePersonaje || 'El entrenador'} entrenó el feat ${nombreFeat} a ${featFor.pokemon_apodo} (aprobado por el DM)`, 'feat')
+            onRegistrar?.(featFor.creditoRuta
+              ? i18next.t('ficha:PokemonBox.tomoElFeatCon', { pokemon_apodo: featFor.pokemon_apodo, nombreFeat })
+              : `${nombrePersonaje || i18next.t('ficha:PokemonBox.elEntrenador2')} entrenó el feat ${nombreFeat} a ${featFor.pokemon_apodo} (aprobado por el DM)`, 'feat')
             load()
           }} />
       )}
@@ -404,16 +412,16 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
       {avisoNarrativa && (
         <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center sm:p-4 bg-black/50 animate-velo"
           onClick={e => { if (e.target === e.currentTarget) setAvisoNarrativa(false) }}>
-          <div role="alertdialog" aria-label="Centro Pokémon"
+          <div role="alertdialog" aria-label={i18next.t('ficha:PokemonBox.centroPokemon')}
             className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full sm:max-w-xs shadow-hoja overflow-hidden">
             <div className="px-5 py-5 flex items-start gap-3">
               <AlertTriangle size={22} className="text-aviso shrink-0 mt-0.5" />
-              <p className="text-[15px] text-texto">{NARRATIVA}</p>
+              <p className="text-[15px] text-texto">{narrativa()}</p>
             </div>
             <div className="px-5 py-3 border-t border-separador flex justify-end">
               <button onClick={() => setAvisoNarrativa(false)} autoFocus
                 className="h-9 px-5 rounded-full text-sm font-semibold text-white bg-acento hover:bg-acento-hover transition-colors">
-                Entendido
+                {i18next.t('ficha:PokemonBox.entendido')}
               </button>
             </div>
           </div>

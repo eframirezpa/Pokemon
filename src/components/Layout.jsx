@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
 import { LogOut, User, PanelLeft, X, Home, Gamepad2, Settings, BookOpenText } from 'lucide-react'
+import { useTranslation, Trans } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import AvatarSelector from './AvatarSelector'
 import CuentaModal from './CuentaModal'
 import { SECCIONES, enlaceActivo } from '../lib/navegacion'
-
-const ROLES = { master: 'Master', trainer: 'Entrenador', espectador: 'Espectador' }
 
 // Logo: pokébola blanca en un cuadro morado redondeado
 function Logo({ tamano = 28 }) {
@@ -48,21 +47,25 @@ function EnlaceNav({ to, label, Icon, activo, onNavegar }) {
    sirve fija en escritorio y como cajón en el celular. */
 function BarraLateral({ user, onNavegar, onCerrar = null, onAvatar, onCuenta, onSalir }) {
   const location = useLocation()
+  const { t } = useTranslation('nav')
   const grupos = [
-    { titulo: null, enlaces: [{ to: '/', label: 'Inicio', Icon: Home }, { to: '/manual', label: 'Manual', Icon: BookOpenText }] },
-    ...(user ? [{ titulo: 'Jugar', enlaces: [{ to: `/dashboard/${user.role}`, label: 'Mis partidas', Icon: Gamepad2 }] }] : []),
-    ...SECCIONES,
+    { titulo: null, enlaces: [{ to: '/', label: t('menu.inicio'), Icon: Home }, { to: '/manual', label: t('menu.manual'), Icon: BookOpenText }] },
+    ...(user ? [{ titulo: t('menu.jugar'), enlaces: [{ to: `/dashboard/${user.role}`, label: t('menu.misPartidas'), Icon: Gamepad2 }] }] : []),
+    ...SECCIONES.map(s => ({
+      titulo: t(`grupos.${s.grupo}`),
+      enlaces: s.enlaces.map(e => ({ ...e, label: t(`enlaces.${e.clave}.label`) })),
+    })),
   ]
 
   return (
-    <nav aria-label="Secciones" className="h-full w-full flex flex-col gap-4 px-2.5 pt-4 pb-3 overflow-y-auto">
+    <nav aria-label={t('menu.secciones')} className="h-full w-full flex flex-col gap-4 px-2.5 pt-4 pb-3 overflow-y-auto">
       <div className="flex items-center gap-2.5 px-2">
         <Link to="/" onClick={onNavegar} className="flex items-center gap-2.5 flex-1 min-w-0">
           <Logo />
-          <span className="text-[17px] font-bold tracking-[-.02em] truncate">Pokemon DnD</span>
+          <span className="text-[17px] font-bold tracking-[-.02em] truncate">{t('marca')}</span>
         </Link>
         {onCerrar && (
-          <button type="button" onClick={onCerrar} aria-label="Cerrar el menú"
+          <button type="button" onClick={onCerrar} aria-label={t('menu.cerrar')}
             className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2">
             <X size={16} strokeWidth={2.4} />
           </button>
@@ -83,26 +86,26 @@ function BarraLateral({ user, onNavegar, onCerrar = null, onAvatar, onCuenta, on
         {user && (
           <div className="flex items-center gap-2 p-1.5 pl-2 rounded-xl bg-relleno">
             <button type="button" onClick={onAvatar} disabled={user.role === 'master'}
-              title={user.role !== 'master' ? 'Cambiar avatar' : undefined}
+              title={user.role !== 'master' ? t('menu.cambiarAvatar') : undefined}
               className="flex items-center gap-2 flex-1 min-w-0 text-left disabled:cursor-default">
               <Avatar user={user} />
               <span className="min-w-0 leading-tight">
                 <span className="block text-[13px] font-semibold truncate">{user.user_name}</span>
-                <small className="block text-[12px] text-texto-2">{ROLES[user.role] ?? user.role}</small>
+                <small className="block text-[12px] text-texto-2">{t(`roles.${user.role}`, { defaultValue: user.role })}</small>
               </span>
             </button>
-            <button type="button" onClick={onCuenta} aria-label="Mi cuenta" title="Mi cuenta: correo y contraseña"
+            <button type="button" onClick={onCuenta} aria-label={t('menu.miCuenta')} title={t('menu.miCuentaAyuda')}
               className="w-[30px] h-[30px] rounded-full grid place-items-center text-texto-2 hover:bg-relleno-2 hover:text-tinte shrink-0">
               <Settings size={15} />
             </button>
-            <button type="button" onClick={onSalir} aria-label="Cerrar sesión" title="Cerrar sesión"
+            <button type="button" onClick={onSalir} aria-label={t('menu.cerrarSesion')} title={t('menu.cerrarSesion')}
               className="w-[30px] h-[30px] rounded-full grid place-items-center text-texto-2 hover:bg-relleno-2 hover:text-peligro shrink-0">
               <LogOut size={15} />
             </button>
           </div>
         )}
         <p className="text-[12px] leading-snug text-texto-2 px-2">
-          Creado por <span className="text-texto">Efrain Ramirez</span> &amp; <span className="text-texto">Gustavo Quintero</span>
+          <Trans t={t} i18nKey="menu.creditos" components={{ 1: <span className="text-texto" />, 3: <span className="text-texto" /> }} />
         </p>
       </div>
     </nav>
@@ -111,6 +114,7 @@ function BarraLateral({ user, onNavegar, onCerrar = null, onAvatar, onCuenta, on
 
 export default function Layout() {
   const navigate = useNavigate()
+  const { t } = useTranslation('nav')
   const { user, logout } = useAuth()
   const [showAvatarSelector, setShowAvatarSelector] = useState(false)
   const [cajon, setCajon] = useState(false)
@@ -141,16 +145,16 @@ export default function Layout() {
       {/* Celular: barra superior con el botón del menú */}
       <div className="lg:hidden sticky top-0 z-30 h-14 px-4 flex items-center gap-3
                       bg-fondo/85 backdrop-blur-xl backdrop-saturate-150 border-b border-separador">
-        <button type="button" onClick={() => setCajon(true)} aria-label="Abrir el menú" aria-expanded={cajon}
+        <button type="button" onClick={() => setCajon(true)} aria-label={t('menu.abrir')} aria-expanded={cajon}
           className="w-9 h-9 rounded-full bg-relleno grid place-items-center text-tinte">
           <PanelLeft size={18} />
         </button>
         <Link to="/" className="flex-1 min-w-0 flex items-center gap-2">
           <Logo tamano={24} />
-          <span className="text-[15px] font-bold tracking-[-.02em] truncate">Pokemon DnD</span>
+          <span className="text-[15px] font-bold tracking-[-.02em] truncate">{t('marca')}</span>
         </Link>
         {user && (
-          <button type="button" onClick={() => setCajon(true)} aria-label="Mi cuenta"
+          <button type="button" onClick={() => setCajon(true)} aria-label={t('menu.miCuenta')}
             className="rounded-full ring-1 ring-separador">
             <Avatar user={user} tamano={34} />
           </button>

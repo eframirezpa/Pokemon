@@ -1,4 +1,5 @@
 import PokeballIcon from './PokeballIcon'
+import i18next from 'i18next'
 
 // Indicador de carga de la app: la pokébola girando.
 //
@@ -11,7 +12,7 @@ import PokeballIcon from './PokeballIcon'
 // pasando y un icono quieto no diría nada.
 export default function PokeballSpinner({ size = 18, className = '' }) {
   return (
-    <span role="status" aria-label="Cargando" className={`animate-pokeball-spin ${className}`}>
+    <span role="status" aria-label={i18next.t('modales:PokeballSpinner.cargando')} className={`animate-pokeball-spin ${className}`}>
       <PokeballIcon size={size} />
     </span>
   )

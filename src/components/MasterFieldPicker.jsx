@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import i18next from 'i18next'
 import { X, Search } from 'lucide-react'
 import { apiFetch, API_BASE_URL } from '../api'
 import PokeballSpinner from './PokeballSpinner'
@@ -43,27 +44,27 @@ export default function MasterFieldPicker({ disabled = false, usedIds = [], onPi
       onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-lg max-h-[85vh] flex flex-col shadow-hoja overflow-hidden">
         <div className="px-5 py-4 border-b border-separador flex items-center justify-between shrink-0">
-          <h3 className="font-bold text-texto">Mis Pokémon</h3>
+          <h3 className="font-bold text-texto">{i18next.t('sala:MasterFieldPicker.misPokemon')}</h3>
           <button onClick={onClose} className="text-texto-2 hover:text-texto"><X size={18} /></button>
         </div>
 
         <div className="px-5 pt-3 shrink-0">
           <div className="relative">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-texto-2" />
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar por nombre o apodo..." autoFocus
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder={i18next.t('sala:MasterFieldPicker.buscarPorNombreO')} autoFocus
               className="w-full pl-8 pr-3 py-2 text-sm text-texto border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
           </div>
-          {disabled && <p className="text-xs text-aviso bg-aviso/10 border border-aviso/30 rounded-lg px-3 py-1.5 mt-2">Ya alcanzaste el máximo de 6 Pokémon en el campo.</p>}
+          {disabled && <p className="text-xs text-aviso bg-aviso/10 border border-aviso/30 rounded-lg px-3 py-1.5 mt-2">{i18next.t('sala:MasterFieldPicker.yaAlcanzasteElMaximo')}</p>}
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-3">
           {loading ? (
-            <div className="flex items-center justify-center py-16 text-texto-2"><PokeballSpinner size={18} className="mr-2" /> Cargando...</div>
+            <div className="flex items-center justify-center py-16 text-texto-2"><PokeballSpinner size={18} className="mr-2" /> {' '}{i18next.t('sala:MasterFieldPicker.cargando')}</div>
           ) : list.length === 0 ? (
             <p className="text-sm text-texto-2 italic text-center py-10">
-              {pokemons.length === 0 ? 'No tienes Pokémon.'
-                : available.length === 0 ? 'Todos tus Pokémon ya están en el campo.'
-                : 'Sin resultados.'}
+              {pokemons.length === 0 ? i18next.t('sala:MasterFieldPicker.noTienesPokemon')
+                : available.length === 0 ? i18next.t('sala:MasterFieldPicker.todosTusPokemonYa')
+                : i18next.t('sala:MasterFieldPicker.sinResultados')}
             </p>
           ) : (
             <div className="space-y-2">

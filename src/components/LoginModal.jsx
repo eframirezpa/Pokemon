@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import { apiFetch } from '../api'
 import Hoja from './ui/Hoja'
@@ -12,14 +13,13 @@ const ROLE_REDIRECT = {
   espectador: '/dashboard/espectador',
 }
 
-const TITULOS = { login: 'Iniciar sesión', registro: 'Crear cuenta', olvide: 'Recuperar contraseña' }
-
 // Ventana de acceso: logo, los campos en una lista agrupada y el botón morado.
 // Tiene tres modos: entrar, crear cuenta (llega un correo para confirmarla) y
 // olvidé mi contraseña (llega un enlace para cambiarla).
 // Escape, el velo y "Cancelar" la cierran (Escape lo maneja la Hoja).
 export default function LoginModal({ onClose, aviso = null, modoInicial = 'login' }) {
   const { login }   = useAuth()
+  const { t }       = useTranslation(['acceso', 'comun'])
   const navigate    = useNavigate()
 
   const [modo, setModo]             = useState(modoInicial)
@@ -43,12 +43,12 @@ export default function LoginModal({ onClose, aviso = null, modoInicial = 'login
     e.preventDefault()
     setError('')
     setHecho('')
-    if (modo === 'registro' && password !== password2) { setError('Las contraseñas no coinciden.'); return }
+    if (modo === 'registro' && password !== password2) { setError(t('mensajes.noCoinciden')); return }
     setLoading(true)
     try {
       if (modo === 'login') {
         const { res, data } = await enviar('/auth/login', { user_name: userName, user_password: password })
-        if (!res.ok) { setError(data.error || 'Error al iniciar sesión'); return }
+        if (!res.ok) { setError(data.error || t('mensajes.errorLogin')); return }
         // await: login busca el sprite personal antes de guardar al usuario, y
         // navegar antes de eso mostraría un instante el avatar del catálogo
         await login(data)
@@ -56,24 +56,24 @@ export default function LoginModal({ onClose, aviso = null, modoInicial = 'login
         navigate(ROLE_REDIRECT[data.user.role] ?? '/')
       } else if (modo === 'registro') {
         const { res, data } = await enviar('/auth/registro', { user_name: userName, user_email: email, user_password: password })
-        if (!res.ok) { setError(data.error || 'No se pudo crear la cuenta'); return }
-        setHecho(`Te enviamos un correo a ${data.email}. Abre el enlace para activar tu cuenta (vale 24 horas).`)
+        if (!res.ok) { setError(data.error || t('mensajes.errorRegistro')); return }
+        setHecho(t('mensajes.registroHecho', { email: data.email }))
       } else {
         const { res, data } = await enviar('/auth/olvide', { identificador: userName })
-        if (!res.ok) { setError(data.error || 'No se pudo enviar el correo'); return }
-        setHecho('Si la cuenta tiene un correo confirmado, te llegará un enlace para cambiar la contraseña (vale 1 hora). Si no tiene correo, pídele al DM que te la cambie.')
+        if (!res.ok) { setError(data.error || t('mensajes.errorOlvide')); return }
+        setHecho(t('mensajes.olvideHecho'))
       }
     } catch {
-      setError('No se pudo conectar con el servidor')
+      setError(t('comun:errores.conexion'))
     } finally {
       setLoading(false)
     }
   }
 
   const boton = {
-    login:    loading ? 'Entrando…' : 'Entrar',
-    registro: loading ? 'Creando…' : 'Crear cuenta',
-    olvide:   loading ? 'Enviando…' : 'Enviar enlace',
+    login:    t(loading ? 'botones.entrando' : 'botones.entrar'),
+    registro: t(loading ? 'botones.creando' : 'botones.crear'),
+    olvide:   t(loading ? 'botones.enviando' : 'botones.enviarEnlace'),
   }[modo]
 
   return (
@@ -84,30 +84,30 @@ export default function LoginModal({ onClose, aviso = null, modoInicial = 'login
             <circle cx="12" cy="12" r="9" /><path d="M3 12h6M15 12h6" /><circle cx="12" cy="12" r="3" />
           </svg>
         </span>
-        <h2 className="text-[22px] font-bold tracking-[-.02em] text-center">{TITULOS[modo]}</h2>
+        <h2 className="text-[22px] font-bold tracking-[-.02em] text-center">{t(`titulos.${modo}`)}</h2>
         {modo === 'olvide' && (
-          <p className="text-[13px] text-texto-2 text-center -mt-2">Escribe tu usuario o tu correo y te mandamos un enlace.</p>
+          <p className="text-[13px] text-texto-2 text-center -mt-2">{t('olvideAyuda')}</p>
         )}
 
         {!hecho && (
           <GrupoCampos>
-            <CampoFila etiqueta="Usuario" type="text" value={userName}
+            <CampoFila etiqueta={t('campos.usuario')} type="text" value={userName}
               onChange={e => setUserName(e.target.value)} autoFocus required
-              placeholder={modo === 'registro' ? 'Cómo te verán en la mesa' : 'Tu usuario o correo'}
+              placeholder={t(modo === 'registro' ? 'placeholders.usuarioRegistro' : 'placeholders.usuarioLogin')}
               autoComplete="username" maxLength={modo === 'registro' ? 30 : 254} />
             {modo === 'registro' && (
-              <CampoFila etiqueta="Correo" type="email" value={email} onChange={e => setEmail(e.target.value)}
-                placeholder="tu@correo.com" required autoComplete="email" />
+              <CampoFila etiqueta={t('campos.correo')} type="email" value={email} onChange={e => setEmail(e.target.value)}
+                placeholder={t('placeholders.correo')} required autoComplete="email" />
             )}
             {modo !== 'olvide' && (
-              <CampoFila etiqueta="Contraseña" type="password" value={password} onChange={e => setPassword(e.target.value)}
-                placeholder={modo === 'registro' ? 'Mínimo 8 caracteres' : 'Tu contraseña'} required
+              <CampoFila etiqueta={t('campos.contrasena')} type="password" value={password} onChange={e => setPassword(e.target.value)}
+                placeholder={t(modo === 'registro' ? 'placeholders.contrasenaRegistro' : 'placeholders.contrasenaLogin')} required
                 minLength={modo === 'registro' ? 8 : undefined}
                 autoComplete={modo === 'registro' ? 'new-password' : 'current-password'} />
             )}
             {modo === 'registro' && (
-              <CampoFila etiqueta="Repetir" type="password" value={password2} onChange={e => setPassword2(e.target.value)}
-                placeholder="La misma contraseña" required autoComplete="new-password" />
+              <CampoFila etiqueta={t('campos.repetir')} type="password" value={password2} onChange={e => setPassword2(e.target.value)}
+                placeholder={t('placeholders.repetir')} required autoComplete="new-password" />
             )}
           </GrupoCampos>
         )}
@@ -123,14 +123,14 @@ export default function LoginModal({ onClose, aviso = null, modoInicial = 'login
         <div className="flex flex-col items-center gap-0.5">
           {modo === 'login' && (
             <>
-              <Boton variante="plano" onClick={() => cambiarModo('olvide')} className="h-8">¿Olvidaste tu contraseña?</Boton>
-              <Boton variante="plano" onClick={() => cambiarModo('registro')} className="h-8">Crear una cuenta</Boton>
+              <Boton variante="plano" onClick={() => cambiarModo('olvide')} className="h-8">{t('botones.olvide')}</Boton>
+              <Boton variante="plano" onClick={() => cambiarModo('registro')} className="h-8">{t('botones.crearUna')}</Boton>
             </>
           )}
           {modo !== 'login' && (
-            <Boton variante="plano" onClick={() => cambiarModo('login')} className="h-8">Volver a iniciar sesión</Boton>
+            <Boton variante="plano" onClick={() => cambiarModo('login')} className="h-8">{t('botones.volver')}</Boton>
           )}
-          <Boton variante="plano" onClick={onClose} className="h-8 text-texto-2">Cancelar</Boton>
+          <Boton variante="plano" onClick={onClose} className="h-8 text-texto-2">{t('comun:acciones.cancelar')}</Boton>
         </div>
       </form>
     </Hoja>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { LogIn, Gamepad2, BookOpenText, ChevronRight } from 'lucide-react'
 import LoginModal from '../components/LoginModal'
 import { AVISO_SESION } from '../api'
@@ -20,6 +21,7 @@ function IconoCelda({ Icon }) {
 
 export default function HomePage() {
   const navigate = useNavigate()
+  const { t } = useTranslation('nav')
   const { user } = useAuth()
   // Si la sesión venció, apiFetch nos trajo aquí: se abre el login y se explica
   // por qué, en vez de dejar al usuario adivinando por qué lo sacaron.
@@ -40,9 +42,9 @@ export default function HomePage() {
 
         <div className="relative flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="text-[30px] sm:text-[34px] leading-[1.05] font-bold tracking-[-.022em]">Pokemon DnD</h1>
+            <h1 className="text-[30px] sm:text-[34px] leading-[1.05] font-bold tracking-[-.022em]">{t('marca')}</h1>
             <p className="mt-1.5 text-[15px] text-[#F0DCFA] flex flex-wrap items-center gap-x-1.5">
-              <span>Consulta de reglas, Pokédex y partidas</span>
+              <span>{t('inicio.lema')}</span>
               <span aria-hidden>·</span>
               <BotonParche variante="banda" />
             </p>
@@ -50,12 +52,12 @@ export default function HomePage() {
           {user ? (
             <button type="button" onClick={() => navigate(`/dashboard/${user.role}`)}
               className="self-start sm:self-auto inline-flex items-center gap-2 h-10 px-5 rounded-full bg-white text-acento text-[15px] font-semibold hover:bg-white/90 transition-colors">
-              <Gamepad2 size={17} /> Mis partidas
+              <Gamepad2 size={17} /> {t('menu.misPartidas')}
             </button>
           ) : (
             <button type="button" onClick={() => setLoginOpen(true)}
               className="self-start sm:self-auto inline-flex items-center gap-2 h-10 px-5 rounded-full bg-white text-acento text-[15px] font-semibold hover:bg-white/90 transition-colors">
-              <LogIn size={17} /> Iniciar sesión
+              <LogIn size={17} /> {t('inicio.iniciarSesion')}
             </button>
           )}
         </div>
@@ -66,18 +68,19 @@ export default function HomePage() {
         className="w-full flex items-center gap-4 rounded-tarjeta bg-superficie px-5 py-4 text-left hover:bg-relleno transition-colors">
         <span className="w-11 h-11 rounded-xl bg-tinte/12 text-tinte grid place-items-center shrink-0"><BookOpenText size={22} aria-hidden /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[17px] font-semibold text-texto">Manual de juego</span>
-          <span className="block text-[14px] text-texto-2">Cómo crear tu cuenta y tu personaje, moverte por la sala y combatir. Con buscador.</span>
+          <span className="block text-[17px] font-semibold text-texto">{t('inicio.manualTitulo')}</span>
+          <span className="block text-[14px] text-texto-2">{t('inicio.manualDesc')}</span>
         </span>
         <ChevronRight size={18} className="text-texto-2 shrink-0" aria-hidden />
       </button>
 
       {/* Las tres secciones de consulta */}
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3 items-start">
-        {SECCIONES.map(({ titulo, enlaces }) => (
-          <ListaAgrupada key={titulo} titulo={titulo}>
-            {enlaces.map(({ to, label, Icon, desc }) => (
-              <Celda key={to} icono={<IconoCelda Icon={Icon} />} titulo={label} subtitulo={desc}
+        {SECCIONES.map(({ grupo, enlaces }) => (
+          <ListaAgrupada key={grupo} titulo={t(`grupos.${grupo}`)}>
+            {enlaces.map(({ to, clave, Icon }) => (
+              <Celda key={to} icono={<IconoCelda Icon={Icon} />}
+                titulo={t(`enlaces.${clave}.label`)} subtitulo={t(`enlaces.${clave}.desc`)}
                 chevron onClick={() => navigate(to)} className="min-h-[52px]" />
             ))}
           </ListaAgrupada>
@@ -86,7 +89,7 @@ export default function HomePage() {
 
       <NotasParche />
 
-      {loginOpen && <LoginModal aviso={expirada ? 'Tu sesión expiró. Vuelve a entrar para continuar.' : null}
+      {loginOpen && <LoginModal aviso={expirada ? t('inicio.sesionExpirada') : null}
         onClose={() => setLoginOpen(false)} />}
     </Pagina>
   )

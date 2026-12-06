@@ -1,0 +1,42 @@
+{
+  "marca": "Pokemon DnD",
+  "roles": { "master": "Master", "trainer": "Entrenador", "espectador": "Espectador" },
+  "menu": {
+    "secciones": "Secciones",
+    "inicio": "Inicio",
+    "manual": "Manual",
+    "jugar": "Jugar",
+    "misPartidas": "Mis partidas",
+    "abrir": "Abrir el menú",
+    "cerrar": "Cerrar el menú",
+    "cambiarAvatar": "Cambiar avatar",
+    "miCuenta": "Mi cuenta",
+    "miCuentaAyuda": "Mi cuenta: correo, contraseña e idioma",
+    "cerrarSesion": "Cerrar sesión",
+    "creditos": "Creado por <1>Efrain Ramirez</1> & <3>Gustavo Quintero</3>"
+  },
+  "grupos": { "trainer": "Trainer", "pokemon": "Pokémon", "items": "Items" },
+  "enlaces": {
+    "armaduras":         { "label": "Armaduras",         "desc": "Tipos de protección y AC" },
+    "trasfondos":        { "label": "Trasfondos",        "desc": "Historias y habilidades de origen" },
+    "rasgosTrainer":     { "label": "Rasgos",            "desc": "Rasgos de origen y generales" },
+    "origenes":          { "label": "Orígenes",          "desc": "Lugar de procedencia del entrenador" },
+    "especializaciones": { "label": "Especializaciones", "desc": "Afinidad con un tipo de Pokémon" },
+    "rutas":             { "label": "Rutas",             "desc": "Camino del entrenador y sus rasgos" },
+    "tiposArma":         { "label": "Tipos de Arma",     "desc": "Categorías de armas y su daño" },
+    "propiedadesArma":   { "label": "Prop. de Arma",     "desc": "Propiedades especiales de armas" },
+    "vinculos":          { "label": "Vínculos",          "desc": "Niveles de lealtad con Pokémon" },
+    "pokedex":           { "label": "Pokédex",           "desc": "1,139 criaturas con stats D&D 5e" },
+    "rasgosPokemon":     { "label": "Rasgos",            "desc": "Rasgos exclusivos de Pokémon" },
+    "naturalezas":       { "label": "Naturalezas",       "desc": "Personalidad y afinidades de combate" },
+    "movimientos":       { "label": "Movimientos",       "desc": "Ataques y habilidades de combate" },
+    "items":             { "label": "Items",             "desc": "Objetos, pociones y equipamiento" }
+  },
+  "inicio": {
+    "lema": "Consulta de reglas, Pokédex y partidas",
+    "iniciarSesion": "Iniciar sesión",
+    "manualTitulo": "Manual de juego",
+    "manualDesc": "Cómo crear tu cuenta y tu personaje, moverte por la sala y combatir. Con buscador.",
+    "sesionExpirada": "Tu sesión expiró. Vuelve a entrar para continuar."
+  }
+}

@@ -1,6 +1,9 @@
 // Pasos de origen y background del asistente del entrenador, con sus ventanas de elección.
 // Salió de CharacterWizard.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { useState, useEffect } from 'react'
+import { txt } from '../../lib/txt'
+import i18next from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { Check, ChevronDown } from 'lucide-react'
 import { apiFetch } from '../../api'
 import PokeballSpinner from '../PokeballSpinner'
@@ -24,8 +27,8 @@ function FeatBonusBadges({ bonuses, isSel, selectedSkills = [] }) {
       else skillName = b.llave
       return (
         <span key={i} className="inline-flex items-center gap-1">
-          <span className="text-[12px] font-bold text-white bg-ok rounded px-1.5 py-0.5">prof in</span>
-          <span className="text-[12px] font-semibold text-texto">{skillName ? cap(skillName) : '(elegir)'}</span>
+          <span className="text-[12px] font-bold text-white bg-ok rounded px-1.5 py-0.5">{i18next.t('modales:PasosOrigen.profIn')}</span>
+          <span className="text-[12px] font-semibold text-texto">{skillName ? cap(skillName) : i18next.t('wizard:elegir')}</span>
         </span>
       )
     }
@@ -35,6 +38,7 @@ function FeatBonusBadges({ bonuses, isSel, selectedSkills = [] }) {
 
 /* ── Paso 1: selección de origen (acordeón) ── */
 export function OriginStep({ selected, selectedSkills, onSelect }) {
+  const { t } = useTranslation(['wizard', 'comun'])
   const [origins, setOrigins] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -46,9 +50,9 @@ export function OriginStep({ selected, selectedSkills, onSelect }) {
   useEffect(() => {
     let vivo = true
     apiFetch('/origins/character-creation')
-      .then(r => { if (!r.ok) throw new Error(`El servidor respondió ${r.status}`); return r.json() })
+      .then(r => { if (!r.ok) throw new Error(i18next.t('wizard:servidorRespondio', { status: r.status })); return r.json() })
       .then(d => { if (vivo) setOrigins(Array.isArray(d) ? d : []) })
-      .catch(e => { if (vivo) { setOrigins([]); setLoadError(e.message || 'No se pudieron cargar los orígenes') } })
+      .catch(e => { if (vivo) { setOrigins([]); setLoadError(e.message || i18next.t('wizard:personaje.origen.errorCarga')) } })
       .finally(() => { if (vivo) setLoading(false) })
     return () => { vivo = false }
   }, [intento])
@@ -56,7 +60,7 @@ export function OriginStep({ selected, selectedSkills, onSelect }) {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16 text-texto-2">
-        <PokeballSpinner size={18} className="mr-2" /> Cargando orígenes...
+        <PokeballSpinner size={18} className="mr-2" /> {t('personaje.origen.cargando')}
       </div>
     )
   }
@@ -64,11 +68,11 @@ export function OriginStep({ selected, selectedSkills, onSelect }) {
   if (loadError) {
     return (
       <div className="py-14 text-center space-y-3">
-        <p className="text-sm font-semibold text-peligro">No se pudieron cargar los orígenes</p>
+        <p className="text-sm font-semibold text-peligro">{t('personaje.origen.errorCarga')}</p>
         <p className="text-xs text-texto-2">{loadError}</p>
         <button onClick={() => { setLoading(true); setLoadError(''); setIntento(n => n + 1) }}
           className="text-sm font-bold text-white bg-acento hover:bg-acento-hover px-4 py-1.5 rounded-lg transition-colors">
-          Reintentar
+          {t('comun:acciones.reintentar')}
         </button>
       </div>
     )
@@ -107,7 +111,7 @@ export function OriginStep({ selected, selectedSkills, onSelect }) {
                   className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                     isSel ? 'bg-acento text-white' : 'bg-relleno text-tinte hover:bg-relleno-2'}`}
                 >
-                  {isSel ? <><Check size={13} /> Seleccionado</> : 'Seleccionar'}
+                  {isSel ? <><Check size={13} /> {t('seleccionado')}</> : t('seleccionar')}
                 </button>
               </div>
 
@@ -125,7 +129,7 @@ export function OriginStep({ selected, selectedSkills, onSelect }) {
                 )}
                 {o.origin_skill_proficiencies_value_1 && (
                   <span className="inline-flex items-center gap-1 ml-1">
-                    <span className="text-[12px] font-bold text-white bg-ok rounded px-1.5 py-0.5">prof in</span>
+                    <span className="text-[12px] font-bold text-white bg-ok rounded px-1.5 py-0.5">{i18next.t('modales:PasosOrigen.profIn')}</span>
                     <span className="text-[12px] font-semibold text-texto">{cap(o.origin_skill_proficiencies_value_1)}</span>
                   </span>
                 )}
@@ -136,7 +140,7 @@ export function OriginStep({ selected, selectedSkills, onSelect }) {
             {/* Detalle (solo cuando está abierto) */}
             {isOpen && (
               <div className="px-4 pb-4 pt-1 border-t border-separador bg-superficie">
-                <p className="text-sm text-texto-2 leading-relaxed whitespace-pre-line">{o.origin_description}</p>
+                <p className="text-sm text-texto-2 leading-relaxed whitespace-pre-line">{txt(o, 'origin_description')}</p>
                 <div className="mt-3 space-y-3 border-t border-separador pt-3">
                   <Block title={o.origin_ability_scores_name}      text={o.origin_ability_scores_instruction} />
                   <Block title={o.origin_skill_proficiencies_name} text={o.origin_skill_proficiencies_instruction} />
@@ -170,6 +174,7 @@ function ProfBlock({ name, description, items }) {
 
 /* ── Paso 3: selección de background (acordeón) ── */
 export function BackgroundStep({ selected, selectedSkills, onSelect }) {
+  const { t } = useTranslation(['wizard', 'comun'])
   const [backgrounds, setBackgrounds] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -182,9 +187,9 @@ export function BackgroundStep({ selected, selectedSkills, onSelect }) {
   useEffect(() => {
     let vivo = true
     apiFetch('/backgrounds/character-creation')
-      .then(r => { if (!r.ok) throw new Error(`El servidor respondió ${r.status}`); return r.json() })
+      .then(r => { if (!r.ok) throw new Error(i18next.t('wizard:servidorRespondio', { status: r.status })); return r.json() })
       .then(d => { if (vivo) setBackgrounds(Array.isArray(d) ? d : []) })
-      .catch(e => { if (vivo) { setBackgrounds([]); setLoadError(e.message || 'No se pudieron cargar los backgrounds') } })
+      .catch(e => { if (vivo) { setBackgrounds([]); setLoadError(e.message || i18next.t('wizard:personaje.background.errorCarga')) } })
       .finally(() => { if (vivo) setLoading(false) })
     return () => { vivo = false }
   }, [intento])
@@ -192,7 +197,7 @@ export function BackgroundStep({ selected, selectedSkills, onSelect }) {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16 text-texto-2">
-        <PokeballSpinner size={18} className="mr-2" /> Cargando backgrounds...
+        <PokeballSpinner size={18} className="mr-2" /> {t('personaje.background.cargando')}
       </div>
     )
   }
@@ -200,11 +205,11 @@ export function BackgroundStep({ selected, selectedSkills, onSelect }) {
   if (loadError) {
     return (
       <div className="py-14 text-center space-y-3">
-        <p className="text-sm font-semibold text-peligro">No se pudieron cargar los backgrounds</p>
+        <p className="text-sm font-semibold text-peligro">{t('personaje.background.errorCarga')}</p>
         <p className="text-xs text-texto-2">{loadError}</p>
         <button onClick={() => { setLoading(true); setLoadError(''); setIntento(n => n + 1) }}
           className="text-sm font-bold text-white bg-acento hover:bg-acento-hover px-4 py-1.5 rounded-lg transition-colors">
-          Reintentar
+          {t('comun:acciones.reintentar')}
         </button>
       </div>
     )
@@ -231,7 +236,7 @@ export function BackgroundStep({ selected, selectedSkills, onSelect }) {
                 <button onClick={() => onSelect(b)}
                   className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                     isSel ? 'bg-acento text-white' : 'bg-relleno text-tinte hover:bg-relleno-2'}`}>
-                  {isSel ? <><Check size={13} /> Seleccionado</> : 'Seleccionar'}
+                  {isSel ? <><Check size={13} /> {t('seleccionado')}</> : t('seleccionar')}
                 </button>
               </div>
 
@@ -244,7 +249,7 @@ export function BackgroundStep({ selected, selectedSkills, onSelect }) {
                 ))}
                 {skills.length > 0 && (
                   <span className="inline-flex items-center gap-1 ml-1">
-                    <span className="text-[12px] font-bold text-white bg-ok rounded px-1.5 py-0.5">prof in</span>
+                    <span className="text-[12px] font-bold text-white bg-ok rounded px-1.5 py-0.5">{i18next.t('modales:PasosOrigen.profIn')}</span>
                     {skills.map((s, i) => (
                       <span key={i} className="text-[12px] font-semibold text-texto">{cap(s)}</span>
                     ))}
@@ -256,7 +261,7 @@ export function BackgroundStep({ selected, selectedSkills, onSelect }) {
 
             {isOpen && (
               <div className="px-4 pb-4 pt-1 border-t border-separador bg-superficie">
-                <p className="text-sm text-texto-2 leading-relaxed whitespace-pre-line">{b.background_description}</p>
+                <p className="text-sm text-texto-2 leading-relaxed whitespace-pre-line">{txt(b, 'background_description')}</p>
                 <div className="mt-3 border-t border-separador pt-3 space-y-3">
                   {/* Feat */}
                   {(b.background_feat_description?.trim() || b.background_feat_benefits?.trim()) && (
@@ -265,7 +270,7 @@ export function BackgroundStep({ selected, selectedSkills, onSelect }) {
                         <p className="text-xs font-bold text-tinte uppercase tracking-wide">{b.background_feat_name}</p>
                       )}
                       {b.background_feat_description?.trim() && (
-                        <p className="text-sm text-texto-2 leading-relaxed whitespace-pre-line">{b.background_feat_description}</p>
+                        <p className="text-sm text-texto-2 leading-relaxed whitespace-pre-line">{txt(b, 'background_feat_description')}</p>
                       )}
                       {b.background_feat_benefits?.trim() && (
                         <p className="text-sm text-texto-2 leading-relaxed whitespace-pre-line">{b.background_feat_benefits}</p>
@@ -276,14 +281,14 @@ export function BackgroundStep({ selected, selectedSkills, onSelect }) {
                   {/* Tool proficiencies */}
                   <ProfBlock
                     name={b.background_tool_proficiencies_name}
-                    description={b.background_tool_proficiencies_description}
+                    description={txt(b, 'background_tool_proficiencies_description')}
                     items={(b.background_tool_proficiencies_values || '').split(',')}
                   />
 
                   {/* Armor proficiencies */}
                   <ProfBlock
                     name={b.background_armor_proficiencies_name}
-                    description={b.background_armor_proficiencies_description}
+                    description={txt(b, 'background_armor_proficiencies_description')}
                     items={[
                       b.background_armor_proficiencies_value_1,
                       b.background_armor_proficiencies_value_2,
@@ -295,7 +300,7 @@ export function BackgroundStep({ selected, selectedSkills, onSelect }) {
                   {/* Weapon proficiencies */}
                   <ProfBlock
                     name={b.background_weapon_proficiencies_name}
-                    description={b.background_weapon_proficiencies_description}
+                    description={txt(b, 'background_weapon_proficiencies_description')}
                   />
                 </div>
               </div>

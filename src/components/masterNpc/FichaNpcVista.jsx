@@ -9,6 +9,9 @@
 //             equipo, sentidos e idiomas, que son informativos
 //   ficha   — la forma común de lib/npcFicha.js (lo editable del NPC)
 import { useState } from 'react'
+import { txt } from '../../lib/txt'
+import i18next from 'i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { Swords, ShieldAlert } from 'lucide-react'
 import Segmentado from '../ui/Segmentado'
 import Ficha from '../ui/Ficha'
@@ -17,12 +20,8 @@ import { ResolvedBonusBadges } from '../featBonoBadges'
 import { STATS, fichaEfectiva, signo } from '../../lib/npcFicha'
 import { accionesDe, calcularAtaque, listaDe, leerAccion, textoDeDano } from '../../lib/npcAcciones'
 
-const PESTANAS = [
-  { valor: 'resumen', etiqueta: 'Resumen' },
-  { valor: 'acciones', etiqueta: 'Acciones' },
-  { valor: 'habilidades', etiqueta: 'Habilidades' },
-  { valor: 'rasgos', etiqueta: 'Rasgos' },
-]
+// Etiquetas en wizard:npc.ficha.pestanas.<valor>
+const PESTANAS = ['resumen', 'acciones', 'habilidades', 'rasgos']
 
 const Titulo = ({ children }) => (
   <h4 className="text-[12px] font-semibold uppercase tracking-[.06em] text-texto-2 mb-1.5">{children}</h4>
@@ -39,6 +38,7 @@ function Parrafo({ texto }) {
 }
 
 function Accion({ accion, monster, efectiva, onAccion, bloqueo }) {
+  const { t } = useTranslation('wizard')
   const c = calcularAtaque(accion, monster, efectiva)
   const sv = accion.salvacion
   return (
@@ -52,23 +52,23 @@ function Accion({ accion, monster, efectiva, onAccion, bloqueo }) {
           </p>
           {c && (
             <p className="text-[13px] mt-0.5 tabular-nums">
-              <span className="font-bold text-tinte">{signo(c.bono)}</span> al ataque
-              <span className="text-texto-2"> ({c.stat.toUpperCase()} + prof)</span>
+              <span className="font-bold text-tinte">{signo(c.bono)}</span> {t('npc.ficha.alAtaque')}
+              <span className="text-texto-2"> {' '}{i18next.t('modales:FichaNpcVista.prof', { v: c.stat.toUpperCase() })}</span>
               {accion.ataque.dano && <> · <span className="font-semibold">{textoDeDano(accion.ataque, c.modDano)}</span></>}
             </p>
           )}
           {sv && (
             <p className="text-[13px] mt-0.5 tabular-nums">
-              Salvación de <b>{sv.atributo}</b> · <b>DC {sv.dc}</b>
-              {sv.dano && <> · <span className="font-semibold">{textoDeDano({ dano: sv.dano })}</span>{sv.mitad && <span className="text-texto-2"> (mitad si la supera)</span>}</>}
+              <Trans t={t} i18nKey="npc.ficha.salvacionDe" values={{ atributo: sv.atributo, dc: sv.dc }} components={{ 1: <b />, 3: <b /> }} />
+              {sv.dano && <> · <span className="font-semibold">{textoDeDano({ dano: sv.dano })}</span>{sv.mitad && <span className="text-texto-2">{t('npc.ficha.mitad')}</span>}</>}
             </p>
           )}
         </div>
         {onAccion && accion.automatica && (
-          <button type="button" onClick={() => onAccion(accion)} disabled={!!bloqueo} title={bloqueo || `Usar ${accion.nombre}`}
+          <button type="button" onClick={() => onAccion(accion)} disabled={!!bloqueo} title={bloqueo || t('npc.ficha.usarNombre', { nombre: accion.nombre })}
             className="shrink-0 inline-flex items-center gap-1 h-[30px] px-3 rounded-full bg-acento hover:bg-acento-hover text-white text-[13px] font-semibold
                        disabled:opacity-40 disabled:cursor-not-allowed">
-            {sv ? <ShieldAlert size={14} /> : <Swords size={14} />} Usar
+            {sv ? <ShieldAlert size={14} /> : <Swords size={14} />} {t('npc.ficha.usar')}
           </button>
         )}
       </div>
@@ -78,6 +78,7 @@ function Accion({ accion, monster, efectiva, onAccion, bloqueo }) {
 }
 
 export default function FichaNpcVista({ nombre, avatar, monster, ficha, hpActual = null, notas = '', onAccion = null, bloqueo = null, pestanaInicial = 'resumen' }) {
+  const { t } = useTranslation('wizard')
   const [tab, setTab] = useState(pestanaInicial)
   const ef = fichaEfectiva(ficha)
   const acciones = accionesDe(monster)
@@ -100,7 +101,7 @@ export default function FichaNpcVista({ nombre, avatar, monster, ficha, hpActual
         <div className="min-w-0">
           <p className="text-[17px] font-bold tracking-[-.02em] truncate">{nombre}</p>
           <p className="text-[13px] text-texto-2 truncate">
-            {monster?.npc_monster_name} · Nivel {ef.nivel}
+            {t('npc.ficha.nivel', { tipo: monster?.npc_monster_name, n: ef.nivel })}
           </p>
           <p className="text-[12px] text-texto-2 truncate">
             {[monster?.npc_monster_creature_type, monster?.npc_monster_size, monster?.npc_monster_sr != null ? `SR ${monster.npc_monster_sr}` : null].filter(Boolean).join(' · ')}
@@ -111,19 +112,19 @@ export default function FichaNpcVista({ nombre, avatar, monster, ficha, hpActual
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 mt-3">
         <Ficha etiqueta="HP" valor={hpActual != null ? `${hpActual}/${ef.hp}` : ef.hp} className={hpActual != null ? '[&_b]:text-base [&_b]:leading-7' : ''} />
         <Ficha etiqueta="AC" valor={ef.ac} />
-        <Ficha etiqueta="Prof." valor={signo(ef.prof)} />
-        <Ficha etiqueta="Iniciativa" valor={signo(ef.initiative)} />
-        <Ficha etiqueta="Velocidad" valor={ef.speed} unidad="ft" />
-        <Ficha etiqueta="Percep. pasiva" valor={ef.pasiva} />
+        <Ficha etiqueta={t('npc.ficha.prof')} valor={signo(ef.prof)} />
+        <Ficha etiqueta={t('npc.ficha.iniciativa')} valor={signo(ef.initiative)} />
+        <Ficha etiqueta={t('npc.ficha.velocidad')} valor={ef.speed} unidad="ft" />
+        <Ficha etiqueta={t('npc.ficha.percepcion')} valor={ef.pasiva} />
       </div>
 
-      <Segmentado opciones={PESTANAS} valor={tab} onChange={setTab} envolver className="mt-3" etiqueta="Secciones de la ficha" />
+      <Segmentado opciones={PESTANAS.map(valor => ({ valor, etiqueta: t(`npc.ficha.pestanas.${valor}`) }))} valor={tab} onChange={setTab} envolver className="mt-3" etiqueta={t('npc.ficha.secciones')} />
 
       <div className="mt-3 space-y-4">
         {tab === 'resumen' && (
           <>
             <div>
-              <Titulo>Características</Titulo>
+              <Titulo>{t('npc.ficha.caracteristicas')}</Titulo>
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                 {STATS.map(k => (
                   <Ficha key={k} etiqueta={k.toUpperCase()} valor={ef.stats[k].score} sub={signo(ef.stats[k].mod)} />
@@ -131,7 +132,7 @@ export default function FichaNpcVista({ nombre, avatar, monster, ficha, hpActual
               </div>
             </div>
             <div>
-              <Titulo>Tiradas de salvación</Titulo>
+              <Titulo>{t('npc.ficha.salvaciones')}</Titulo>
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                 {STATS.map(k => (
                   <div key={k} className="bg-superficie rounded-xl px-2 py-1.5 flex items-center justify-between gap-1.5">
@@ -145,13 +146,13 @@ export default function FichaNpcVista({ nombre, avatar, monster, ficha, hpActual
             </div>
             {(sentidos.length > 0 || idiomas.length > 0) && (
               <div className="text-[13px] space-y-0.5">
-                {sentidos.length > 0 && <p><b>Sentidos:</b> <span className="text-texto-2">{sentidos.join(', ')}</span></p>}
-                {idiomas.length > 0 && <p><b>Idiomas:</b> <span className="text-texto-2">{idiomas.join(', ')}</span></p>}
+                {sentidos.length > 0 && <p><b>{t('npc.ficha.sentidos')}</b> <span className="text-texto-2">{sentidos.join(', ')}</span></p>}
+                {idiomas.length > 0 && <p><b>{t('npc.ficha.idiomas')}</b> <span className="text-texto-2">{idiomas.join(', ')}</span></p>}
               </div>
             )}
             {notas && (
               <div>
-                <Titulo>Notas del DM</Titulo>
+                <Titulo>{t('npc.ficha.notasDm')}</Titulo>
                 <p className="text-[13px] whitespace-pre-wrap">{notas}</p>
               </div>
             )}
@@ -162,21 +163,21 @@ export default function FichaNpcVista({ nombre, avatar, monster, ficha, hpActual
           <>
             {bloqueo && <p className="text-[13px] font-semibold text-aviso">⛔ {bloqueo}</p>}
             <div>
-              <Titulo>Acciones</Titulo>
+              <Titulo>{t('npc.ficha.acciones')}</Titulo>
               {acciones.length === 0
-                ? <p className="text-[13px] text-texto-2">Su plantilla no trae acciones.</p>
+                ? <p className="text-[13px] text-texto-2">{t('npc.ficha.sinAcciones')}</p>
                 : <div className="space-y-1.5">{acciones.map((a, i) => <Accion key={i} accion={a} monster={monster} efectiva={ef} onAccion={onAccion} bloqueo={bloqueo} />)}</div>}
             </div>
             {adicionales.length > 0 && (
               <div>
-                <Titulo>Acciones adicionales</Titulo>
-                <div className="space-y-1.5">{adicionales.map((t, i) => <div key={i} className="bg-superficie rounded-xl px-3 py-2.5"><Parrafo texto={t} /></div>)}</div>
+                <Titulo>{t('npc.ficha.adicionales')}</Titulo>
+                <div className="space-y-1.5">{adicionales.map((tx, i) => <div key={i} className="bg-superficie rounded-xl px-3 py-2.5"><Parrafo texto={tx} /></div>)}</div>
               </div>
             )}
             {reacciones.length > 0 && (
               <div>
-                <Titulo>Reacciones</Titulo>
-                <div className="space-y-1.5">{reacciones.map((t, i) => <div key={i} className="bg-superficie rounded-xl px-3 py-2.5"><Parrafo texto={t} /></div>)}</div>
+                <Titulo>{t('npc.ficha.reacciones')}</Titulo>
+                <div className="space-y-1.5">{reacciones.map((tx, i) => <div key={i} className="bg-superficie rounded-xl px-3 py-2.5"><Parrafo texto={tx} /></div>)}</div>
               </div>
             )}
           </>
@@ -185,7 +186,7 @@ export default function FichaNpcVista({ nombre, avatar, monster, ficha, hpActual
         {tab === 'habilidades' && (
           <>
             <div>
-              <Titulo>Habilidades</Titulo>
+              <Titulo>{t('npc.ficha.habilidades')}</Titulo>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
                 {ef.skills.map(s => (
                   <div key={s.id_skill} className="flex items-center gap-2 min-w-0">
@@ -195,12 +196,12 @@ export default function FichaNpcVista({ nombre, avatar, monster, ficha, hpActual
                   </div>
                 ))}
               </div>
-              {conAlgo.length === 0 && <p className="text-[12px] text-texto-2 mt-1.5">No es competente en ninguna: tira con el modificador pelado.</p>}
+              {conAlgo.length === 0 && <p className="text-[12px] text-texto-2 mt-1.5">{t('npc.ficha.sinCompetencias')}</p>}
             </div>
             <div>
-              <Titulo>Feats</Titulo>
+              <Titulo>{i18next.t('modales:FichaNpcVista.feats')}</Titulo>
               {(ficha.feats || []).length === 0
-                ? <p className="text-[13px] text-texto-2">Sin feats.</p>
+                ? <p className="text-[13px] text-texto-2">{t('npc.ficha.sinFeats')}</p>
                 : <div className="space-y-1.5">
                     {ficha.feats.map((f, i) => (
                       <div key={f.key ?? i} className="bg-superficie rounded-xl px-3 py-2.5">
@@ -211,7 +212,7 @@ export default function FichaNpcVista({ nombre, avatar, monster, ficha, hpActual
                             return String(b.type || '').toLowerCase() === 'healing' && porNivel ? { ...b, value: String(Number(porNivel[1]) * ef.nivel) } : b
                           })} />
                         </div>
-                        {f.feat_benefits && <p className="text-[12px] text-texto-2 leading-snug mt-1">{f.feat_benefits}</p>}
+                        {f.feat_benefits && <p className="text-[12px] text-texto-2 leading-snug mt-1">{txt(f, 'feat_benefits')}</p>}
                       </div>
                     ))}
                   </div>}
@@ -222,22 +223,22 @@ export default function FichaNpcVista({ nombre, avatar, monster, ficha, hpActual
         {tab === 'rasgos' && (
           <>
             <div>
-              <Titulo>Rasgos</Titulo>
+              <Titulo>{t('npc.ficha.rasgos')}</Titulo>
               {rasgos.length === 0
-                ? <p className="text-[13px] text-texto-2">Sin rasgos especiales.</p>
-                : <div className="space-y-1.5">{rasgos.map((t, i) => <div key={i} className="bg-superficie rounded-xl px-3 py-2.5"><Parrafo texto={t} /></div>)}</div>}
+                ? <p className="text-[13px] text-texto-2">{t('npc.ficha.sinRasgos')}</p>
+                : <div className="space-y-1.5">{rasgos.map((tx, i) => <div key={i} className="bg-superficie rounded-xl px-3 py-2.5"><Parrafo texto={tx} /></div>)}</div>}
             </div>
             {equipo.length > 0 && (
               <div>
-                <Titulo>Equipo</Titulo>
+                <Titulo>{t('npc.ficha.equipo')}</Titulo>
                 <div className="flex flex-wrap gap-1.5">
-                  {equipo.map((t, i) => <span key={i} className="text-[13px] bg-superficie rounded-full px-3 py-1">{t}</span>)}
+                  {equipo.map((tx, i) => <span key={i} className="text-[13px] bg-superficie rounded-full px-3 py-1">{tx}</span>)}
                 </div>
               </div>
             )}
             {monster?.npc_monster_notes && (
               <div>
-                <Titulo>Notas de la plantilla</Titulo>
+                <Titulo>{t('npc.ficha.notasPlantilla')}</Titulo>
                 <p className="text-[13px] text-texto-2">{monster.npc_monster_notes}</p>
               </div>
             )}

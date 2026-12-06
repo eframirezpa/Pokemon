@@ -1,4 +1,5 @@
 import Sigla from '../ui/Sigla'
+import i18next from 'i18next'
 import { useState, useEffect, useRef } from 'react'
 import { useAutoConfirmar } from '../../hooks/useAutoConfirmar'
 import { ChevronDown, ChevronUp, X, Ban } from 'lucide-react'
@@ -118,7 +119,7 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
       }).catch(() => null)
       const data = await res?.json().catch(() => ({}))
       if (data && data.applied === false && data.reason === 'max') {
-        setAvisoArma('Ya tienes 2 armas de una mano en uso. Desequipa una primero.')
+        setAvisoArma(i18next.t('sala:CombatePanel.yaTienes2Armas'))
         await recargarArmas(); return
       }
       await recargarArmas()
@@ -132,7 +133,7 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
       method: 'PATCH', body: JSON.stringify({ in_use: !w.personaje_weapon_in_use }),
     }).catch(() => null)
     const data = await res?.json().catch(() => ({}))
-    if (data && data.applied === false && data.reason === 'max') setAvisoArma('Ya tienes 2 armas de una mano en uso. Desequipa una primero.')
+    if (data && data.applied === false && data.reason === 'max') setAvisoArma(i18next.t('sala:CombatePanel.yaTienes2Armas'))
     await recargarArmas()
     if (armaElegida?.id_personaje_weapon === w.id_personaje_weapon && w.personaje_weapon_in_use) { setArmaSel(null); setStatManual(null); setProfManual(null) }
   }
@@ -189,18 +190,18 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
           <h3 className="text-white font-bold text-sm truncate">{title}</h3>
           <div className="flex items-center gap-2 shrink-0">
             {onReturn && (
-              <button onClick={onReturn} title="Regresar a la pokébola" className="text-texto hover:text-tinte transition-colors">
+              <button onClick={onReturn} title={i18next.t('sala:CombatePanel.regresarALaPokebola')} className="text-texto hover:text-tinte transition-colors">
                 <PokeballIcon size={18} />
               </button>
             )}
-            <button onClick={onClose} aria-label="Cerrar" className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 hover:text-texto"><X size={16} strokeWidth={2.4} /></button>
+            <button onClick={onClose} aria-label={i18next.t('sala:CombatePanel.cerrar')} className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 hover:text-texto"><X size={16} strokeWidth={2.4} /></button>
           </div>
         </div>
 
         {bloqueo && (
           <div role="status" className="mb-3 flex items-start gap-2 rounded-xl bg-aviso/15 px-3 py-2 text-[13px] text-aviso">
             <Ban size={16} className="shrink-0 mt-px" />
-            <span><b>No puede actuar.</b> {bloqueo} Ataques, movimientos, items y recursos quedan apagados.</span>
+            <span><b>{i18next.t('sala:CombatePanel.noPuedeActuar')}</b> {i18next.t('sala:CombatePanel.ataquesMovimientosItemsY', { bloqueo })}</span>
           </div>
         )}
 
@@ -258,7 +259,7 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
                 {/* Paralizado: se mueve a la mitad (solo se muestra así; la ficha no cambia) */}
                 {v.speeds.map(([nombre, valor]) => (
                   <div key={nombre} className="flex items-center justify-between gap-2 bg-superficie rounded-lg px-2 py-1 min-w-0"
-                    title={velocidadAMitad(estados) ? `Paralizado: a la mitad (normal ${valor})` : undefined}>
+                    title={velocidadAMitad(estados) ? i18next.t('sala:CombatePanel.paralizadoALaMitad', { valor }) : undefined}>
                     <span className="text-[10px] font-black text-texto-2 uppercase truncate">{nombre}</span>
                     {velocidadAMitad(estados)
                       ? <span className="text-[10px] font-black text-amber-300 shrink-0">⚡ {mitadVelocidad(valor)}</span>
@@ -294,7 +295,7 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
             {/* Sin habilidades (control del entrenador) se muestra solo el título */}
             {skills.length === 0 ? (
               <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest mb-1.5">
-                {recursos ? <>Bonus <span className="text-texto-2 normal-case">· {recursosTitulo}</span></> : 'Moves'}
+                {recursos ? <>{i18next.t('sala:CombatePanel.bonus')}{' '} <span className="text-texto-2 normal-case">· {recursosTitulo}</span></> : i18next.t('sala:CombatePanel.moves')}
               </p>
             ) : (
               <div role="tablist" className="flex flex-wrap items-center gap-[2px] p-0.5 rounded-[9px] bg-relleno mb-2">
@@ -386,7 +387,7 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
                   const salv = st.mod + (st.prof ? (Number(v.prof) || 0) : 0)
                   return (
                     <div key={st.key}
-                      title={st.prof ? `Proficiente: ${st.mod >= 0 ? `+${st.mod}` : st.mod} de ${st.key} y +${Number(v.prof) || 0} de proficiencia` : undefined}
+                      title={st.prof ? i18next.t('sala:CombatePanel.proficienteDeYDe', { v: st.mod >= 0 ? `+${st.mod}` : st.mod, key: st.key, v2: Number(v.prof) || 0 }) : undefined}
                       className={`flex items-center justify-between gap-1 rounded-lg px-2 py-1.5 min-w-0 border ${
                         st.prof ? 'bg-green-900/40 border-ok' : 'bg-superficie border-transparent'}`}>
                       <span className={`text-[10px] font-black uppercase shrink-0 ${st.prof ? 'text-green-300' : 'text-texto-2'}`}>{st.key}</span>
@@ -423,7 +424,7 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
             {recursos && (
               <div className={`${tabPanel !== 'moves' ? 'hidden' : ''}`}>
             {recursos.length === 0 && recursosFeat.length === 0 && recursosRasgos.length === 0 && especialidades.length === 0 ? (
-              <p className="text-[12px] text-texto-2 italic">Sin nada por ahora.</p>
+              <p className="text-[12px] text-texto-2 italic">{i18next.t('sala:CombatePanel.sinNadaPorAhora')}</p>
             ) : (
               <div className="space-y-1">
                 {recursos.map(r => (
@@ -457,7 +458,7 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
         {/* Efectividad de tipo (solo para el Pokémon) */}
         {v.typeId1 != null && (
           <div className="mt-3 border-t border-separador pt-3">
-            <TypeEffectivenessView typeId1={v.typeId1} typeId2={v.typeId2} dark showTypes />
+            <TypeEffectivenessView typeId1={v.typeId1} typeId2={v.typeId2} dark showTypes resisteExtra={v.resistenciaRuta} />
           </div>
         )}
       </div>
@@ -478,13 +479,13 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
             <div className="px-4 py-3 border-b border-separador flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <h4 className="font-bold text-white text-sm truncate">{abilityInfo.ability_name}</h4>
-                <span className="text-[12px] font-bold text-white rounded px-1.5 py-0.5 shrink-0" style={{ backgroundColor: '#7C3AED' }}>pasiva</span>
+                <span className="text-[12px] font-bold text-white rounded px-1.5 py-0.5 shrink-0" style={{ backgroundColor: '#7C3AED' }}>{i18next.t('sala:CombatePanel.pasiva')}</span>
               </div>
               <button onClick={() => setAbilityInfo(null)} className="text-texto-2 hover:text-white shrink-0"><X size={16} /></button>
             </div>
             <div className="px-4 py-3">
               <p className="text-xs text-texto leading-relaxed">
-                {abilityInfo.ability_description || 'Sin descripción.'}
+                {abilityInfo.ability_description || i18next.t('sala:CombatePanel.sinDescripcion')}
               </p>
             </div>
           </div>

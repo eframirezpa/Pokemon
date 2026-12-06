@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { txt } from '../lib/txt'
+import i18next from 'i18next'
 import { apiFetch } from '../api'
 import PokeballSpinner from './PokeballSpinner'
 
@@ -33,7 +35,7 @@ export default function WeaponPanel({ personajeId, profs = null }) {
         mapa[pr.weapon_property_id] = { name: pr.weapon_property_name, description: pr.weapon_property_description }
       }
       setProps(mapa)
-    }).catch(() => { if (vivo) { setArmas([]); setError('No se pudo cargar el arma') } })
+    }).catch(() => { if (vivo) { setArmas([]); setError(i18next.t('ficha:WeaponPanel.noSePudoCargar')) } })
     return () => { vivo = false }
   }, [personajeId])
 
@@ -44,14 +46,14 @@ export default function WeaponPanel({ personajeId, profs = null }) {
   ].filter(Boolean).map(id => props[id] || { name: String(id), description: '' })
 
   if (armas === null) {
-    return <p className="text-[12px] text-texto-2 flex items-center gap-1.5"><PokeballSpinner size={12} /> Cargando…</p>
+    return <p className="text-[12px] text-texto-2 flex items-center gap-1.5"><PokeballSpinner size={12} /> {' '}{i18next.t('ficha:WeaponPanel.cargando')}</p>
   }
   if (error) return <p className="text-[12px] text-tinte font-medium">{error}</p>
 
   return (
     <div className="space-y-1">
       {armas.length === 0 ? (
-        <p className="text-[12px] text-texto-2 italic">Ninguna arma equipada.</p>
+        <p className="text-[12px] text-texto-2 italic">{i18next.t('ficha:WeaponPanel.ningunaArmaEquipada')}</p>
       ) : armas.map(w => {
         const open = abierto === w.id_personaje_weapon
         const prof = profs ? profs.isWeaponProf(w) : !!w.personaje_weapon_prof
@@ -66,15 +68,15 @@ export default function WeaponPanel({ personajeId, profs = null }) {
               {/* Igual que en Stats y Saves: el verde marca la proficiencia */}
               <span className={`shrink-0 text-[10px] font-bold uppercase tracking-wide rounded px-1.5 py-0.5 border ${
                 prof ? 'text-green-300 bg-green-900/40 border-ok' : 'text-texto-2 bg-superficie border-separador'}`}>
-                {prof ? 'prof' : 'no prof'}
+                {prof ? i18next.t('ficha:WeaponPanel.prof') : i18next.t('ficha:WeaponPanel.noProf')}
               </span>
             </div>
 
             {/* Lo que se consulta al atacar, siempre a la vista */}
             <div className="flex flex-wrap items-center gap-1 mt-1">
-              {dano && <Dato label="Daño" value={dano} />}
-              {w.weapon_type_range    && <Dato label="Rango" value={w.weapon_type_range} />}
-              {w.weapon_type_hand_use && <Dato label="Manos" value={w.weapon_type_hand_use} />}
+              {dano && <Dato label={i18next.t('ficha:WeaponPanel.dano')} value={dano} />}
+              {w.weapon_type_range    && <Dato label={i18next.t('ficha:WeaponPanel.rango')} value={w.weapon_type_range} />}
+              {w.weapon_type_hand_use && <Dato label={i18next.t('ficha:WeaponPanel.manos')} value={w.weapon_type_hand_use} />}
             </div>
 
             {open && (
@@ -93,7 +95,7 @@ export default function WeaponPanel({ personajeId, profs = null }) {
                   </div>
                 )}
                 {w.weapon_type_description && (
-                  <p className="text-[12px] text-texto-2 leading-relaxed">{w.weapon_type_description}</p>
+                  <p className="text-[12px] text-texto-2 leading-relaxed">{txt(w, 'weapon_type_description')}</p>
                 )}
               </div>
             )}

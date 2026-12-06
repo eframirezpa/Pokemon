@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import i18next from 'i18next'
 import { useAutoConfirmar } from '../../hooks/useAutoConfirmar'
 import { ShieldAlert, Swords, Check, X as Equis } from 'lucide-react'
 import { apiFetch } from '../../api'
@@ -54,7 +55,7 @@ export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAu
   const det = pk ? detalles[pk.master_pokemon_id] : null
   const fichaNpc = npc ? fichasNpc[npc.master_npc_id] : null
   const npcListo = !!fichaNpc && !fichaNpc.error
-  const nombreObj = pk ? (pk.hidden ? 'el Pokémon' : pk.name) : npc ? (npc.hidden ? 'alguien' : npc.name) : 'el objetivo'
+  const nombreObj = pk ? (pk.hidden ? i18next.t('sala:ResolverAtaques.elPokemon') : pk.name) : npc ? (npc.hidden ? 'alguien' : npc.name) : i18next.t('sala:ResolverAtaques.elObjetivo')
 
   // Acertó con un proyectil con efecto: antes de cerrar, el paso del efecto.
   // Los efectos solo narrativos (humo, marcas…) van al registro.
@@ -101,15 +102,15 @@ export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAu
     const ent = pk || npc
     if (!em || !ent) return ''
     const nombreE = etiquetaEstado(em.estado).toLowerCase()
-    if (!em.auto) return ` · ${nombreE}: revísalo a mano (${em.motivo})`
+    if (!em.auto) return i18next.t('sala:ResolverAtaques.revisaloAMano', { nombreE, motivo: em.motivo })
     // Tirada de ataque Y salvación aparte para el estado: esa salvación no se tiró
-    if (a.ataque != null && a.dificultad != null) return ` · ${nombreE}: pide su salvación aparte, revísalo a mano`
+    if (a.ataque != null && a.dificultad != null) return i18next.t('sala:ResolverAtaques.pideSuSalvacionAparte', { nombreE })
     const cs = clavesEstados(ent.estados)
-    if (pk && estadosInmunes([pk.type1, pk.type2]).includes(em.estado)) return ` · es inmune a ${nombreE} por su tipo`
-    if (cs.includes(em.estado)) return ` · ya estaba ${nombreE}`
-    if (enGracia(ent.estadosMeta, em.estado)) return ` · se acaba de recuperar: todavía no puede quedar ${nombreE}`
+    if (pk && estadosInmunes([pk.type1, pk.type2]).includes(em.estado)) return i18next.t('sala:ResolverAtaques.esInmuneAPor', { nombreE })
+    if (cs.includes(em.estado)) return i18next.t('sala:ResolverAtaques.yaEstaba', { nombreE })
+    if (enGracia(ent.estadosMeta, em.estado)) return i18next.t('sala:ResolverAtaques.seAcabaDeRecuperar', { nombreE })
     const nv = leerEstados(ent.estados).find(e => !esVolatil(e.clave))
-    if (!esVolatil(em.estado) && nv) return ` · ya está ${nv.label.toLowerCase()}: no puede quedar ${nombreE}`
+    if (!esVolatil(em.estado) && nv) return i18next.t('sala:ResolverAtaques.yaEstaNoPuede', { v: nv.label.toLowerCase(), nombreE })
     // Congelado: DC 10 + la proficiencia de quien lo congela
     onEstado?.(pk ? 'pokemon' : 'npc', ent.uid, alternarEstado(cs, em.estado), { dc: 10 + (Number(a.prof) || 2) })
     return ` · queda ${nombreE}`
@@ -118,7 +119,13 @@ export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAu
   // Termina un ataque: resta la vida si acertó, registro, aviso al jugador.
   // estado: false cuando el objetivo superó la salvación (no le entra el estado)
   const finalizar = (a, acierto, dano, extra = '', { fuego = a.moveType === 'Fire', estado = true } = {}) => {
-    const final = Math.max(0, Math.floor(Number(dano) || 0))
+    let final = Math.max(0, Math.floor(Number(dano) || 0))
+    // Collector nv 9 (Disciplined Strikes): el jugador pidió no debilitarlo
+    const hpPk = pk ? Number(pk.hp_current) : NaN
+    if (acierto && a.noLetal && pk && hpPk > 0 && final >= hpPk) {
+      final = hpPk - 1
+      extra = i18next.t('sala:ResolverAtaques.quedaEn1Hp', { extra })
+    }
     if (acierto && estado) extra = `${extra}${estadoDelMovimiento(a)}`
     // Movimiento con duración: recordatorio sobre el objetivo
     if (acierto && a.efecto?.rondas && (pk || npc)) {
@@ -132,16 +139,16 @@ export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAu
     const ent = pk || npc
     if (acierto && final > 0 && fuego && ent && clavesEstados(ent.estados).includes('congelado')) {
       onEstado?.(pk ? 'pokemon' : 'npc', ent.uid, clavesEstados(ent.estados).filter(c => c !== 'congelado'))
-      extra = `${extra} · el fuego lo descongela`
+      extra = i18next.t('sala:ResolverAtaques.elFuegoLoDescongela', { extra })
     }
     if (acierto && final > 0 && danoAuto) {
       if (pk) onHpPokemon(pk.uid, -final)
       else if (npc) onHpNpc(npc.uid, -final)
     }
-    const conDano = acierto && final > 0 ? ` · ${final} de daño` : ''
-    anunciar(`Resultado: ${a.quien} ${acierto ? 'acertó a' : 'falló contra'} ${nombreObj}${extra}${conDano}`)
+    const conDano = acierto && final > 0 ? i18next.t('sala:ResolverAtaques.deDano', { final }) : ''
+    anunciar(`Resultado: ${a.quien} ${acierto ? i18next.t('sala:ResolverAtaques.acertoA') : i18next.t('sala:ResolverAtaques.falloContra')} ${nombreObj}${extra}${conDano}`)
     responder({ id: a.id, user_id: a.user_id, acierto,
-      texto: acierto ? `¡Acertaste a ${nombreObj}!${final > 0 ? ` ${final} de daño` : ''}${extra}` : `Fallaste contra ${nombreObj}${extra}` })
+      texto: acierto ? `¡Acertaste a ${nombreObj}!${final > 0 ? i18next.t('sala:ResolverAtaques.deDano2', { final }) : ''}${extra}` : `Fallaste contra ${nombreObj}${extra}` })
     // procesando se queda con este id (son únicos): aunque la cola tarde un
     // render en soltarlo, no se resuelve dos veces
     procesando.current = a.id
@@ -172,7 +179,7 @@ export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAu
     if (!npc || npc.master_npc_id == null || fichasNpc[npc.master_npc_id]) return
     let vigente = true
     const id = npc.master_npc_id
-    apiFetch(`/master/npc/${id}`).then(r => (r.ok ? r.json() : Promise.reject(new Error('sin ficha'))))
+    apiFetch(`/master/npc/${id}`).then(r => (r.ok ? r.json() : Promise.reject(new Error(i18next.t('sala:ResolverAtaques.sinFicha')))))
       .then(d => {
         if (!vigente) return
         const ef = fichaEfectiva(fichaDeDetalle(d))
@@ -187,7 +194,7 @@ export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAu
     if (!actual || procesando.current === actual.id) return
     if (!pk && !npc) {
       procesando.current = actual.id
-      responder({ id: actual.id, user_id: actual.user_id, acierto: false, texto: 'El objetivo ya no está en el campo' })
+      responder({ id: actual.id, user_id: actual.user_id, acierto: false, texto: i18next.t('sala:ResolverAtaques.elObjetivoYaNo') })
       consumir(actual.id)
       return
     }
@@ -225,19 +232,19 @@ export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAu
     const { dano } = danoContra(actual)
     return (
       <Hoja z="z-[124]" ancho="sm:max-w-sm"
-        titulo={<span className="flex items-center gap-2"><Swords size={18} className="text-tinte" /> ¿Acertó?</span>}>
+        titulo={<span className="flex items-center gap-2"><Swords size={18} className="text-tinte" /> {' '}{i18next.t('sala:ResolverAtaques.acerto')}</span>}>
         <p className="text-[15px]">
-          <b>{actual.quien}</b> atacó a <b>{npc.name}</b> con {actual.move}
-          {actual.ataque != null && <> · ataque <b className="tabular-nums">{actual.ataque}</b></>}
+          <b>{actual.quien}</b> {' '}{i18next.t('sala:ResolverAtaques.atacoA')}{' '} <b>{npc.name}</b> {' '}{i18next.t('sala:ResolverAtaques.con', { move: actual.move })}
+          {actual.ataque != null && <> {' '}{i18next.t('sala:ResolverAtaques.ataque')}{' '} <b className="tabular-nums">{actual.ataque}</b></>}
           {actual.dificultad != null && <> · DC <b className="tabular-nums">{actual.dificultad}</b> ({actual.saveAttr})</>}
-          {actual.critico && ' · ¡crítico!'}
+          {actual.critico && i18next.t('sala:ResolverAtaques.critico')}
         </p>
         <p className="text-[13px] text-texto-2 mt-1">
-          No se pudo leer la ficha de este NPC: decide tú.{dano > 0 && ` Si acertó, ${danoAuto ? 'se le restan' : 'se anuncian'} ${dano} de daño.`}
+          {i18next.t('sala:ResolverAtaques.noSePudoLeer')}{dano > 0 && ` Si acertó, ${danoAuto ? i18next.t('sala:ResolverAtaques.seLeRestan') : i18next.t('sala:ResolverAtaques.seAnuncian')} ${dano} de daño.`}
         </p>
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <Boton variante="tintado" onClick={() => terminar(actual, false, 0)}><Equis size={16} /> Falló</Boton>
-          <Boton onClick={() => terminar(actual, true, dano)}><Check size={16} /> Acertó</Boton>
+          <Boton variante="tintado" onClick={() => terminar(actual, false, 0)}><Equis size={16} /> {' '}{i18next.t('sala:ResolverAtaques.fallo')}</Boton>
+          <Boton onClick={() => terminar(actual, true, dano)}><Check size={16} /> {' '}{i18next.t('sala:ResolverAtaques.acerto2')}</Boton>
         </div>
       </Hoja>
     )
@@ -262,44 +269,44 @@ function SalvacionDm({ a, nombre, estados, bono, nombreObj, dano, danoAuto, term
   const valido = Number.isInteger(n) && n >= 1 && n <= 20
   const total = valido ? n + bono : null
   const supera = total != null ? total >= Number(a.dificultad) : null
-  const tirada = valido ? ` (salvación ${total})` : ''
+  const tirada = valido ? i18next.t('sala:ResolverAtaques.salvacion', { total }) : ''
   const aplicarFallo = () => terminar(a, true, dano.dano, `${tirada}${dano.extra}`)
   // Con el dado de la app, si la falla se aplica solo; si la supera decide el DM
   const auto = useAutoConfirmar(supera === false, aplicarFallo, 1100)
   return (
     <Hoja z="z-[124]" ancho="sm:max-w-sm"
-      titulo={<span className="flex items-center gap-2"><ShieldAlert size={18} className="text-aviso" /> Salvación de {nombre}</span>}>
+      titulo={<span className="flex items-center gap-2"><ShieldAlert size={18} className="text-aviso" /> {' '}{i18next.t('sala:ResolverAtaques.salvacionDe', { nombre })}</span>}>
       <p className="text-[15px]">
-        <b>{a.quien}</b> usó <b>{a.move}</b>: {nombre} tira salvación de <b>{attr}</b> contra <b>DC {a.dificultad}</b>.
+        <b>{a.quien}</b> {' '}{i18next.t('sala:ResolverAtaques.uso')}{' '} <b>{a.move}</b>{i18next.t('sala:ResolverAtaques.tiraSalvacionDe', { nombre })}{' '} <b>{attr}</b> {' '}{i18next.t('sala:ResolverAtaques.contra')}{' '} <b>DC {a.dificultad}</b>.
       </p>
       <AvisoDesventaja motivo={desv} className="mt-3" />
       <div className="mt-4 flex items-center justify-center gap-2">
         <input type="number" min={1} max={20} inputMode="numeric" value={d20} placeholder="1d20"
-          onChange={e => { auto.desarmar(); setD20(e.target.value) }} aria-label="Resultado del d20"
+          onChange={e => { auto.desarmar(); setD20(e.target.value) }} aria-label={i18next.t('sala:ResolverAtaques.resultadoDelD20')}
           className="w-20 h-12 rounded-xl bg-relleno text-center text-[22px] font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-tinte/50" />
-        <BotonDado notacion="1d20" etiqueta={`Salvación de ${attr}`} usar="dado" onResultado={v => { setD20(String(v)); auto.armar() }} className="!w-12 !h-12 !rounded-xl"
+        <BotonDado notacion="1d20" etiqueta={i18next.t('sala:ResolverAtaques.salvacionDe2', { attr })} usar="dado" onResultado={v => { setD20(String(v)); auto.armar() }} className="!w-12 !h-12 !rounded-xl"
           modo={desv ? 'desventaja' : null} motivo={desv} />
         <span className="text-[22px] font-bold tabular-nums text-texto-2">{signo(bono)}</span>
       </div>
       {supera != null && (
         <p className={`mt-3 rounded-xl px-3 py-2 text-[15px] font-semibold text-center ${supera ? 'bg-ok/15 text-ok' : 'bg-peligro/15 text-peligro'}`}>
-          {total}: {supera ? 'la superó' : 'la falló'}
+          {total}: {supera ? i18next.t('sala:ResolverAtaques.laSupero') : i18next.t('sala:ResolverAtaques.laFallo')}
         </p>
       )}
       {supera === false && (
         <div className="mt-3">
           <Boton tamano="lg" onClick={aplicarFallo}>
-            {dano.dano > 0 ? `${danoAuto ? 'Aplicar' : 'Anunciar'} ${dano.dano} de daño` : 'Aplicar el efecto'}
+            {dano.dano > 0 ? `${danoAuto ? i18next.t('sala:ResolverAtaques.aplicar') : i18next.t('sala:ResolverAtaques.anunciar')} ${dano.dano} de daño` : i18next.t('sala:ResolverAtaques.aplicarElEfecto')}
           </Boton>
         </div>
       )}
       {supera === true && (
         <div className="mt-3">
-          <p className="text-[12px] font-semibold uppercase tracking-[.06em] text-texto-2 mb-1.5">La superó: ¿qué le hace?</p>
+          <p className="text-[12px] font-semibold uppercase tracking-[.06em] text-texto-2 mb-1.5">{i18next.t('sala:ResolverAtaques.laSuperoQueLe')}</p>
           <div className="grid grid-cols-3 gap-2">
-            <Boton variante="tintado" onClick={() => terminar(a, true, dano.dano, `${tirada}${dano.extra}`, { estado: false })}>Completo</Boton>
-            <Boton variante="tintado" onClick={() => terminar(a, true, Math.floor(dano.dano / 2), `${tirada} · mitad`, { estado: false })}>Mitad</Boton>
-            <Boton variante="tintado" onClick={() => terminar(a, false, 0, tirada)}>Nada</Boton>
+            <Boton variante="tintado" onClick={() => terminar(a, true, dano.dano, `${tirada}${dano.extra}`, { estado: false })}>{i18next.t('sala:ResolverAtaques.completo')}</Boton>
+            <Boton variante="tintado" onClick={() => terminar(a, true, Math.floor(dano.dano / 2), `${tirada} · mitad`, { estado: false })}>{i18next.t('sala:ResolverAtaques.mitad')}</Boton>
+            <Boton variante="tintado" onClick={() => terminar(a, false, 0, tirada)}>{i18next.t('sala:ResolverAtaques.nada')}</Boton>
           </div>
         </div>
       )}
@@ -362,12 +369,12 @@ function EfectoProyectil({ pend, pk, npc, det, efect, fichaNpc = null, nombreObj
   const desv = desventajaSalvacion(clavesEnt, attr)
 
   const aplicar = () => {
-    const partes = [` · ${a.proyectil.nombre}: salvación de ${attr} ${total} contra DC ${ef.dc} (${supera ? 'la superó' : 'la falló'})`]
+    const partes = [` · ${a.proyectil.nombre}: salvación de ${attr} ${total} contra DC ${ef.dc} (${supera ? i18next.t('sala:ResolverAtaques.laSupero') : i18next.t('sala:ResolverAtaques.laFallo')})`]
     if (ef.dano) partes.push(`${danoExtra} de daño de ${ef.tipoDano}${supera && ef.mitad ? ' (mitad)' : ''}${relTexto}`)
     if (ef.estado && !supera) {
-      if (inmune) partes.push(`es inmune a ${etiquetaDe(ef.estado).toLowerCase()} por su tipo`)
-      else if (gracia) partes.push(`se acaba de recuperar: no puede volver a quedar ${etiquetaDe(ef.estado).toLowerCase()} todavía`)
-      else if (actualEstado && actualEstado.clave !== ef.estado) partes.push(`ya está ${actualEstado.label.toLowerCase()}: no puede quedar ${etiquetaDe(ef.estado).toLowerCase()}`)
+      if (inmune) partes.push(i18next.t('sala:ResolverAtaques.esInmuneAPor2', { v: etiquetaDe(ef.estado).toLowerCase() }))
+      else if (gracia) partes.push(i18next.t('sala:ResolverAtaques.seAcabaDeRecuperar2', { v: etiquetaDe(ef.estado).toLowerCase() }))
+      else if (actualEstado && actualEstado.clave !== ef.estado) partes.push(i18next.t('sala:ResolverAtaques.yaEstaNoPuede2', { v: actualEstado.label.toLowerCase(), v2: etiquetaDe(ef.estado).toLowerCase() }))
       else if (!actualEstado) { onEstado?.(tipo, ent.uid, [...clavesEnt, ef.estado]); partes.push(`queda ${etiquetaDe(ef.estado).toLowerCase()}`) }
     }
     if (ef.curaEstado && supera && actualEstado?.clave === ef.curaEstado) {
@@ -375,7 +382,7 @@ function EfectoProyectil({ pend, pk, npc, det, efect, fichaNpc = null, nombreObj
       partes.push(ef.supera)
     }
     if (ef.falla && !ef.estado && !supera) partes.push(ef.falla)
-    if (ef.area) partes.push(`también afecta a ${ef.area} (lo resuelve el DM)`)
+    if (ef.area) partes.push(i18next.t('sala:ResolverAtaques.tambienAfectaALo', { area: ef.area }))
     finalizar(a, true, (Number(danoBase) || 0) + danoExtra, `${extraBase}${partes.join(' · ')}`,
       { fuego: a.moveType === 'Fire' || (ef.tipoDano === 'Fire' && danoExtra > 0) })
   }
@@ -388,38 +395,37 @@ function EfectoProyectil({ pend, pk, npc, det, efect, fichaNpc = null, nombreObj
     <Hoja z="z-[124]" ancho="sm:max-w-sm"
       titulo={<span className="flex items-center gap-2"><ShieldAlert size={18} className="text-aviso" /> {a.proyectil.nombre}</span>}>
       <p className="text-[15px]">
-        <b>{a.quien}</b> acertó a <b>{nombreObj}</b>{Number(danoBase) > 0 && <> ({danoBase} de daño)</>}. El proyectil pide
-        salvación de <b>{attr}</b> contra <b>DC {ef.dc}</b>.
+        <b>{a.quien}</b> {' '}{i18next.t('sala:ResolverAtaques.acertoA')}{' '} <b>{nombreObj}</b>{Number(danoBase) > 0 && <> {' '}{i18next.t('sala:ResolverAtaques.deDano3', { danoBase })}</>}{i18next.t('sala:ResolverAtaques.elProyectilPideSalvacion')}{' '} <b>{attr}</b> {' '}{i18next.t('sala:ResolverAtaques.contra')}{' '} <b>DC {ef.dc}</b>.
       </p>
-      {ef.area && <p className="text-[12px] text-texto-2 mt-1">También afecta a {ef.area}: eso lo resuelves a mano.</p>}
+      {ef.area && <p className="text-[12px] text-texto-2 mt-1">{i18next.t('sala:ResolverAtaques.tambienAfectaAEso', { area: ef.area })}</p>}
       <AvisoDesventaja motivo={desv} className="mt-3" />
       <div className="mt-4 flex items-center justify-center gap-2">
         <input type="number" min={1} max={20} inputMode="numeric" value={d20} placeholder="1d20"
-          onChange={e => { auto.desarmar(); setD20(e.target.value) }} aria-label="Resultado del d20"
+          onChange={e => { auto.desarmar(); setD20(e.target.value) }} aria-label={i18next.t('sala:ResolverAtaques.resultadoDelD20')}
           className="w-20 h-12 rounded-xl bg-relleno text-center text-[22px] font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-tinte/50" />
-        <BotonDado notacion="1d20" etiqueta={`Salvación de ${attr}`} usar="dado" onResultado={v => { setD20(String(v)); auto.armar() }} className="!w-12 !h-12 !rounded-xl"
+        <BotonDado notacion="1d20" etiqueta={i18next.t('sala:ResolverAtaques.salvacionDe2', { attr })} usar="dado" onResultado={v => { setD20(String(v)); auto.armar() }} className="!w-12 !h-12 !rounded-xl"
           modo={desv ? 'desventaja' : null} motivo={desv} />
         {bonoPk != null
           ? <span className="text-[22px] font-bold tabular-nums text-texto-2">{signo(bono)}</span>
-          : <input type="number" value={bonoNpc} onChange={e => setBonoNpc(e.target.value)} aria-label="Bono de salvación del NPC"
-              title="Bono de salvación del NPC"
+          : <input type="number" value={bonoNpc} onChange={e => setBonoNpc(e.target.value)} aria-label={i18next.t('sala:ResolverAtaques.bonoDeSalvacionDel')}
+              title={i18next.t('sala:ResolverAtaques.bonoDeSalvacionDel')}
               className="w-16 h-12 rounded-xl bg-relleno text-center text-[18px] font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-tinte/50" />}
       </div>
       {supera != null && (
         <p className={`mt-3 rounded-xl px-3 py-2 text-[15px] font-semibold text-center ${supera ? 'bg-ok/15 text-ok' : 'bg-peligro/15 text-peligro'}`}>
-          {total}: {supera ? 'la superó' : 'la falló'}
+          {total}: {supera ? i18next.t('sala:ResolverAtaques.laSupero') : i18next.t('sala:ResolverAtaques.laFallo')}
         </p>
       )}
       {ef.dano && supera != null && (
         <div className="mt-3">
           <p className="text-[12px] font-semibold uppercase tracking-[.06em] text-texto-2 mb-1.5 text-center">
-            Daño de {ef.tipoDano} · {ef.dano}{supera && ef.mitad ? ' · mitad' : ''}
+            {i18next.t('sala:ResolverAtaques.danoDe', { tipoDano: ef.tipoDano, dano: ef.dano })}{supera && ef.mitad ? i18next.t('sala:ResolverAtaques.mitad2') : ''}
           </p>
           <div className="flex items-center justify-center gap-2">
             <input type="number" min={2} max={16} inputMode="numeric" value={extraDados} placeholder={ef.dano}
-              onChange={e => { auto.desarmar(); setExtraDados(e.target.value) }} aria-label={`Daño de ${ef.tipoDano}`}
+              onChange={e => { auto.desarmar(); setExtraDados(e.target.value) }} aria-label={i18next.t('sala:ResolverAtaques.danoDe2', { tipoDano: ef.tipoDano })}
               className="w-20 h-12 rounded-xl bg-relleno text-center text-[22px] font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-tinte/50" />
-            <BotonDado notacion={ef.dano} etiqueta={`Daño de ${ef.tipoDano}`} usar="dado" onResultado={v => { setExtraDados(String(v)); auto.armar() }} className="!w-12 !h-12 !rounded-xl" />
+            <BotonDado notacion={ef.dano} etiqueta={i18next.t('sala:ResolverAtaques.danoDe2', { tipoDano: ef.tipoDano })} usar="dado" onResultado={v => { setExtraDados(String(v)); auto.armar() }} className="!w-12 !h-12 !rounded-xl" />
             <span className="text-[22px] font-bold tabular-nums text-peligro">= {extraValido && extraDados !== '' ? danoExtra : '—'}</span>
           </div>
           {relTexto && <p className="text-center text-[12px] text-texto-2 mt-1">{relTexto.replace(/[()]/g, '')}</p>}
@@ -427,24 +433,24 @@ function EfectoProyectil({ pend, pk, npc, det, efect, fichaNpc = null, nombreObj
       )}
       {supera === false && ef.estado && (
         <p className="mt-3 text-[13px] text-texto-2 text-center">
-          {inmune ? `Es inmune a ${etiquetaDe(ef.estado).toLowerCase()} por su tipo.`
-            : gracia ? 'Se acaba de recuperar: todavía no puede volver a sufrirlo.'
-            : actualEstado && actualEstado.clave !== ef.estado ? `Ya está ${actualEstado.label.toLowerCase()}: solo puede tener un estado.`
-            : `Queda ${etiquetaDe(ef.estado).toLowerCase()}.`}
+          {inmune ? i18next.t('sala:ResolverAtaques.esInmuneAPor3', { v: etiquetaDe(ef.estado).toLowerCase() })
+            : gracia ? i18next.t('sala:ResolverAtaques.seAcabaDeRecuperar3')
+            : actualEstado && actualEstado.clave !== ef.estado ? i18next.t('sala:ResolverAtaques.yaEstaSoloPuede', { v: actualEstado.label.toLowerCase() })
+            : i18next.t('sala:ResolverAtaques.queda', { v: etiquetaDe(ef.estado).toLowerCase() })}
         </p>
       )}
-      {supera === false && ef.falla && !ef.estado && <p className="mt-3 text-[13px] text-texto-2 text-center">Si falla: {ef.falla}.</p>}
+      {supera === false && ef.falla && !ef.estado && <p className="mt-3 text-[13px] text-texto-2 text-center">{i18next.t('sala:ResolverAtaques.siFalla', { falla: ef.falla })}</p>}
       {supera === true && ef.curaEstado && (
         <p className="mt-3 text-[13px] text-texto-2 text-center">
-          {actualEstado?.clave === ef.curaEstado ? `Se le quita: ${actualEstado.label.toLowerCase()}.` : 'No tenía ese estado: no pasa nada.'}
+          {actualEstado?.clave === ef.curaEstado ? i18next.t('sala:ResolverAtaques.seLeQuita', { v: actualEstado.label.toLowerCase() }) : i18next.t('sala:ResolverAtaques.noTeniaEseEstado')}
         </p>
       )}
       <div className="mt-4 grid grid-cols-2 gap-2">
-        <Boton variante="tintado" onClick={() => finalizar(a, true, danoBase, `${extraBase} · ${a.proyectil.nombre}: efecto sin resolver`)}>
-          Omitir efecto
+        <Boton variante="tintado" onClick={() => finalizar(a, true, danoBase, i18next.t('sala:ResolverAtaques.efectoSinResolver', { extraBase, nombre: a.proyectil.nombre }))}>
+          {i18next.t('sala:ResolverAtaques.omitirEfecto')}
         </Boton>
         <Boton disabled={!puedeAplicar} onClick={aplicar}>
-          {danoAuto ? 'Aplicar' : 'Anunciar'}
+          {danoAuto ? i18next.t('sala:ResolverAtaques.aplicar') : i18next.t('sala:ResolverAtaques.anunciar')}
         </Boton>
       </div>
     </Hoja>

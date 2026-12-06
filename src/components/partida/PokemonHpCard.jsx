@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import i18next from 'i18next'
 import { Smartphone } from 'lucide-react'
 import { POKEBALL_SPRITE, hpPct, hpColor, TYPE_COLORS } from '../../lib/partidaShared'
 import { TypeBadge, MysteryMark } from './TypeBadge'
@@ -117,7 +118,7 @@ export function PokemonHpCard({ p, onPokeball = null, ballSprite = null, onPoked
         <span className="font-bold text-texto text-sm truncate max-w-full bg-superficie border border-separador rounded-lg px-2 py-0.5 shadow-sm">
           {hidden ? '???' : p.name}
         </span>
-        <img src={POKEBALL_SPRITE} alt={hidden ? 'Pokémon en la pokébola' : `${p.name} en la pokébola`}
+        <img src={POKEBALL_SPRITE} alt={hidden ? i18next.t('sala:PokemonHpCard.pokemonEnLaPokebola') : i18next.t('sala:PokemonHpCard.enLaPokebola', { name: p.name })}
           className="w-16 h-16 object-contain animate-pokeball-wobble drop-shadow-lg"
           onError={e => { e.target.style.opacity = '0.3' }} />
       </div>
@@ -132,17 +133,17 @@ export function PokemonHpCard({ p, onPokeball = null, ballSprite = null, onPoked
       <div className="flex flex-col items-center gap-1.5 shrink-0">
         {/* Pokébola para intentar atrapar — solo si el trainer tiene alguna */}
         {onPokeball && (
-          <button onClick={() => onPokeball(p)} title={`Lanzar pokébola a ${hidden ? 'este Pokémon' : p.name}`}
+          <button onClick={() => onPokeball(p)} title={`Lanzar pokébola a ${hidden ? i18next.t('sala:PokemonHpCard.estePokemon') : p.name}`}
             data-throw-target={p.uid}
             className="transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-tinte/50 rounded-full">
-            <img src={ballSprite} alt="Lanzar pokébola"
+            <img src={ballSprite} alt={i18next.t('sala:PokemonHpCard.lanzarPokebola')}
               className="w-9 h-9 object-contain animate-pokeball-idle drop-shadow-md"
               onError={e => { e.target.style.opacity = '0.3' }} />
           </button>
         )}
         {/* Ver en la Pokédex — solo cuando ya se reveló de qué especie es */}
         {onPokedex && (
-          <button onClick={() => onPokedex(p)} title={`Ver a ${p.name} en la Pokédex`}
+          <button onClick={() => onPokedex(p)} title={i18next.t('sala:PokemonHpCard.verAEnLa', { name: p.name })}
             className={`${ICONO_REDONDO} w-9 h-9`}>
             <Smartphone size={16} />
           </button>
@@ -151,7 +152,7 @@ export function PokemonHpCard({ p, onPokeball = null, ballSprite = null, onPoked
     )}
     <div {...handlers}
       style={{ ...handlers.style, transform: dx ? `translateX(${dx}px)` : undefined }}
-      title={plegada ? `Abrir la tarjeta de ${hidden ? 'este Pokémon' : p.name}` : onPokedex ? `Ver a ${p.name} en la Pokédex` : undefined}
+      title={plegada ? `Abrir la tarjeta de ${hidden ? i18next.t('sala:PokemonHpCard.estePokemon') : p.name}` : onPokedex ? i18next.t('sala:PokemonHpCard.verAEnLa', { name: p.name }) : undefined}
       className={`${claseTarjeta(plegada)} ${bleedClass} ${!hidden && pct <= 0 ? 'tarjeta-caida' : ''}
         ${onPokedex && !plegada ? 'cursor-pointer hover:ring-2 hover:ring-tinte/60' : ''}`}>
       {/* El jugador no ve los HP del Pokémon del máster: solo ▼/▲, y nada
@@ -213,7 +214,7 @@ export function NpcHpCard({ n, plegada = false, onPlegar = null }) {
   return (
     <div {...handlers}
       style={{ ...handlers.style, transform: dx ? `translateX(${dx}px)` : undefined }}
-      title={plegada ? `Abrir la tarjeta de ${hidden ? 'este NPC' : n.name}` : undefined}
+      title={plegada ? `Abrir la tarjeta de ${hidden ? i18next.t('sala:PokemonHpCard.esteNpc') : n.name}` : undefined}
       className={`${claseTarjeta(plegada)} ${bleedClass} ${!hidden && pct <= 0 ? 'tarjeta-caida' : ''}`}>
       <NumerosFlotantes valor={hidden ? null : n.hp_current} mostrarNumero={false} />
       <span className="relative shrink-0">

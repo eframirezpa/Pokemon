@@ -76,7 +76,7 @@ export function useRecursosPersonaje({
         const j = await res.json()
         if (res.ok) setRecursos(prev => prev.map(x => x.id === recursoEdit.id ? { ...x, actual: j.actual, maximo: j.maximo } : x))
       } else if (tipo === 'bond') {
-        const res = await apiFetch(urlBond(), { method: 'PUT', body: JSON.stringify({ actual: recursoVal }) })
+        const res = await apiFetch(urlBond(recursoEdit.clave), { method: 'PUT', body: JSON.stringify({ actual: recursoVal }) })
         const j = await res.json()
         if (res.ok) setPokeData(p => p && ({ ...p, path_recursos: (p.path_recursos || []).map(x => x.id === recursoEdit.id ? { ...x, actual: j.actual, maximo: j.maximo } : x) }))
       } else {
@@ -93,22 +93,25 @@ export function useRecursosPersonaje({
     ? `/personaje/${personajeId}/hit-dice`
     : `/personaje/${personajeId}/pokemon/${pokemonInvocado}/hit-dice`
 
-  // Puntos de vínculo del Pokémon invocado: mismo patrón que los Extra Points
-  const urlBond = () => `/personaje/${personajeId}/pokemon/${pokemonInvocado}/bond-points`
+  // Puntos de vínculo del Pokémon invocado: mismo patrón que los Extra Points.
+  // Los usos de ruta de cada Pokémon (tipo 'feature', con clave) van por su ruta.
+  const urlBond = (clave = null) => clave
+    ? `/personaje/${personajeId}/pokemon/${pokemonInvocado}/feature/${clave}`
+    : `/personaje/${personajeId}/pokemon/${pokemonInvocado}/bond-points`
 
   const gastarBond = async (r) => {
     if (!r || r.actual <= 0) return
     const previo = pokeData?.path_recursos
     setPokeData(p => p && ({ ...p, path_recursos: (p.path_recursos || []).map(x => x.id === r.id ? { ...x, actual: x.actual - 1 } : x) }))
     try {
-      const res = await apiFetch(urlBond(), { method: 'PATCH', body: JSON.stringify({ cantidad: 1 }) })
+      const res = await apiFetch(urlBond(r.tipo === 'feature' ? r.clave : null), { method: 'PATCH', body: JSON.stringify({ cantidad: 1 }) })
       const j = await res.json()
       setPokeData(p => p && ({ ...p, path_recursos: (p.path_recursos || []).map(x => x.id === r.id ? { ...x, actual: j.actual ?? x.actual, maximo: j.maximo ?? x.maximo } : x) }))
     } catch { setPokeData(p => p && ({ ...p, path_recursos: previo })) }
   }
 
   const abrirLapizBond = (r) => {
-    setRecursoEdit({ tipo: 'bond', nombre: r.nombre, maximo: r.maximo, id: r.id })
+    setRecursoEdit({ tipo: 'bond', nombre: r.nombre, maximo: r.maximo, id: r.id, clave: r.tipo === 'feature' ? r.clave : null })
     setRecursoVal(r.actual)
   }
 

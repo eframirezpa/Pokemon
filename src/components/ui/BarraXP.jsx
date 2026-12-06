@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { progresoXp } from '../../lib/experiencia'
 import { useUmbralesXp } from '../../hooks/useUmbralesXp'
 
@@ -9,11 +10,13 @@ import { useUmbralesXp } from '../../hooks/useUmbralesXp'
  */
 export default function BarraXP({ exp, nivel, className = '' }) {
   const umbrales = useUmbralesXp()
+  const { t, i18n } = useTranslation('comun')
   const p = progresoXp(exp, nivel, umbrales)
   if (!p) return null
+  const n = (v) => v.toLocaleString(i18n.language)
   const texto = p.hasta == null
-    ? `${p.actual.toLocaleString()} EXP · nivel máximo`
-    : `${p.actual.toLocaleString()} / ${p.hasta.toLocaleString()} EXP · faltan ${p.falta.toLocaleString()} para el nivel ${(Number(nivel) || 1) + 1}`
+    ? t('ui.xpMaxima', { actual: n(p.actual) })
+    : t('ui.xpFalta', { actual: n(p.actual), hasta: n(p.hasta), falta: n(p.falta), nivel: (Number(nivel) || 1) + 1 })
   return (
     <div className={`flex items-center gap-1.5 ${className}`} title={texto}>
       <small className="text-[10px] font-extrabold tracking-[.04em] text-[#0A64C8] [.modo-oscuro_&]:text-[#64B5FF]">EXP</small>
@@ -22,7 +25,7 @@ export default function BarraXP({ exp, nivel, className = '' }) {
         <div className="h-full rounded-full bg-[#2F8CFF] transition-[width] duration-700" style={{ width: `${p.pct}%` }} />
       </div>
       <span className="text-[11px] font-medium text-texto-2 tabular-nums shrink-0">
-        {p.hasta == null ? 'Máx.' : `faltan ${p.falta.toLocaleString()}`}
+        {p.hasta == null ? t('ui.xpMax') : t('ui.xpFaltaCorto', { falta: n(p.falta) })}
       </span>
     </div>
   )

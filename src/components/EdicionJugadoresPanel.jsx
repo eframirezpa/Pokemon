@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import i18next from 'i18next'
 import { ChevronDown, Check } from 'lucide-react'
 import { apiFetch } from '../api'
 
@@ -9,10 +10,10 @@ import { apiFetch } from '../api'
 function SelectTerreno({ value, terrenos, onChange, disabled }) {
   return (
     <select value={value || ''} onChange={e => onChange(e.target.value || null)} disabled={disabled}
-      title="Terreno"
+      title={i18next.t('sala:EdicionJugadoresPanel.terreno')}
       className="text-[12px] text-texto bg-elevada border border-separador rounded-md px-1.5 py-0.5 max-w-[8.5rem]
                  focus:outline-none focus:ring-1 focus:ring-tinte/60 disabled:opacity-50">
-      <option value="">Sin terreno</option>
+      <option value="">{i18next.t('sala:EdicionJugadoresPanel.sinTerreno')}</option>
       {terrenos.map(t => <option key={t} value={t}>{t}</option>)}
     </select>
   )
@@ -150,14 +151,14 @@ export default function EdicionJugadoresPanel({ partidaId, presentes = [], party
       <button onClick={() => setOpen(o => !o)}
         className="w-full flex items-center justify-between gap-1.5 py-2 bg-superficie hover:bg-relleno-2
                    border border-separador text-texto text-xs font-semibold rounded-xl transition-colors">
-        <span>Edición de Jugadores (Stats, Feats, Level UP ... ETC)</span>
+        <span>{i18next.t('sala:EdicionJugadoresPanel.edicionDeJugadoresStats')}</span>
         <ChevronDown size={15} className={`transition-transform shrink-0 ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
         <div className="mt-2 bg-superficie border border-separador rounded-xl divide-y divide-gray-700/60 overflow-hidden">
           {jugadores.length === 0 ? (
-            <p className="text-[12px] text-texto-2 italic px-3 py-3">No hay jugadores conectados.</p>
+            <p className="text-[12px] text-texto-2 italic px-3 py-3">{i18next.t('sala:EdicionJugadoresPanel.noHayJugadoresConectados')}</p>
           ) : jugadores.map(p => {
             const key = String(p.personaje_id)
             const on = !!editable[key]
@@ -173,35 +174,35 @@ export default function EdicionJugadoresPanel({ partidaId, presentes = [], party
                 {/* Se muestra el nombre del personaje; el del usuario solo como
                     respaldo mientras carga el listado de la partida. */}
                 <span className="text-sm text-texto truncate">
-                  {nombres[key] || p.user_name || 'Jugador'}
+                  {nombres[key] || p.user_name || i18next.t('sala:EdicionJugadoresPanel.jugador')}
                 </span>
                 <div className="flex items-center gap-3 flex-wrap justify-end">
                   <SelectTerreno value={datos?.terreno} terrenos={terrenos} disabled={!datos}
                     onChange={t => ponerTerreno('personaje', p.personaje_id, null, t)} />
                   <label className="flex items-center gap-1.5 cursor-pointer select-none">
-                    <span className="text-[10px] font-bold text-texto-2 uppercase">Editable</span>
+                    <span className="text-[10px] font-bold text-texto-2 uppercase">{i18next.t('sala:EdicionJugadoresPanel.editable')}</span>
                     <button onClick={() => toggle(p.personaje_id)} disabled={saving === `${p.personaje_id}-editable`}
                       className={`w-5 h-5 rounded-[5px] border-2 flex items-center justify-center transition-colors disabled:opacity-50 ${
                         on ? 'bg-ok border-ok' : 'border-separador bg-elevada'}`}
-                      title={on ? 'Edición habilitada' : 'Edición deshabilitada'}>
+                      title={on ? i18next.t('sala:EdicionJugadoresPanel.edicionHabilitada') : i18next.t('sala:EdicionJugadoresPanel.edicionDeshabilitada')}>
                       {on && <Check size={13} className="text-white" strokeWidth={3} />}
                     </button>
                   </label>
                   <label className="flex items-center gap-1.5 cursor-pointer select-none">
-                    <span className="text-[10px] font-bold text-texto-2 uppercase">Centro Pokémon</span>
+                    <span className="text-[10px] font-bold text-texto-2 uppercase">{i18next.t('sala:EdicionJugadoresPanel.centroPokemon')}</span>
                     <button onClick={() => toggleCentro(p.personaje_id)} disabled={saving === `${p.personaje_id}-centro`}
                       className={`w-5 h-5 rounded-[5px] border-2 flex items-center justify-center transition-colors disabled:opacity-50 ${
                         cen ? 'bg-ok border-ok' : 'border-separador bg-elevada'}`}
-                      title={cen ? 'En centro Pokémon: puede mover su cinturón y Femputadora' : 'Fuera del centro Pokémon: no puede mover su cinturón ni su Femputadora'}>
+                      title={cen ? i18next.t('sala:EdicionJugadoresPanel.enCentroPokemonPuede') : i18next.t('sala:EdicionJugadoresPanel.fueraDelCentroPokemon')}>
                       {cen && <Check size={13} className="text-white" strokeWidth={3} />}
                     </button>
                   </label>
                   <label className="flex items-center gap-1.5 cursor-pointer select-none">
-                    <span className="text-[10px] font-bold text-texto-2 uppercase">Inspirado</span>
+                    <span className="text-[10px] font-bold text-texto-2 uppercase">{i18next.t('sala:EdicionJugadoresPanel.inspirado')}</span>
                     <button onClick={() => toggleInspirado(p.personaje_id)} disabled={saving === `${p.personaje_id}-inspirado`}
                       className={`w-5 h-5 rounded-[5px] border-2 flex items-center justify-center transition-colors disabled:opacity-50 ${
                         insp ? 'bg-acento border-tinte' : 'border-separador bg-elevada'}`}
-                      title={insp ? 'Inspirado' : 'No inspirado'}>
+                      title={insp ? i18next.t('sala:EdicionJugadoresPanel.inspirado') : i18next.t('sala:EdicionJugadoresPanel.noInspirado')}>
                       {insp && <Check size={13} className="text-texto" strokeWidth={3} />}
                     </button>
                   </label>
@@ -212,7 +213,7 @@ export default function EdicionJugadoresPanel({ partidaId, presentes = [], party
                 <div className="flex items-center justify-between gap-2 pl-7 pr-3 py-1.5 bg-gray-900/30">
                   <span className="text-xs text-texto truncate">
                     <span className="text-texto-2 mr-1">↳</span>
-                    {pokemon.pokemon_apodo} <span className="text-texto-2">({nombres[key] || p.user_name || 'Jugador'})</span>
+                    {pokemon.pokemon_apodo} <span className="text-texto-2">({nombres[key] || p.user_name || i18next.t('sala:EdicionJugadoresPanel.jugador')})</span>
                   </span>
                   <SelectTerreno value={pokemon.personaje_pokemon_terreno} terrenos={terrenos}
                     onChange={t => ponerTerreno('pokemon', p.personaje_id, pokemon.id_personaje_pokemon, t)} />

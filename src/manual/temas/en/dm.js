@@ -1,0 +1,177 @@
+// Manual (English) · For the DM: game, players, room, turn, attacks, weather and tools.
+export default [
+  {
+    id: 'dm-partida',
+    titulo: 'Create a game',
+    resumen: 'New game, its intro, and opening or closing it.',
+    para: 'dm',
+    bloques: [
+      { nota: 'The DM account is created by the administrator. Access works the same as for players: see [Create your account and log in](cuenta).' },
+      { pasos: [
+        'In **My games** tap **New game**.',
+        'Fill in the name, the description and the **three sections** of the intro (title, caption and image). It\'s what players see when they enter.',
+        '**Create game**. Its card has **Enter the game**, **Edit**, **Users** and **Close / Open** (while closed, players can\'t get in).',
+      ] },
+    ],
+    ver: ['dm-preparar'],
+  },
+  {
+    id: 'dm-preparar',
+    titulo: 'Players, Pokémon and NPCs',
+    resumen: 'Adding players and preparing your Pokémon and characters.',
+    para: 'dm',
+    bloques: [
+      { h: 'Players' },
+      { p: '**Users** → choose the user → add button. They appear under "Members"; you remove them from there too.' },
+      { h: 'Your Pokémon' },
+      { pasos: [
+        '**Pokémon** → **Add Pokémon** → search for the species and **Select**.',
+        'Choose the **level**: the sheet fills itself in (types, HP, nature, stats, moves, feats). Adjust whatever you like and **Save**.',
+        'From the list you can edit it, duplicate it or delete it.',
+      ] },
+      { h: 'NPCs' },
+      { p: 'NPCs are characters with a full sheet (like D&D "monsters"): they start from a **type** that brings their stats, saves, skills and actions.' },
+      { pasos: [
+        '**Add NPC** → **Add NPC** → choose the **type** (for example, Bandit Lv 5–10) and then the **level**, only within that type\'s range.',
+        'The sheet arrives filled in: **HP** already rolled with the type\'s formula (the die rerolls it), a **random name** (the arrows change it) and a face.',
+        'Edit whatever you like: HP, AC, proficiency, initiative, speed, the six ability scores, which saves it\'s proficient in, its skills (proficient, expert and a manual adjustment) and its **feats**, which add their bonuses by themselves.',
+        '**Review** shows the full sheet; **Confirm and create** saves it. The type and level can\'t be changed afterwards.',
+      ] },
+      { p: 'In the list, **View sheet** opens the sheet in tabs (Summary, Actions, Skills, Feats); you can also edit it, clone it or delete it.' },
+    ],
+    ver: ['dm-sala'],
+  },
+  {
+    id: 'dm-sala',
+    titulo: 'Your DM room',
+    resumen: 'The field, the cards and the DM tools.',
+    para: 'dm',
+    bloques: [
+      { img: 'dm-sala.webp', alt: 'The DM\'s room', pie: 'The DM\'s room.' },
+      { tabla: { cols: ['Area', 'What for'], filas: [
+        ['+ Pokémon / + NPC', 'Sends one of yours out to the field.'],
+        ['Sheet (on the NPC card)', 'Its full sheet, which only you see. Every action the app knows how to roll has a **Use** button.'],
+        ['Attack (on the NPC card)', 'Choose one of its actions and who to target: see [Attacking with your NPCs](dm-npc-ataque).'],
+        ['Automatic capture', 'Players\' Poké Balls resolve by themselves (difficulty, roll and result).'],
+        ['Automatic damage', 'Your attacks subtract the target\'s HP; when off, they\'re announced without subtracting.'],
+        ['Terrains', 'Sets a terrain for one or all trainers.'],
+        ['Combat weather', 'See [Weather as the DM](dm-clima).'],
+        ['Player editing', 'Stats, feats, leveling up and permissions.'],
+        ['Events', 'Backgrounds, counters and special effects.'],
+      ] } },
+      { p: 'Each Pokémon **card** starts folded: name and HP with − and + in view. Tap it to see its moves. It has the ☣ for **conditions**, the Poké Ball (recall / send out), ⇄ transfer to a trainer, 👁 **hide / reveal** and ✕ remove.' },
+      { nota: 'Whatever you send out starts **hidden**: players see "???". Reveal it with the 👁 when they see it in the story.' },
+    ],
+    ver: ['dm-turno', 'dm-pendientes'],
+  },
+  {
+    id: 'dm-turno',
+    titulo: 'Initiative and your turn',
+    resumen: 'Asking for initiative, moving the turns and attacking with your creatures.',
+    para: 'dm',
+    bloques: [
+      { pasos: [
+        'List icon → **Ask for initiative**. It goes to the connected players and to you.',
+        'You roll **a single turn** for all your Pokémon and NPCs (you type your modifier).',
+        'Once the rolls are in, **Start**. Then **Next** / ‹ previous, and ■ to end combat.',
+      ] },
+      { p: 'On your turn, the cards of your Pokémon that can act **open by themselves** with their moves; when the turn passes they fold again (the ones you opened by hand stay as you left them).' },
+      { h: 'Attacking' },
+      { pasos: [
+        '**Use** on the move → choose the target (its AC is read from its sheet). **Only announce** posts it without rolls.',
+        '**Formula**: roll or type the d20 and **Attack**.',
+        'On a hit, the damage window shows the dice, STAB and effectiveness. **Use** subtracts the HP from the player.',
+        'If the move calls for a **saving throw**, the player is asked for it and the app waits for their result.',
+      ] },
+    ],
+    ver: ['dm-ataques'],
+  },
+  {
+    id: 'dm-ataques',
+    titulo: 'Resolving the players\' attacks',
+    resumen: 'Hits against AC, your Pokémon\'s saves and conditions.',
+    para: 'dm',
+    bloques: [
+      { p: 'When a player attacks one of yours, the app compares against the AC and, with **Automatic damage**, subtracts the HP on the card (type, STAB, elemental ammunition and effects included).' },
+      { lista: [
+        'If the move calls for a **saving throw** from your Pokémon, you roll it in its window. With the app\'s die, a failure applies by itself; on a success, you choose full, half or nothing.',
+        '**NPCs** work the same way: the app uses the **AC** and **saves** from their sheet. They have no types, so there are no weaknesses or resistances.',
+        'If the move inflicts a **condition**, it applies by itself. If you disagree, remove it from the card or with [Undo](dm-pendientes).',
+      ] },
+    ],
+    ver: ['dm-npc-ataque', 'dm-pendientes', 'estados'],
+  },
+  {
+    id: 'dm-npc-ataque',
+    titulo: 'Attacking with your NPCs',
+    resumen: 'Roll against AC, damage and saves with the actions on their sheet.',
+    para: 'dm',
+    bloques: [
+      { p: 'On the NPC card, **Attack** (or **Use** next to an action on its **Sheet**). The math is a trainer\'s: **d20 + modifier + proficiency** against AC, and the damage is the action\'s dice plus the modifier.' },
+      { pasos: [
+        'Choose the **action** and **who**: a connected trainer or their Pokémon on the field.',
+        '**Attack roll**: with the app\'s die or typed by hand. You can tick advantage or disadvantage; a 20 is a critical (doubles the dice) and a 1 always misses.',
+        'On a hit, the **damage**: one field per group of dice (the weapon\'s and the extra, like poison). "Additional damage" is for anything you roll separately.',
+        'With **Automatic damage** the HP is subtracted and logged; [Undo](dm-pendientes) reverts it.',
+      ] },
+      { lista: [
+        'Actions with a **save and damage** ask the player for the save: on a failure they take it all; on a success, half or nothing, depending on the action.',
+        'Whatever you edit on the sheet counts: raise a stat or the proficiency and its attacks go up with it.',
+        'Multiattack, area effects and conditions (blinded, restrained…) are up to you: repeat the action with **Another action** and tick the conditions by hand.',
+        'Other actions (disguises, decoys…) are for information: you read them on the sheet.',
+      ] },
+    ],
+    ver: ['dm-ataques', 'dm-preparar'],
+  },
+  {
+    id: 'dm-clima',
+    titulo: 'Weather as the DM',
+    resumen: 'Setting the weather and saying which Pokémon caused it.',
+    para: 'dm',
+    bloques: [
+      { p: 'In **Combat weather** one tap turns it on and another turns it off. The app applies the rules: see [Weather](clima).' },
+      { p: 'With a **sandstorm** or **hail** you can say which Pokémon caused it (name, level and types). It then deals damage at the end of each turn (half its level) to the Pokémon that don\'t share a type with it.' },
+    ],
+    ver: ['clima'],
+  },
+  {
+    id: 'dm-pendientes',
+    titulo: 'Pending items and undo',
+    resumen: 'The bell for what awaits your decision, and the undo arrow.',
+    para: 'dm',
+    bloques: [
+      { lista: [
+        '**Bell**: gathers what awaits your decision (players\' attacks to resolve and experience to hand out) with a counter.',
+        '**Undo**: reverts your last HP or condition change (up to 10). Several taps in a row on the same target count as one.',
+      ] },
+    ],
+    ver: ['dm-captura'],
+  },
+  {
+    id: 'dm-captura',
+    titulo: 'Capture and experience',
+    resumen: 'The capture difficulty and handing out experience.',
+    para: 'dm',
+    bloques: [
+      { p: 'With **Automatic capture**, the player\'s Poké Ball resolves by itself: difficulty = 10 + SR + level (−5 below half HP, −5 below 10 %, minus the ball\'s bonus). Otherwise, you decide.' },
+      { p: '**Experience**: when a Pokémon is defeated or caught, confirm **who took part**; each player shares out their part among their Pokémon. Defeating = 200 × level × SR; catching = 1/5.' },
+    ],
+    ver: ['experiencia'],
+  },
+  {
+    id: 'dm-herramientas',
+    titulo: 'DM tools',
+    resumen: 'Message, party, map, characters, items and log.',
+    para: 'dm',
+    bloques: [
+      { tabla: { cols: ['Tool', 'Use'], filas: [
+        ['Message', 'Type it at the top and send: players see it at their top left.'],
+        ['Party', 'Connected trainers: HP, conditions and editing options.'],
+        ['Map', 'Tap the map to set the party\'s pin.'],
+        ['Registered characters', 'The sheets of the game\'s characters.'],
+        ['Items', 'Catalog: create, edit and hand out items.'],
+        ['Log', 'Everything that happened at the table, with hidden details only for you.'],
+      ] } },
+    ],
+  },
+]

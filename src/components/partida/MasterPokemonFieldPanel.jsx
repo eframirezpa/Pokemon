@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import i18next from 'i18next'
 import { ArrowRightLeft, ChevronDown, Eye, EyeOff, Minus, Plus, Search, X, Zap, Swords } from 'lucide-react'
 import { POKEBALL_SPRITE, hpPct, hpColor } from '../../lib/partidaShared'
 import { xpAlDerrotar, xpAlAtrapar } from '../../lib/xpAtrapar'
@@ -47,7 +48,7 @@ function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, on
             <button
               onClick={e => { e.stopPropagation(); onToggleBall(pokemon.uid) }}
               className={`shrink-0 transition-colors flex items-center justify-center ${pokemon.inBall ? 'text-tinte hover:text-tinte' : 'text-texto-2 hover:text-white'}`}
-              title={pokemon.inBall ? 'Sacar de la pokébola' : 'Guardar en la pokébola'}
+              title={pokemon.inBall ? i18next.t('sala:MasterPokemonFieldPanel.sacarDeLaPokebola') : i18next.t('sala:MasterPokemonFieldPanel.guardarEnLaPokebola')}
             >
               {pokemon.inBall
                 ? <Zap size={32} />
@@ -58,14 +59,14 @@ function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, on
             <button
               onClick={e => { e.stopPropagation(); onTransfer(pokemon) }}
               className="shrink-0 text-texto-2 hover:text-white transition-colors"
-              title="Transferir a un entrenador"
+              title={i18next.t('sala:MasterPokemonFieldPanel.transferirAUnEntrenador')}
             >
               <ArrowRightLeft size={18} />
             </button>
             {/* Estado alterado (quemado, envenenado…) */}
             {onEstados && (
               <span onClick={e => e.stopPropagation()} className="shrink-0">
-                <EstadoTrigger size={22} title="Estados del Pokémon" onClick={() => onEstados(pokemon)} />
+                <EstadoTrigger size={22} title={i18next.t('sala:MasterPokemonFieldPanel.estadosDelPokemon')} onClick={() => onEstados(pokemon)} />
               </span>
             )}
           </div>
@@ -76,7 +77,7 @@ function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, on
             {/* Lo que otorga al derrotarlo (atraparlo da 1/5). Solo en la tarjeta
                 del master: es un dato que el jugador no debería ver antes de decidir. */}
             {xpAlDerrotar(pokemon.level, pokemon.sr) != null && (
-              <span title={`Al derrotarlo · 200 x Lv.${pokemon.level} x SR ${pokemon.sr}. Al atraparlo: ${xpAlAtrapar(pokemon.level, pokemon.sr).toLocaleString()} (1/5)`}
+              <span title={i18next.t('sala:MasterPokemonFieldPanel.alDerrotarlo200X', { level: pokemon.level, sr: pokemon.sr, v: xpAlAtrapar(pokemon.level, pokemon.sr).toLocaleString() })}
                 className="shrink-0 text-[10px] font-black tabular-nums text-tinte
                            bg-tinte/10 border border-tinte/40 rounded px-1.5 py-0.5">
                 {xpAlDerrotar(pokemon.level, pokemon.sr).toLocaleString()} EXP
@@ -89,7 +90,7 @@ function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, on
             <button
               onClick={e => { e.stopPropagation(); onInspect(pokemon.master_pokemon_id) }}
               className="text-texto-2 hover:text-white transition-colors"
-              title="Ver información del Pokémon"
+              title={i18next.t('sala:MasterPokemonFieldPanel.verInformacionDelPokemon')}
             >
               <Search size={16} />
             </button>
@@ -97,11 +98,11 @@ function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, on
           <button
             onClick={e => { e.stopPropagation(); onToggleHidden(pokemon.uid) }}
             className={`transition-colors ${pokemon.hidden ? 'text-tinte hover:text-tinte' : 'text-texto-2 hover:text-white'}`}
-            title={pokemon.hidden ? 'Revelar a los jugadores' : 'Ocultar a los jugadores'}
+            title={pokemon.hidden ? i18next.t('sala:MasterPokemonFieldPanel.revelarALosJugadores') : i18next.t('sala:MasterPokemonFieldPanel.ocultarALosJugadores')}
           >
             {pokemon.hidden ? <Eye size={16} /> : <EyeOff size={16} />}
           </button>
-          <button onClick={e => { e.stopPropagation(); onRemove(pokemon.uid) }} className="text-texto-2 hover:text-tinte transition-colors" title="Quitar">
+          <button onClick={e => { e.stopPropagation(); onRemove(pokemon.uid) }} className="text-texto-2 hover:text-tinte transition-colors" title={i18next.t('sala:MasterPokemonFieldPanel.quitar')}>
             <X size={16} />
           </button>
         </div>
@@ -136,13 +137,13 @@ function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, on
           {/* Movimientos según el nivel */}
           {pokemon.moves?.length > 0 && (
             <div className="mt-3 border-t border-separador pt-2">
-              <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest mb-1.5">Movimientos</p>
+              <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest mb-1.5">{i18next.t('sala:MasterPokemonFieldPanel.movimientos')}</p>
               {bloqueo && <p className="mb-1.5 text-[12px] font-semibold text-aviso">⛔ {bloqueo}</p>}
               <div className="space-y-1 max-h-48 overflow-y-auto">
                 {pokemon.moves.map((m, i) => (
                   <div key={i} className="flex items-center justify-between gap-2 bg-superficie rounded-lg px-2 py-1.5">
                     <div className="flex items-center gap-2 min-w-0">
-                      <button onClick={e => { e.stopPropagation(); onMoveInfo?.(m) }} title="Ver detalle del movimiento"
+                      <button onClick={e => { e.stopPropagation(); onMoveInfo?.(m) }} title={i18next.t('sala:MasterPokemonFieldPanel.verDetalleDelMovimiento')}
                         className="text-white text-xs font-medium truncate underline decoration-dotted decoration-gray-400 underline-offset-2 hover:text-tinte transition-colors">
                         {m.name}
                       </button>
@@ -152,7 +153,7 @@ function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, on
                       onClick={() => onCast(pokemon, m.name, m.type)} disabled={!!bloqueo} title={bloqueo || undefined}
                       className="shrink-0 text-[12px] font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-2.5 py-1 rounded-md transition-colors"
                     >
-                      Lanzar
+                      {i18next.t('sala:MasterPokemonFieldPanel.lanzar')}
                     </button>
                   </div>
                 ))}
@@ -181,13 +182,13 @@ export function MasterPokemonFieldPanel({ pokemons, max = 4, onAdd, onHp, onRemo
                      disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-relleno
                      border border-separador text-texto text-xs font-semibold rounded-xl transition-colors"
         >
-          <Plus size={15} /> Pokémon <span className="text-texto-2">({pokemons.length}/{max})</span>
+          <Plus size={15} /> {' '}{i18next.t('sala:MasterPokemonFieldPanel.pokemon')}{' '} <span className="text-texto-2">({pokemons.length}/{max})</span>
         </button>
         {/* Repliega la rejilla de invocados sin perderlos de la partida */}
         <button
           onClick={() => setCollapsed(c => !c)}
           disabled={pokemons.length === 0}
-          title={collapsed ? 'Expandir Pokémon invocados' : 'Comprimir Pokémon invocados'}
+          title={collapsed ? i18next.t('sala:MasterPokemonFieldPanel.expandirPokemonInvocados') : i18next.t('sala:MasterPokemonFieldPanel.comprimirPokemonInvocados')}
           className="shrink-0 w-10 flex items-center justify-center bg-superficie hover:bg-relleno-2
                      disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-relleno
                      border border-separador text-texto rounded-xl transition-colors"
@@ -206,25 +207,25 @@ export function MasterPokemonFieldPanel({ pokemons, max = 4, onAdd, onHp, onRemo
         <div className="mt-2 flex flex-wrap gap-2">
           {onCapturaAuto && (
             <label className="flex-1 min-w-[11rem] flex items-center gap-2 px-3 py-1.5 bg-superficie border border-separador rounded-xl cursor-pointer select-none"
-              title="Con esto activo, la pokébola pide una tirada de Animal Handling contra la DC y el resultado se aplica solo">
+              title={i18next.t('sala:MasterPokemonFieldPanel.conEstoActivoLa')}>
               <input type="checkbox" checked={capturaAuto} onChange={e => onCapturaAuto(e.target.checked)}
                 className="w-4 h-4 accent-red-600 shrink-0" />
               <img src={POKEBALL_SPRITE} alt="" className="w-5 h-5 object-contain shrink-0" />
-              <span className="text-xs font-semibold text-texto">Atrapado automático</span>
+              <span className="text-xs font-semibold text-texto">{i18next.t('sala:MasterPokemonFieldPanel.atrapadoAutomatico')}</span>
               <span className={`ml-auto text-[12px] font-bold ${capturaAuto ? 'text-ok' : 'text-texto-2'}`}>
-                {capturaAuto ? 'Activo' : 'Decide el DM'}
+                {capturaAuto ? i18next.t('sala:MasterPokemonFieldPanel.activo') : i18next.t('sala:MasterPokemonFieldPanel.decideElDm')}
               </span>
             </label>
           )}
           {onDanoAuto && (
             <label className="flex-1 min-w-[11rem] flex items-center gap-2 px-3 py-1.5 bg-superficie border border-separador rounded-xl cursor-pointer select-none"
-              title="Activo: tus ataques restan la vida del objetivo. Apagado: se anuncian igual, sin restar vida">
+              title={i18next.t('sala:MasterPokemonFieldPanel.activoTusAtaquesRestan')}>
               <input type="checkbox" checked={danoAuto} onChange={e => onDanoAuto(e.target.checked)}
                 className="w-4 h-4 accent-[#7F00B2] shrink-0" />
               <Swords size={16} className="text-tinte shrink-0" />
-              <span className="text-xs font-semibold text-texto">Daño automático</span>
+              <span className="text-xs font-semibold text-texto">{i18next.t('sala:MasterPokemonFieldPanel.danoAutomatico')}</span>
               <span className={`ml-auto text-[12px] font-bold ${danoAuto ? 'text-ok' : 'text-texto-2'}`}>
-                {danoAuto ? 'Resta vida' : 'No resta vida'}
+                {danoAuto ? i18next.t('sala:MasterPokemonFieldPanel.restaVida') : i18next.t('sala:MasterPokemonFieldPanel.noRestaVida')}
               </span>
             </label>
           )}

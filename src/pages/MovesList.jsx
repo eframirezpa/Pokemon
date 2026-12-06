@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
+import { txt } from '../lib/txt'
+import { useTranslation } from 'react-i18next'
 import { apiFetch } from '../api'
 import { TYPE_COLORS, textoSobreColor } from '../lib/partidaShared'
 import { TypeBadge } from '../components/partida/TypeBadge'
@@ -11,6 +13,7 @@ const PAGE_SIZE = 30
 
 export default function MovesList() {
   const [items, setItems]     = useState([])
+  const { t } = useTranslation(['catalogo', 'comun'])
   const [total, setTotal]     = useState(0)
   const [loading, setLoading] = useState(true)
   const [search, setSearch]   = useState('')
@@ -57,20 +60,20 @@ export default function MovesList() {
 
   return (
     <Pagina>
-      <CabeceraPagina titulo="Movimientos" subtitulo={loading ? 'Cargando…' : `${total} movimientos`}
+      <CabeceraPagina titulo={t('movimientos.titulo')} subtitulo={loading ? t('cargando') : t('movimientos.cuenta', { count: total })}
         accion={
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            <Buscador valor={inputVal} onEnter={handleSearch} placeholder="Buscar movimiento" etiqueta="Buscar movimiento"
+            <Buscador valor={inputVal} onEnter={handleSearch} placeholder={t('movimientos.buscar')}
               onChange={v => { setInputVal(v); if (!v) { setSearch(''); setPage(0) } }} />
-            <Boton tamano="md" onClick={handleSearch} className="shrink-0">Buscar</Boton>
+            <Boton tamano="md" onClick={handleSearch} className="shrink-0">{t('buscar')}</Boton>
           </div>
         }>
         <Capsulas>
-          <Capsula activa={!typeFilter} onClick={() => { setTypeFilter(''); setPage(0) }}>Todos</Capsula>
-          {TYPES.map(t => (
-            <Capsula key={t} activa={typeFilter === t} color={TYPE_COLORS[t].bg} colorTexto={textoSobreColor(TYPE_COLORS[t].bg)}
-              onClick={() => { setTypeFilter(t === typeFilter ? '' : t); setPage(0) }}>
-              {t}
+          <Capsula activa={!typeFilter} onClick={() => { setTypeFilter(''); setPage(0) }}>{t('todos')}</Capsula>
+          {TYPES.map(tipo => (
+            <Capsula key={tipo} activa={typeFilter === tipo} color={TYPE_COLORS[tipo].bg} colorTexto={textoSobreColor(TYPE_COLORS[tipo].bg)}
+              onClick={() => { setTypeFilter(tipo === typeFilter ? '' : tipo); setPage(0) }}>
+              {tipo}
             </Capsula>
           ))}
         </Capsulas>
@@ -81,31 +84,31 @@ export default function MovesList() {
           {Array.from({ length: 10 }).map((_, i) => <CeldaEsqueleto key={i} />)}
         </div>
       ) : items.length === 0 ? (
-        <Vacio titulo="No se encontraron movimientos" detalle="Prueba con otro nombre o quita el filtro de tipo." />
+        <Vacio titulo={t('movimientos.vacio')} detalle={t('pruebaOtro')} />
       ) : (
         <div className="bg-superficie rounded-grupo overflow-hidden divide-y divide-separador">
           {items.map(m => {
             const open = expandedId === m.move_id
             const d    = detail[m.move_id]
-            const resumen = [m.move_power_1 && m.move_power_1 !== 'None' && `Poder ${m.move_power_1}`, m.move_pp != null && `PP ${m.move_pp}`,
+            const resumen = [m.move_power_1 && m.move_power_1 !== 'None' && t('movimientos.poder', { poder: m.move_power_1 }), m.move_pp != null && `PP ${m.move_pp}`,
                              m.move_time, m.move_range].filter(Boolean).join(' · ')
             return (
               <CeldaDesplegable key={m.move_id} titulo={m.move_name} subtitulo={resumen || null}
                 valor={<TypeBadge type={m.move_type} tamano="sm" />}
                 abierta={open} onToggle={() => toggleRow(m.move_id)}>
                 {!d
-                  ? <p className="animate-pulse">Cargando…</p>
+                  ? <p className="animate-pulse">{t('cargando')}</p>
                   : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-1">
-                      {d.move_description    && <p className="col-span-full mb-1 text-texto">{d.move_description}</p>}
-                      {d.move_power_1        && <Dato etiqueta="Poder 1">{d.move_power_1}</Dato>}
-                      {d.move_power_2        && <Dato etiqueta="Poder 2">{d.move_power_2}</Dato>}
+                      {d.move_description    && <p className="col-span-full mb-1 text-texto">{txt(d, 'move_description')}</p>}
+                      {d.move_power_1        && <Dato etiqueta={t('movimientos.poder1')}>{d.move_power_1}</Dato>}
+                      {d.move_power_2        && <Dato etiqueta={t('movimientos.poder2')}>{d.move_power_2}</Dato>}
                       {d.move_pp             && <Dato etiqueta="PP">{d.move_pp}</Dato>}
-                      {d.move_time           && <Dato etiqueta="Tiempo">{d.move_time}</Dato>}
-                      {d.move_range          && <Dato etiqueta="Rango">{d.move_range}</Dato>}
-                      {d.move_has_damage != null && <Dato etiqueta="Daño">{d.move_has_damage ? 'Sí' : 'No'}</Dato>}
-                      {d.move_effect         && <Dato etiqueta="Efecto" className="col-span-full">{d.move_effect}</Dato>}
-                      {d.move_notes          && <Dato etiqueta="Notas" className="col-span-full">{d.move_notes}</Dato>}
+                      {d.move_time           && <Dato etiqueta={t('tiempo')}>{d.move_time}</Dato>}
+                      {d.move_range          && <Dato etiqueta={t('rango')}>{d.move_range}</Dato>}
+                      {d.move_has_damage != null && <Dato etiqueta={t('dano')}>{d.move_has_damage ? t('comun:si') : t('comun:no')}</Dato>}
+                      {d.move_effect         && <Dato etiqueta={t('efecto')} className="col-span-full">{d.move_effect}</Dato>}
+                      {d.move_notes          && <Dato etiqueta={t('notas')} className="col-span-full">{d.move_notes}</Dato>}
                     </div>
                   )}
               </CeldaDesplegable>
@@ -118,7 +121,7 @@ export default function MovesList() {
         <div className="flex flex-col items-center gap-1">
           <Paginacion pagina={page + 1} total={totalPages} onCambiar={p => setPage(p - 1)} />
           <p className="text-xs text-texto-2 tabular-nums">
-            {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, total)} de {total}
+            {t('rangoTotal', { desde: page * PAGE_SIZE + 1, hasta: Math.min((page + 1) * PAGE_SIZE, total), total })}
           </p>
         </div>
       )}

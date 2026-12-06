@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import i18next from 'i18next'
 import { X, Check, ChevronLeft, AlertTriangle, Minus, Plus, Sparkles } from 'lucide-react'
 import { apiFetch } from '../api'
 import LoadingOverlay from './LoadingOverlay'
@@ -17,7 +18,7 @@ function Condicion({ c, confirmada, onToggle }) {
     return (
       <label className="flex items-start gap-2 text-xs text-aviso bg-aviso/10 border border-aviso/30 rounded-lg px-2.5 py-1.5 cursor-pointer select-none">
         <input type="checkbox" checked={confirmada} onChange={onToggle} className="mt-0.5 accent-amber-600" />
-        <span>El DM confirma que se cumple: <b>{c.texto}</b></span>
+        <span>{i18next.t('ficha:EvolucionModal.elDmConfirmaQue')}{' '} <b>{c.texto}</b></span>
       </label>
     )
   }
@@ -48,12 +49,13 @@ export default function EvolucionModal({ personajeId, pokemon, onClose, onEvolve
   const [pasiva, setPasiva]   = useState(null)
   const [moves, setMoves]     = useState([])       // ids de los movimientos que tendrá al evolucionar
   const [busy, setBusy]       = useState(false)
+  const [featRuta, setFeatRuta] = useState(false) // Evolution Expert: apartar puntos para un feat
   const [fx, setFx]           = useState(null)     // efecto al evolucionar
 
   useEffect(() => {
     let vivo = true
     apiFetch(`/personaje/${personajeId}/pokemon/${idpp}/evolucion`)
-      .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'No se pudo cargar'); return j })
+      .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || i18next.t('ficha:EvolucionModal.noSePudoCargar')); return j })
       .then(d => { if (vivo) setData(d) })
       .catch(e => { if (vivo) setError(e.message) })
     return () => { vivo = false }
@@ -63,18 +65,22 @@ export default function EvolucionModal({ personajeId, pokemon, onClose, onEvolve
     return <EvolucionFx key={fx.key} spriteDe={fx.de} spriteA={fx.a} texto={fx.texto}
       onFin={() => { onEvolved?.(fx.resultado); onClose() }} />
   }
-  if (!data && !error) return <LoadingOverlay label="Evolución" onClose={onClose} z="z-[100]" />
+  if (!data && !error) return <LoadingOverlay label={i18next.t('ficha:EvolucionModal.evolucion')} onClose={onClose} z="z-[100]" />
 
   const base = data?.stats || {}
   // 22 a nivel 20 (lo manda el servidor); 20 si no
   const tope = data?.tope_stat || TOPE_STAT
-  const debe = sel ? Math.min(sel.puntos, capacidad(base, tope)) : 0
+  // Researcher nv 9: los puntos apartados para un feat no se reparten
+  const costoFeat = data?.feat_ruta?.costo || 0
+  const puedeFeat = !!(sel && costoFeat && sel.puntos >= costoFeat)
+  const apartados = featRuta && puedeFeat ? costoFeat : 0
+  const debe = sel ? Math.min(sel.puntos - apartados, capacidad(base, tope)) : 0
   const gastados = Object.values(adds).reduce((a, v) => a + (v || 0), 0)
   const manualesOk = sel ? sel.condiciones.every((c, i) => c.cumple !== null || confirmadas.has(i)) : false
 
   // Arranca con los que ya sabe: si no quiere cambiar nada, basta con seguir
   const elegir = (o) => {
-    setSel(o); setConfirmadas(new Set()); setAdds({}); setPasiva(null); setError('')
+    setSel(o); setConfirmadas(new Set()); setAdds({}); setPasiva(null); setError(''); setFeatRuta(false)
     setMoves((data?.movimientos_actuales || []).slice(0, data?.max_moves || 4).map(m => m.move_id))
   }
   const maxMoves = data?.max_moves || 4
@@ -100,17 +106,17 @@ export default function EvolucionModal({ personajeId, pokemon, onClose, onEvolve
     try {
       const res = await apiFetch(`/personaje/${personajeId}/pokemon/${idpp}/evolucion`, {
         method: 'POST',
-        body: JSON.stringify({ evolution_id: sel.evolution_id, stat_adds: adds, id_abilitie: pasiva, confirmadas: [...confirmadas], move_ids: moves }),
+        body: JSON.stringify({ evolution_id: sel.evolution_id, stat_adds: adds, id_abilitie: pasiva, confirmadas: [...confirmadas], move_ids: moves, feat_ruta: apartados > 0 }),
       })
       const j = await res.json().catch(() => ({}))
-      if (!res.ok) { setError(j.error || 'No se pudo evolucionar'); return }
+      if (!res.ok) { setError(j.error || i18next.t('ficha:EvolucionModal.noSePudoEvolucionar')); return }
       const sprite = (pokemon.pokemon_is_shiny && sel.destino.sprite_shiny) ? sel.destino.sprite_shiny : j.sprite
       // onEvolved se llama cuando termina la animación (onFin de EvolucionFx)
       setFx({
         key: Date.now(), de: data.sprite_actual, a: sprite, resultado: { ...j, sprite },
-        texto: `¡${data.apodo || pokemon.pokemon_apodo} evolucionó a ${j.a}!`,
+        texto: i18next.t('ficha:EvolucionModal.evolucionoA', { v: data.apodo || pokemon.pokemon_apodo, a: j.a }),
       })
-    } catch { setError('No se pudo evolucionar') } finally { setBusy(false) }
+    } catch { setError(i18next.t('ficha:EvolucionModal.noSePudoEvolucionar')) } finally { setBusy(false) }
   }
 
   const puedeSeguir =
@@ -126,9 +132,9 @@ export default function EvolucionModal({ personajeId, pokemon, onClose, onEvolve
         <div className="px-5 py-4 border-b border-separador flex items-center justify-between shrink-0">
           <div className="min-w-0">
             <h3 className="font-bold text-texto truncate flex items-center gap-2">
-              <Sparkles size={16} className="text-tinte shrink-0" /> Evolución de {pokemon.pokemon_apodo}
+              <Sparkles size={16} className="text-tinte shrink-0" /> {' '}{i18next.t('ficha:EvolucionModal.evolucionDe', { pokemon_apodo: pokemon.pokemon_apodo })}
             </h3>
-            {data && <p className="text-[12px] text-texto-2">{data.especie} · Nivel {data.nivel}</p>}
+            {data && <p className="text-[12px] text-texto-2">{i18next.t('ficha:EvolucionModal.nivel', { especie: data.especie, nivel: data.nivel })}</p>}
           </div>
           <button onClick={onClose} disabled={busy} className="text-texto-2 hover:text-texto shrink-0 ml-2"><X size={18} /></button>
         </div>
@@ -137,13 +143,13 @@ export default function EvolucionModal({ personajeId, pokemon, onClose, onEvolve
           {data?.mejoras_pendientes && paso === 'elegir' ? (
             <div className="flex items-start gap-2 bg-aviso/10 border border-aviso/40 rounded-lg px-3 py-2">
               <AlertTriangle size={15} className="text-aviso shrink-0 mt-0.5" />
-              <p className="text-xs text-aviso">Primero aplica las mejoras de subida de nivel de este Pokémon; después podrás evolucionarlo.</p>
+              <p className="text-xs text-aviso">{i18next.t('ficha:EvolucionModal.primeroAplicaLasMejoras')}</p>
             </div>
           ) : null}
 
           {/* 1. Elegir evolución */}
           {data && paso === 'elegir' && (data.opciones.length === 0 ? (
-            <p className="text-sm text-texto-2 italic text-center py-6">Este Pokémon no tiene evoluciones.</p>
+            <p className="text-sm text-texto-2 italic text-center py-6">{i18next.t('ficha:EvolucionModal.estePokemonNoTiene')}</p>
           ) : data.opciones.map(o => {
             const activa = sel?.evolution_id === o.evolution_id
             return (
@@ -158,7 +164,7 @@ export default function EvolucionModal({ personajeId, pokemon, onClose, onEvolve
                     <p className="font-bold text-texto">{o.destino.nombre}</p>
                     <p className="text-[12px] text-texto-2">
                       {[o.destino.tipo_1, o.destino.tipo_2].filter(Boolean).join(' / ')}
-                      {o.soportada ? ` · ${o.puntos} puntos de stat` : ''}
+                      {o.soportada ? i18next.t('ficha:EvolucionModal.puntosDeStat', { puntos: o.puntos }) : ''}
                     </p>
                   </div>
                   <span className={`shrink-0 w-4 h-4 rounded-full border-2 flex items-center justify-center ${activa ? 'border-acento bg-acento' : 'border-separador'}`}>
@@ -168,13 +174,20 @@ export default function EvolucionModal({ personajeId, pokemon, onClose, onEvolve
                 <div className="mt-2 space-y-1" onClick={e => e.stopPropagation()}>
                   {!o.soportada && (
                     <p className="text-xs text-texto-2 bg-superficie border border-separador rounded-lg px-2.5 py-1.5">
-                      Efecto especial que resuelve el DM: {o.efecto_especial}
+                      {i18next.t('ficha:EvolucionModal.efectoEspecialQueResuelve', { efecto_especial: o.efecto_especial })}
                     </p>
                   )}
                   {o.condiciones.map((c, i) => (
                     <Condicion key={i} c={c} confirmada={activa && confirmadas.has(i)}
                       onToggle={() => { if (!activa) elegir(o); toggleConf(i) }} />
                   ))}
+                  {activa && puedeFeat && (
+                    <label className="flex items-start gap-2 text-xs text-violet-200 bg-violet-500/10 border border-violet-500/40 rounded-lg px-2.5 py-1.5 cursor-pointer">
+                      <input type="checkbox" checked={featRuta} className="mt-0.5 accent-violet-500"
+                        onChange={e => { setFeatRuta(e.target.checked); setAdds({}) }} />
+                      <span><b>{data.feat_ruta.nombre}</b>{i18next.t('ficha:EvolucionModal.usarDeLosPuntos', { costoFeat, puntos: o.puntos })}</span>
+                    </label>
+                  )}
                 </div>
               </div>
             )
@@ -184,8 +197,8 @@ export default function EvolucionModal({ personajeId, pokemon, onClose, onEvolve
           {paso === 'puntos' && (
             <>
               <p className="text-xs text-texto-2">
-                Reparte <b>{debe}</b> puntos. Máximo {MAX_POR_STAT} por stat y ningún stat por encima de {tope}.
-                {debe < sel.puntos && ` (La evolución da ${sel.puntos}, pero los topes solo dejan usar ${debe}.)`}
+                {i18next.t('ficha:EvolucionModal.reparte')}{' '} <b>{debe}</b> {' '}{i18next.t('ficha:EvolucionModal.puntosMaximoPorStat', { MAX_POR_STAT, tope })}
+                {debe < sel.puntos && i18next.t('ficha:EvolucionModal.laEvolucionDaPero', { puntos: sel.puntos, debe })}
               </p>
               <div className="space-y-1.5">
                 {STATS.map(([k, label]) => {
@@ -207,7 +220,7 @@ export default function EvolucionModal({ personajeId, pokemon, onClose, onEvolve
                   )
                 })}
               </div>
-              <p className={`text-xs font-bold text-right ${gastados === debe ? 'text-ok' : 'text-texto-2'}`}>{gastados}/{debe} puntos</p>
+              <p className={`text-xs font-bold text-right ${gastados === debe ? 'text-ok' : 'text-texto-2'}`}>{i18next.t('ficha:EvolucionModal.puntos', { gastados, debe })}</p>
             </>
           )}
 
@@ -215,13 +228,13 @@ export default function EvolucionModal({ personajeId, pokemon, onClose, onEvolve
           {paso === 'pasiva' && (
             <>
               <p className="text-xs text-texto-2">
-                {sel.destino.nombre} no tiene la habilidad {data.pasiva_actual?.nombre ? <b>{data.pasiva_actual.nombre}</b> : 'actual'}. Elige una de su forma nueva:
+                {i18next.t('ficha:EvolucionModal.noTieneLaHabilidad', { nombre: sel.destino.nombre })}{' '} {data.pasiva_actual?.nombre ? <b>{data.pasiva_actual.nombre}</b> : i18next.t('ficha:EvolucionModal.actual')}{i18next.t('ficha:EvolucionModal.eligeUnaDeSu')}
               </p>
               <div className="space-y-1.5">
                 {sel.pasivas_elegibles.map(a => (
                   <button key={a.id} onClick={() => setPasiva(a.id)}
                     className={`w-full text-left rounded-xl border px-3 py-2 transition-colors ${pasiva === a.id ? 'bg-ok/15 border-ok/40' : 'border-separador hover:border-separador'}`}>
-                    <span className="text-sm font-bold text-texto">{a.nombre}{a.hidden && <span className="text-[12px] text-purple-700 ml-1.5">(oculta)</span>}</span>
+                    <span className="text-sm font-bold text-texto">{a.nombre}{a.hidden && <span className="text-[12px] text-purple-700 ml-1.5">{i18next.t('ficha:EvolucionModal.oculta')}</span>}</span>
                     {a.descripcion && <p className="text-xs text-texto-2 leading-relaxed mt-0.5">{a.descripcion}</p>}
                   </button>
                 ))}
@@ -243,7 +256,7 @@ export default function EvolucionModal({ personajeId, pokemon, onClose, onEvolve
                       {on && <Check size={11} className="text-white" strokeWidth={3} />}
                     </span>
                     <span className="text-sm font-semibold text-texto truncate">{m.move_name}</span>
-                    {nuevo && <span className="text-[10px] font-black uppercase text-blue-700 bg-blue-50 border border-blue-200 rounded px-1 shrink-0">Nuevo</span>}
+                    {nuevo && <span className="text-[10px] font-black uppercase text-blue-700 bg-blue-50 border border-blue-200 rounded px-1 shrink-0">{i18next.t('ficha:EvolucionModal.nuevo')}</span>}
                   </span>
                   <span className="text-[12px] text-texto-2 shrink-0">{m.move_type}{Number(m.move_pp) > 0 ? ` · ${m.move_pp} PP` : ''}</span>
                 </button>
@@ -252,19 +265,19 @@ export default function EvolucionModal({ personajeId, pokemon, onClose, onEvolve
             return (
               <>
                 <div className="flex items-center justify-between">
-                  <p className="text-xs text-texto-2">Elige sus movimientos. Struggle se conserva siempre.</p>
+                  <p className="text-xs text-texto-2">{i18next.t('ficha:EvolucionModal.eligeSusMovimientosStruggle')}</p>
                   <span className={`text-xs font-bold ${moves.length ? 'text-ok' : 'text-texto-2'}`}>{moves.length}/{maxMoves}</span>
                 </div>
-                <p className="text-[11px] font-black uppercase tracking-wider text-texto-2 pt-1">Los que ya sabe</p>
+                <p className="text-[11px] font-black uppercase tracking-wider text-texto-2 pt-1">{i18next.t('ficha:EvolucionModal.losQueYaSabe')}</p>
                 <div className="space-y-1.5">
                   {(data.movimientos_actuales || []).length === 0
-                    ? <p className="text-xs text-texto-2 italic">No sabe ningún movimiento.</p>
+                    ? <p className="text-xs text-texto-2 italic">{i18next.t('ficha:EvolucionModal.noSabeNingunMovimiento')}</p>
                     : data.movimientos_actuales.map(m => fila(m, false))}
                 </div>
-                <p className="text-[11px] font-black uppercase tracking-wider text-texto-2 pt-2">Nuevos de {sel.destino.nombre}</p>
+                <p className="text-[11px] font-black uppercase tracking-wider text-texto-2 pt-2">{i18next.t('ficha:EvolucionModal.nuevosDe', { nombre: sel.destino.nombre })}</p>
                 <div className="space-y-1.5">
                   {sel.movimientos_nuevos.length === 0
-                    ? <p className="text-xs text-texto-2 italic">No aprende movimientos nuevos a este nivel.</p>
+                    ? <p className="text-xs text-texto-2 italic">{i18next.t('ficha:EvolucionModal.noAprendeMovimientosNuevos')}</p>
                     : sel.movimientos_nuevos.map(m => fila(m, true))}
                 </div>
               </>
@@ -290,15 +303,16 @@ export default function EvolucionModal({ personajeId, pokemon, onClose, onEvolve
                   <span className="text-sm font-bold text-texto">{sel.destino.nombre}</span>
                 </div>
                 {fila('HP', `+${data.hp_ganado}`)}
-                {fila('Dado de golpe', `${data.hit_dice_actual || '—'} → 1${sel.destino.hit_dice || ''}`)}
+                {fila(i18next.t('ficha:EvolucionModal.dadoDeGolpe'), `${data.hit_dice_actual || '—'} → 1${sel.destino.hit_dice || ''}`)}
                 {fila('AC', `${data.ac_actual ?? '—'} → ${sel.destino.ac ?? '—'}`)}
-                {fila('Tipos', [sel.destino.tipo_1, sel.destino.tipo_2].filter(Boolean).join(' / '))}
+                {fila(i18next.t('comun:nombres.tipos'), [sel.destino.tipo_1, sel.destino.tipo_2].filter(Boolean).join(' / '))}
                 {mejoras.length > 0 && fila('Stats', mejoras.join(', '))}
+                {apartados > 0 && fila('Feat', i18next.t('ficha:EvolucionModal.puntosRuta', { count: apartados, ruta: data.feat_ruta.nombre }))}
                 {sel.destino.saving_throws && fila('Saving throws', sel.destino.saving_throws)}
                 {sel.destino.skills && fila('Skills', sel.destino.skills)}
-                {!sel.conserva_pasiva && fila('Habilidad', sel.pasivas_elegibles.find(a => a.id === pasiva)?.nombre)}
-                {item && fila('Se consume', item.equipado ? `${item.valor} (el que lleva equipado)` : item.valor)}
-                {fila('Movimientos', [...(data.movimientos_actuales || []), ...sel.movimientos_nuevos]
+                {!sel.conserva_pasiva && fila(i18next.t('comun:nombres.habilidad'), sel.pasivas_elegibles.find(a => a.id === pasiva)?.nombre)}
+                {item && fila(i18next.t('ficha:EvolucionModal.seConsume'), item.equipado ? i18next.t('ficha:EvolucionModal.elQueLlevaEquipado', { valor: item.valor }) : item.valor)}
+                {fila(i18next.t('comun:nombres.movimientos'), [...(data.movimientos_actuales || []), ...sel.movimientos_nuevos]
                   .filter(m => moves.includes(m.move_id)).map(m => m.move_name).join(', '))}
               </div>
             )
@@ -311,26 +325,26 @@ export default function EvolucionModal({ personajeId, pokemon, onClose, onEvolve
           <div>
             {paso !== 'elegir' ? (
               <button onClick={atras} disabled={busy} className="flex items-center gap-1 text-sm text-texto-2 hover:text-texto px-2 py-1.5">
-                <ChevronLeft size={15} /> Atrás
+                <ChevronLeft size={15} /> {' '}{i18next.t('ficha:EvolucionModal.atras')}
               </button>
             ) : (
               // Posponer = no ahora: no bloquea nada, se puede evolucionar
               // después desde el botón mientras se cumplan las condiciones
               <button onClick={onClose} disabled={busy}
                 className="text-sm font-semibold text-aviso hover:text-aviso px-2 py-1.5">
-                Posponer
+                {i18next.t('ficha:EvolucionModal.posponer')}
               </button>
             )}
           </div>
           {paso === 'resumen' ? (
             <button onClick={evolucionar} disabled={busy}
               className="flex items-center gap-1.5 text-sm font-bold text-white bg-gradient-to-r from-red-600 to-blue-600 hover:brightness-110 disabled:opacity-40 px-5 py-2 rounded-lg">
-              {busy && <PokeballSpinner size={14} />} Evolucionar
+              {busy && <PokeballSpinner size={14} />} {' '}{i18next.t('ficha:EvolucionModal.evolucionar')}
             </button>
           ) : (
             <button onClick={siguiente} disabled={!puedeSeguir || busy}
               className="text-sm font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-5 py-2 rounded-lg">
-              Siguiente
+              {i18next.t('ficha:EvolucionModal.siguiente')}
             </button>
           )}
         </div>

@@ -1,3 +1,4 @@
+import i18next from 'i18next'
 // Efectos con duración (recordatorios de mesa) y casillas de acción.
 // Las mismas reglas que back/src/lib/efectos.js. Sin llamadas al servidor
 // (esas van en efectosApi.js): así se prueba con node --test.
@@ -27,9 +28,9 @@ export const rondasRestantes = (efecto, ronda) => (efecto?.ronda_fin == null || 
 /** "10 rondas", "1 ronda", "último turno" o '' */
 export const textoRestante = (efecto, ronda) => {
   const r = rondasRestantes(efecto, ronda)
-  if (r == null) return efecto?.rondas ? `${efecto.rondas} ronda${efecto.rondas === 1 ? '' : 's'}` : ''
-  if (r <= 0) return 'se acaba este turno'
-  return `${r} ronda${r === 1 ? '' : 's'}`
+  if (r == null) return efecto?.rondas ? i18next.t('reglas:efectos.rondas', { count: efecto.rondas }) : ''
+  if (r <= 0) return i18next.t('reglas:efectos.seAcabaEsteTurno')
+  return i18next.t('reglas:efectos.rondas', { count: r })
 }
 
 // A quién se le pinta: mismas claves en toda la app
@@ -46,10 +47,10 @@ export const porObjetivo = (efectos = []) => {
 
 // ── Casillas de acción ──────────────────────────────────────────────────────
 export const CASILLAS = [
-  { mini: 'Acc', clave: 'accion',     corto: 'Acción',    largo: 'Acción' },
-  { mini: 'Adi', clave: 'adicional',  corto: 'Adicional', largo: 'Acción adicional' },
-  { mini: 'Rea', clave: 'reaccion',   corto: 'Reacción',  largo: 'Reacción' },
-  { mini: 'Mov', clave: 'movimiento', corto: 'Mov.',      largo: 'Movimiento' },
+  { mini: 'Acc', clave: 'accion',     get corto() { return i18next.t('reglas:efectos.accion') },    get largo() { return i18next.t('reglas:efectos.accion') } },
+  { mini: 'Adi', clave: 'adicional',  get corto() { return i18next.t('reglas:efectos.adicional') }, get largo() { return i18next.t('reglas:efectos.accionAdicional') } },
+  { mini: 'Rea', clave: 'reaccion',   get corto() { return i18next.t('reglas:efectos.reaccion') },  get largo() { return i18next.t('reglas:efectos.reaccion') } },
+  { mini: 'Mov', clave: 'movimiento', get corto() { return i18next.t('reglas:efectos.mov') },      get largo() { return i18next.t('reglas:efectos.movimiento') } },
 ]
 
 /** Qué casilla gasta un tiempo de poke5e ("1 action", "1 bonus action", "1 reaction"). */

@@ -1,3 +1,4 @@
+import i18next from 'i18next'
 // Qué estado causa un movimiento, leído de su descripción (poke5e). Lo usa el
 // ataque del DM para ponerle el estado al objetivo cuando falla la salvación
 // o recibe el golpe.
@@ -21,25 +22,26 @@ const PATRONES = [
   ['retroceso', /\bflinch(es|ed)?\b/i],
 ]
 
-// Si la frase del estado tiene alguna de estas, no se aplica sola
+// Si la frase del estado tiene alguna de estas, no se aplica sola (el motivo
+// está en reglas:estadoMovimiento.condicion.<clave>)
 const CONDICIONES = [
-  [/by 5 or more|by 10 or more/i, 'solo si falla por 5 o más'],
-  [/\b(rain|sunlight|sunny|hail|sandstorm|snow|weather|terrain)\b/i, 'depende del clima o el terreno'],
-  [/\broll (a|an)?\s*\d*d\d+|\bnatural\b|\b\d+ or (higher|more)\b|\b19 or 20\b|\bchance\b|\bcritical\b/i, 'depende de otra tirada'],
-  [/\bfor \d+d\d+ rounds\b/i, 'dura una cantidad de rondas que se tira'],
-  [/\bin this manner\b|\breduced to\b/i, 'solo en una situación concreta'],
-  [/\b(you|yourself|itself|the user)\s+(become|becomes|are|is|fall|falls)\b|\bbecome .* at the end of your turn/i, 'el estado es para quien lo usa'],
-  [/\bif (the target|it|they|a creature) (is|are|was|has|have)\b|\bif\b/i, 'tiene una condición'],
-  [/\bcannot\b|\bcan't\b|\bprevent|\bimmune\b|\bwakes?\b|\bcure|\bremove/i, 'no causa el estado (lo impide o lo quita)'],
+  [/by 5 or more|by 10 or more/i, 'fallaPor5'],
+  [/\b(rain|sunlight|sunny|hail|sandstorm|snow|weather|terrain)\b/i, 'climaTerreno'],
+  [/\broll (a|an)?\s*\d*d\d+|\bnatural\b|\b\d+ or (higher|more)\b|\b19 or 20\b|\bchance\b|\bcritical\b/i, 'otraTirada'],
+  [/\bfor \d+d\d+ rounds\b/i, 'rondasTiradas'],
+  [/\bin this manner\b|\breduced to\b/i, 'situacionConcreta'],
+  [/\b(you|yourself|itself|the user)\s+(become|becomes|are|is|fall|falls)\b|\bbecome .* at the end of your turn/i, 'paraQuienLoUsa'],
+  [/\bif (the target|it|they|a creature) (is|are|was|has|have)\b|\bif\b/i, 'tieneCondicion'],
+  [/\bcannot\b|\bcan't\b|\bprevent|\bimmune\b|\bwakes?\b|\bcure|\bremove/i, 'noCausa'],
 ]
 
 // Casos que la lectura de la frase no distingue: van a mano
 const A_MANO = {
-  'stun spore': 'es una reacción',
-  obstruct: 'es una reacción',
-  sing: 'afecta según un pozo de 5d8 de vida',
-  'electric terrain': 'impide dormir, no duerme',
-  rest: 'el estado es para quien lo usa',
+  get 'stun spore'() { return i18next.t('reglas:estadoMovimiento.esUnaReaccion') },
+  get obstruct() { return i18next.t('reglas:estadoMovimiento.esUnaReaccion') },
+  get sing() { return i18next.t('reglas:estadoMovimiento.afectaSegunUnPozo') },
+  get 'electric terrain'() { return i18next.t('reglas:estadoMovimiento.impideDormirNoDuerme') },
+  get rest() { return i18next.t('reglas:estadoMovimiento.elEstadoEsPara') },
 }
 // Reacciones en general: no salen del ataque del DM
 const REACCION = /\byour reaction\b|\bas a reaction\b/i
@@ -56,13 +58,13 @@ export const estadoDeMovimiento = (move) => {
     if (frase) hallados.push({ estado, frase })
   }
   if (!hallados.length) return null
-  const manual = A_MANO[String(move?.move_name || '').trim().toLowerCase()] || (REACCION.test(desc) ? 'es una reacción' : null)
+  const manual = A_MANO[String(move?.move_name || '').trim().toLowerCase()] || (REACCION.test(desc) ? i18next.t('reglas:estadoMovimiento.esUnaReaccion') : null)
   if (manual) return { estado: hallados[0].estado, auto: false, motivo: manual }
   if (hallados.length > 1) {
-    return { estado: hallados[0].estado, auto: false, motivo: `puede causar varios estados (${hallados.map(h => h.estado).join(', ')})` }
+    return { estado: hallados[0].estado, auto: false, motivo: i18next.t('reglas:estadoMovimiento.variosEstados', { estados: hallados.map(h => h.estado).join(', ') }) }
   }
   const { estado, frase } = hallados[0]
   const cond = CONDICIONES.find(([re]) => re.test(frase))
-  if (cond) return { estado, auto: false, motivo: cond[1] }
+  if (cond) return { estado, auto: false, motivo: i18next.t(`reglas:estadoMovimiento.condicion.${cond[1]}`) }
   return { estado, auto: true }
 }

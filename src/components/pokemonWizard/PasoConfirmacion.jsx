@@ -1,6 +1,9 @@
 // Último paso del asistente del Pokémon inicial: resumen y efectividad de tipo.
 // Salió de PokemonWizard.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { CasillaMarcada } from '../ui/CasillaLectura'
+import { txt } from '../../lib/txt'
+import i18next from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { Venus, Mars, Sparkles } from 'lucide-react'
 import { claveMove } from '../../lib/moveName'
 import TypeEffectivenessView from '../TypeEffectivenessView'
@@ -8,6 +11,7 @@ import { PROF, fmtMod, fmtSign, natureHasEffect, splitList } from '../../lib/pok
 import { MoveRow, NatureBadges, TypeBadge } from './FilasAsistente'
 
 export default function PasoConfirmacion({ abilities, apodo, bond, genero, movesMap, nature, pasiva, pokemon, selectedMoves, setShiny, shiny, skillsList, sprite, step, struggle }) {
+  const { t } = useTranslation('wizard')
   return (
     <>
       {step === 5 && (() => {
@@ -44,7 +48,7 @@ export default function PasoConfirmacion({ abilities, apodo, bond, genero, moves
               </div>
               {nature && (
                 <div className="flex items-center gap-1.5 mt-1">
-                  <span className="text-xs font-semibold text-texto-2">{nature.nature_name}</span>
+                  <span className="text-xs font-semibold text-texto-2">{txt(nature, 'nature_name')}</span>
                   <NatureBadges n={nature} />
                 </div>
               )}
@@ -53,7 +57,7 @@ export default function PasoConfirmacion({ abilities, apodo, bond, genero, moves
                   className={`flex items-center gap-1 text-xs px-3 py-1 rounded-full border transition-all mt-2 ${
                     shiny ? 'bg-[#1C1C1E] border-[#1C1C1E] text-[#FFD60A] font-semibold'
                           : 'bg-superficie border-separador text-tinte hover:bg-relleno'}`}>
-                  <Sparkles size={11} /> Shiny
+                  <Sparkles size={11} /> {' '}{i18next.t('modales:PasoConfirmacion.shiny')}
                 </button>
               )}
             </div>
@@ -61,9 +65,9 @@ export default function PasoConfirmacion({ abilities, apodo, bond, genero, moves
             {/* Stat block */}
             <div className="bg-superficie rounded-grupo overflow-hidden divide-y divide-separador">
               <div className="px-4 py-1.5 space-y-0.5 text-xs text-texto">
-                <p><span className="font-bold text-tinte">Armor Class</span> {pokemon.pokemon_armor_class}</p>
-                <p><span className="font-bold text-tinte">Hit Points</span> {pokemon.pokemon_hit_points} ({pokemon.pokemon_hit_dice})</p>
-                {speeds && <p><span className="font-bold text-tinte">Velocidad</span> {speeds}</p>}
+                <p><span className="font-bold text-tinte">{i18next.t('modales:PasoConfirmacion.armorClass')}</span> {pokemon.pokemon_armor_class}</p>
+                <p><span className="font-bold text-tinte">{i18next.t('modales:PasoConfirmacion.hitPoints')}</span> {pokemon.pokemon_hit_points} ({pokemon.pokemon_hit_dice})</p>
+                {speeds && <p><span className="font-bold text-tinte">{t('pokemon.velocidad')}</span> {speeds}</p>}
               </div>
               <div className="px-4 py-2 flex justify-around">
                 {[['STR', 'str'], ['DEX', 'dex'], ['CON', 'con'], ['INT', 'int'], ['WIS', 'wis'], ['CHA', 'cha']].map(([lbl, k]) => {
@@ -93,17 +97,17 @@ export default function PasoConfirmacion({ abilities, apodo, bond, genero, moves
                 </div>
               </div>
               <div className="px-4 py-1.5 space-y-0.5 text-xs text-texto">
-                {pokemon.pokemon_saving_throws && <p><span className="font-bold text-tinte">Tiradas de Salvación</span> {pokemon.pokemon_saving_throws}</p>}
+                {pokemon.pokemon_saving_throws && <p><span className="font-bold text-tinte">{t('pokemon.salvacion')}</span> {pokemon.pokemon_saving_throws}</p>}
                 {(() => {
                   const senses = [1, 2]
                     .map(i => pokemon[`pokemon_sense_${i}_name`] && `${pokemon[`pokemon_sense_${i}_value`]} ${pokemon[`pokemon_sense_${i}_name`]}`)
                     .filter(Boolean).join(' · ')
-                  return senses && <p><span className="font-bold text-tinte">Sentidos</span> {senses}</p>
+                  return senses && <p><span className="font-bold text-tinte">{t('pokemon.sentidos')}</span> {senses}</p>
                 })()}
                 {bond && (
                   <>
-                    <p><span className="font-bold text-tinte">Vínculo</span> {bond.bond_name}</p>
-                    {bond.bond_description && <p className="text-texto-2">{bond.bond_description}</p>}
+                    <p><span className="font-bold text-tinte">{t('pokemon.vinculo')}</span> {bond.bond_name}</p>
+                    {bond.bond_description && <p className="text-texto-2">{txt(bond, 'bond_description')}</p>}
                   </>
                 )}
               </div>
@@ -125,13 +129,13 @@ export default function PasoConfirmacion({ abilities, apodo, bond, genero, moves
               const cols = [skillsList.slice(0, half), skillsList.slice(half)]
               return (
                 <div>
-                  <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">Habilidades</p>
+                  <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">{t('pokemon.habilidades')}</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-3">
                     {cols.map((col, ci) => (
                       <div key={ci}>
                         <div className="flex items-center gap-1.5 mb-1">
-                          <span className="w-3.5 text-center text-[12px] font-bold text-texto-2">E</span>
-                          <span className="w-3.5 text-center text-[12px] font-bold text-texto-2">P</span>
+                          <span className="w-3.5 text-center text-[12px] font-bold text-texto-2">{t('personaje.verificar.expertise')}</span>
+                          <span className="w-3.5 text-center text-[12px] font-bold text-texto-2">{t('personaje.verificar.proficiencia')}</span>
                         </div>
                         <div className="space-y-1.5">
                           {col.map((s, i) => {
@@ -164,17 +168,17 @@ export default function PasoConfirmacion({ abilities, apodo, bond, genero, moves
             {/* Pasiva seleccionada */}
             {pasiva && abilities[pasiva] && (
               <div>
-                <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">Pasiva</p>
+                <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">{t('pokemon.pasiva')}</p>
                 <div className="bg-superficie border border-separador rounded-xl px-3 py-2 shadow-sm">
                   <span className="text-sm font-bold text-texto">{abilities[pasiva].ability_name}</span>
-                  {abilities[pasiva].ability_description && <p className="text-xs text-texto-2 leading-relaxed mt-0.5">{abilities[pasiva].ability_description}</p>}
+                  {abilities[pasiva].ability_description && <p className="text-xs text-texto-2 leading-relaxed mt-0.5">{txt(abilities[pasiva], 'ability_description')}</p>}
                 </div>
               </div>
             )}
 
             {/* Movimientos */}
             <div>
-              <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">Movimientos</p>
+              <p className="text-xs font-black uppercase tracking-widest text-texto-2 mb-2">{t('pokemon.movimientos')}</p>
               <div className="space-y-1.5">
                 {chosen.map(m => <MoveRow key={m.move_id} m={m} selected disabled />)}
               </div>

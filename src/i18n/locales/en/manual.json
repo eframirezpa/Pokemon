@@ -1,0 +1,14 @@
+{
+  "titulo": "Manual",
+  "subtitulo": "How to play, step by step. Pick a topic or search for it.",
+  "buscar": "Search the manual",
+  "buscarPlaceholder": "Search: attack, PP, weather, party…",
+  "borrarBusqueda": "Clear search",
+  "ruta": "Breadcrumb",
+  "relacionado": "Related",
+  "anterior": "Previous",
+  "siguiente": "Next",
+  "temas_one": "{{count}} topic",
+  "temas_other": "{{count}} topics",
+  "sinResultados": "Nothing for «{{consulta}}». Try another word or see"
+}

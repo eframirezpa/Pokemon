@@ -1,6 +1,7 @@
 // El entrenador propio y su Pokémon en el campo, la columna de iconos y la barra de turno.
 // Salió de TrainerPartida.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { useJugador } from './jugadorContext'
+import i18next from 'i18next'
 import { ExhaustMarca, FichaCampo } from './MarcasFigura'
 import { IdCard, User, Backpack, Shield, Sword, Monitor, Pencil, PencilOff, BedDouble, UserX, UserCheck } from 'lucide-react'
 import GrupoIconos from '../partidaRoom/GrupoIconos'
@@ -57,10 +58,10 @@ export default function CampoPropio({ abrirDescanso, alternarPartyCampo, avatarP
                 {isInspirado && <AuraInspirado size={ladoBase} />}
                 {/* Daño y curación propios: aquí sí se ve la cifra */}
                 <NumerosFlotantes valor={miParty?.personaje_current_hp ?? null} />
-                <button onClick={openTrainerControl} title="Controlar jugador"
+                <button onClick={openTrainerControl} title={i18next.t('sala:CampoPropio.controlarJugador')}
                   className="relative transition-transform hover:scale-105">
                   {/* data-throw-origin: PartidaRoom lo mide para lanzar la pokébola desde aquí */}
-                  <img src={user.avatar_face_url} alt="Jugador" data-throw-origin="1"
+                  <img src={user.avatar_face_url} alt={i18next.t('sala:CampoPropio.jugador')} data-throw-origin="1"
                     className="object-contain" style={{ width: ladoBase, height: ladoBase }} onError={e => { e.target.style.opacity = '0.2' }} />
                 </button>
                 <ExhaustMarca nivel={exhaustTrainer} />
@@ -77,7 +78,7 @@ export default function CampoPropio({ abrirDescanso, alternarPartyCampo, avatarP
             <div className={`fig gap-1 ${clavesEstados(pokeEstados).map(c => `fig-estado-${c}`).join(' ')} ${
                 Number(invocadoParty?.pokemon_hp) > 0 && Number(vidaInvocado) <= 0 ? 'fig-caido' : ''}`}
               data-fig={clavePokemon(pokemonInvocado)}>
-              <button onClick={openPokemonControl} title="Controlar Pokémon"
+              <button onClick={openPokemonControl} title={i18next.t('sala:CampoPropio.controlarPokemon')}
                 className={`relative transition-transform hover:scale-105 ${turnoDelPokemon ? 'animate-turno-anillo' : ''}`}>
                 {!terrenoPokemon && <span aria-hidden className="pointer-events-none absolute left-1/2 -translate-x-1/2 -bottom-1.5 w-[130%] h-3.5 rounded-[50%] bg-[#1F1F27] border-2 border-[#3A3A47] -z-10" />}
                 <EstadosAro estados={pokeEstados} px={ladoTalla(avatarPx, invocadoTalla)} />
@@ -85,7 +86,7 @@ export default function CampoPropio({ abrirDescanso, alternarPartyCampo, avatarP
                 {/* key: al cambiar de Pokémon invocado se empieza de cero; si no,
                     la diferencia de vida entre uno y otro salía como daño o curación */}
                 <NumerosFlotantes key={pokemonInvocado} valor={vidaInvocado} />
-                <img src={invocadoSprite} alt="Pokémon invocado"
+                <img src={invocadoSprite} alt={i18next.t('sala:CampoPropio.pokemonInvocado')}
                   width={ladoTalla(ladoBase, invocadoTalla)} height={ladoTalla(ladoBase, invocadoTalla)}
                   className={`fig-sprite object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,.6)] ${Number(vidaInvocado) > 0 ? 'animate-poke-hop-idle' : ''}`}
                   onError={e => { e.target.style.opacity = '0.2' }} />
@@ -126,28 +127,28 @@ export default function CampoPropio({ abrirDescanso, alternarPartyCampo, avatarP
           {personajeId && <BotonBandejaDados />}
           {/* Lo del personaje, agrupado. Editar: activo solo si el master lo permite a este jugador */}
           {personajeId && (
-            <GrupoIconos titulo="Jugador" Icono={IdCard} className="relative" opciones={[
-              { nombre: 'Ficha', Icono: User, onClick: () => setShowChar(true) },
-              { nombre: 'Mochila', Icono: Backpack, onClick: () => setShowMochila(true) },
-              { nombre: 'Equipo', Icono: IconoEquipo, onClick: () => setShowEquip(true) },
-              { nombre: 'Cinturón', Icono: PokeballsIcon, onClick: () => setShowBelt(true) },
-              { nombre: 'PC', Icono: Monitor, onClick: () => setShowPC(true), ayuda: 'Femputadora' },
-              { nombre: 'Editar', Icono: isEditable ? Pencil : PencilOff, onClick: () => setAvisoEditar(true),
-                inactivo: !isEditable, ayuda: isEditable ? 'Editar personaje' : 'Editar personaje · el DM no lo ha habilitado' },
+            <GrupoIconos titulo={i18next.t('sala:CampoPropio.jugador')} Icono={IdCard} className="relative" opciones={[
+              { nombre: i18next.t('sala:CampoPropio.ficha'), Icono: User, onClick: () => setShowChar(true) },
+              { nombre: i18next.t('sala:CampoPropio.mochila'), Icono: Backpack, onClick: () => setShowMochila(true) },
+              { nombre: i18next.t('comun:nombres.equipo'), Icono: IconoEquipo, onClick: () => setShowEquip(true) },
+              { nombre: i18next.t('comun:nombres.cinturon'), Icono: PokeballsIcon, onClick: () => setShowBelt(true) },
+              { nombre: i18next.t('comun:nombres.pc'), Icono: Monitor, onClick: () => setShowPC(true), ayuda: i18next.t('comun:nombres.femputadora') },
+              { nombre: i18next.t('sala:CampoPropio.editar'), Icono: isEditable ? Pencil : PencilOff, onClick: () => setAvisoEditar(true),
+                inactivo: !isEditable, ayuda: isEditable ? i18next.t('sala:CampoPropio.editarPersonaje') : i18next.t('sala:CampoPropio.editarPersonajeElDm') },
             ]} />
           )}
 
           {/* Descansos: el visto bueno del DM se pide dentro de la ventana */}
           {personajeId && (
-            <button onClick={abrirDescanso} className={sideBtn} data-etiqueta="Descanso" aria-label="Tomar un descanso">
+            <button onClick={abrirDescanso} className={sideBtn} data-etiqueta={i18next.t('sala:CampoPropio.descanso')} aria-label={i18next.t('sala:CampoPropio.tomarUnDescanso')}>
               <BedDouble size={18} />
             </button>
           )}
 
           {/* Mostrar u ocultar a los compañeros en el campo */}
           <button onClick={alternarPartyCampo} className={sideBtn} aria-pressed={partyOculta}
-            data-etiqueta={partyOculta ? 'Mostrar la party en el campo' : 'Ocultar la party del campo'}
-            aria-label={partyOculta ? 'Mostrar la party en el campo' : 'Ocultar la party del campo'}>
+            data-etiqueta={partyOculta ? i18next.t('sala:CampoPropio.mostrarLaPartyEn') : i18next.t('sala:CampoPropio.ocultarLaPartyDel')}
+            aria-label={partyOculta ? i18next.t('sala:CampoPropio.mostrarLaPartyEn') : i18next.t('sala:CampoPropio.ocultarLaPartyDel')}>
             {/* El icono dice lo que hará: ocultar (X) o volver a mostrar (✓) */}
             {partyOculta ? <UserCheck size={18} /> : <UserX size={18} />}
           </button>

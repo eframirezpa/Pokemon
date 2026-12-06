@@ -2,34 +2,37 @@ import { ShoppingBag, Leaf, Star, BookOpen, Map, Heart, Shield, Tag, BookMarked,
 
 // Secciones de consulta. Las usan la barra lateral (Layout) y el inicio, así
 // que un catálogo nuevo se agrega aquí una sola vez.
+//
+// Aquí solo va la parte lógica: los textos visibles salen del namespace 'nav'
+// (grupos.<grupo>, enlaces.<clave>.label / .desc) en los dos idiomas.
 export const SECCIONES = [
   {
-    titulo: 'Trainer',
+    grupo: 'trainer',
     enlaces: [
-      { to: '/armor-types',                 label: 'Armaduras',         Icon: Shield,     desc: 'Tipos de protección y AC' },
-      { to: '/backgrounds',                 label: 'Trasfondos',        Icon: BookOpen,   desc: 'Historias y habilidades de origen' },
-      { to: '/feats?type=origin%2Cgeneral', label: 'Rasgos',            Icon: Star,       desc: 'Rasgos de origen y generales' },
-      { to: '/origins',                     label: 'Orígenes',          Icon: Map,        desc: 'Lugar de procedencia del entrenador' },
-      { to: '/specializations',             label: 'Especializaciones', Icon: Award,      desc: 'Afinidad con un tipo de Pokémon' },
-      { to: '/paths',                       label: 'Rutas',             Icon: Route,      desc: 'Camino del entrenador y sus rasgos' },
-      { to: '/weapon-types',                label: 'Tipos de Arma',     Icon: Sword,      desc: 'Categorías de armas y su daño' },
-      { to: '/weapon-properties',           label: 'Prop. de Arma',     Icon: Tag,        desc: 'Propiedades especiales de armas' },
-      { to: '/bonds',                       label: 'Vínculos',          Icon: Heart,      desc: 'Niveles de lealtad con Pokémon' },
+      { to: '/armor-types', clave: 'armaduras', Icon: Shield },
+      { to: '/backgrounds', clave: 'trasfondos', Icon: BookOpen },
+      { to: '/feats?type=origin%2Cgeneral', clave: 'rasgosTrainer', Icon: Star },
+      { to: '/origins', clave: 'origenes', Icon: Map },
+      { to: '/specializations', clave: 'especializaciones', Icon: Award },
+      { to: '/paths', clave: 'rutas', Icon: Route },
+      { to: '/weapon-types', clave: 'tiposArma', Icon: Sword },
+      { to: '/weapon-properties', clave: 'propiedadesArma', Icon: Tag },
+      { to: '/bonds', clave: 'vinculos', Icon: Heart },
     ],
   },
   {
-    titulo: 'Pokémon',
+    grupo: 'pokemon',
     enlaces: [
-      { to: '/pokemon',            label: 'Pokédex',     Icon: BookMarked, desc: '1,139 criaturas con stats D&D 5e' },
-      { to: '/feats?type=pokemon', label: 'Rasgos',      Icon: Star,       desc: 'Rasgos exclusivos de Pokémon' },
-      { to: '/natures',            label: 'Naturalezas', Icon: Leaf,       desc: 'Personalidad y afinidades de combate' },
-      { to: '/moves',              label: 'Movimientos', Icon: Swords,     desc: 'Ataques y habilidades de combate' },
+      { to: '/pokemon', clave: 'pokedex', Icon: BookMarked },
+      { to: '/feats?type=pokemon', clave: 'rasgosPokemon', Icon: Star },
+      { to: '/natures', clave: 'naturalezas', Icon: Leaf },
+      { to: '/moves', clave: 'movimientos', Icon: Swords },
     ],
   },
   {
-    titulo: 'Items',
+    grupo: 'items',
     enlaces: [
-      { to: '/items', label: 'Items', Icon: ShoppingBag, desc: 'Objetos, pociones y equipamiento' },
+      { to: '/items', clave: 'items', Icon: ShoppingBag },
     ],
   },
 ]

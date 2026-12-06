@@ -1,6 +1,7 @@
 // Estados alterados al pasar los turnos: daño, tiradas para librarse y limpieza al terminar el combate.
 // Salió de PartidaRoom.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { useState, useEffect, useRef } from 'react'
+import i18next from 'i18next'
 import { apiFetch } from '../api'
 import { criaturasJugador, criaturasDm, hayQueMostrar, resolverSinVentana } from '../lib/estadosTurno'
 import { clavesEstados, cambiarEstados, esVolatil, fueraDeCombate } from '../lib/estados'
@@ -27,7 +28,7 @@ export function useEstadosTurno({
   }
   const nombreEnChat = (c) => {
     if (c.tipo === 'campo-pokemon') return pokemonsVivos.current.find(p => p.uid === c.ids.uid)?.hidden ? 'Un Pokémon salvaje' : c.nombre
-    if (c.tipo === 'campo-npc') return npcsVivos.current.find(n => n.uid === c.ids.uid)?.hidden ? 'Alguien' : c.nombre
+    if (c.tipo === 'campo-npc') return npcsVivos.current.find(n => n.uid === c.ids.uid)?.hidden ? i18next.t('comun:nombres.alguien') : c.nombre
     return c.nombre
   }
   // Aplica vida y estados ya resueltos; una línea por criatura en el registro

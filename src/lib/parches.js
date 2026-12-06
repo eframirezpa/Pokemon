@@ -14,6 +14,10 @@ export const PARCHES = [
     version: '2.0.0',
     fecha: '2026-11-29',
     cambios: [
+      'Idioma: la app completa en español o inglés, se elige en Mi cuenta (catálogos, manual y correos incluidos).',
+      'Paths: más rasgos se aplican solos: usos por descanso, Type Master, salvación de Guru, curas de Nurse, +1 al daño de Ace Trainer y feats más baratos de Poké Mentor y Guru.',
+      'Los rasgos de Orígenes y Trasfondos se abren desde el inicio.',
+      'Los nombres de los iconos ya no tapan las ventanas.',
       'NPC con ficha: el DM los crea eligiendo tipo y nivel; traen stats, salvaciones, habilidades y acciones, y se les puede editar todo y agregar feats.',
       'Los NPC atacan como un entrenador: eligen acción y objetivo, comparan con la AC y restan la vida; sus acciones con salvación las tira el jugador.',
       'Los ataques de los jugadores a un NPC se resuelven solos con su AC y sus salvaciones.',

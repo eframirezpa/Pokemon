@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import i18next from 'i18next'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 
 const DURACION_MS = 1400
@@ -52,8 +53,8 @@ export default function NumerosFlotantes({ valor, mostrarNumero = true, classNam
           // Arranca a media altura: las tarjetas chicas (party) recortan arriba
           style={{ top: '25%', marginLeft: `${(i % 3) * 30 - 30}px` }}>
           {mostrarNumero ? `${it.d > 0 ? '+' : '−'}${Math.abs(it.d)}`
-            : it.d < 0 ? <ArrowDown size={22} strokeWidth={3} aria-label="Perdió vida" />
-            : <ArrowUp size={22} strokeWidth={3} aria-label="Recuperó vida" />}
+            : it.d < 0 ? <ArrowDown size={22} strokeWidth={3} aria-label={i18next.t('sala:NumerosFlotantes.perdioVida')} />
+            : <ArrowUp size={22} strokeWidth={3} aria-label={i18next.t('sala:NumerosFlotantes.recuperoVida')} />}
         </span>
       ))}
     </div>

@@ -1,30 +1,31 @@
+import i18next from 'i18next'
 // Climas de combate de poke5e (https://poke5e.app/rules/weather). Las claves
 // son las que guarda el servidor (partida_clima).
 export const CLIMAS = [
   {
-    clave: 'sol', nombre: 'Sol intenso', icono: '☀️', color: '#f59e0b',
-    reglas: ['Daño de tipo Fuego con ventaja.', 'Daño de tipo Agua con desventaja.'],
+    clave: 'sol', get nombre() { return i18next.t('reglas:clima.solIntenso') }, icono: '☀️', color: '#f59e0b',
+    get reglas() { return [i18next.t('reglas:clima.danoDeTipoFuego'), i18next.t('reglas:clima.danoDeTipoAgua')] },
   },
   {
-    clave: 'lluvia', nombre: 'Lluvia', icono: '🌧️', color: '#3b82f6',
-    reglas: ['Daño de tipo Agua con ventaja.', 'Daño de tipo Fuego con desventaja.'],
+    clave: 'lluvia', get nombre() { return i18next.t('reglas:clima.lluvia') }, icono: '🌧️', color: '#3b82f6',
+    get reglas() { return [i18next.t('reglas:clima.danoDeTipoAgua2'), i18next.t('reglas:clima.danoDeTipoFuego2')] },
   },
   {
-    clave: 'arena', nombre: 'Tormenta de arena', icono: '🌪️', color: '#b45309',
-    reglas: ['Zona ligeramente oscurecida.', 'Los Pokémon de tipo Roca ganan +1 AC.',
-      'Si la provocó un Pokémon: daño de Roca cada turno igual a la mitad de su nivel.'],
+    clave: 'arena', get nombre() { return i18next.t('reglas:clima.tormentaDeArena') }, icono: '🌪️', color: '#b45309',
+    get reglas() { return [i18next.t('reglas:clima.zonaLigeramenteOscurecida'), i18next.t('reglas:clima.losPokemonDeTipo'),
+      i18next.t('reglas:clima.siLaProvocoUn')] },
   },
   {
-    clave: 'granizo', nombre: 'Granizo', icono: '🧊', color: '#7dd3fc',
-    reglas: ['Si lo provocó un Pokémon: daño de Hielo cada turno igual a la mitad de su nivel.'],
+    clave: 'granizo', get nombre() { return i18next.t('reglas:clima.granizo') }, icono: '🧊', color: '#7dd3fc',
+    get reglas() { return [i18next.t('reglas:clima.siLoProvocoUn')] },
   },
   {
-    clave: 'nieve', nombre: 'Nieve', icono: '❄️', color: '#e0f2fe',
-    reglas: ['Los Pokémon de tipo Hielo ganan +1 AC (más si la provocó un Pokémon).'],
+    clave: 'nieve', get nombre() { return i18next.t('reglas:clima.nieve') }, icono: '❄️', color: '#e0f2fe',
+    get reglas() { return [i18next.t('reglas:clima.losPokemonDeTipo2')] },
   },
   {
-    clave: 'niebla', nombre: 'Niebla', icono: '🌫️', color: '#9ca3af',
-    reglas: ['Zona muy oscurecida.'],
+    clave: 'niebla', get nombre() { return i18next.t('reglas:clima.niebla') }, icono: '🌫️', color: '#9ca3af',
+    get reglas() { return [i18next.t('reglas:clima.zonaMuyOscurecida')] },
   },
 ]
 
@@ -60,18 +61,18 @@ export const ajusteDanoClima = ({ clima, tipoMove, quemado = null, curacion = fa
   const nombre = climaPorClave(clima)?.nombre || null
   const tipo = TIPO_ES[tipoMove] || tipoMove
   if (modo === 'ventaja' && quemado) {
-    return { menorDeDos: null, mayorDeDos: null, nota: `${nombre} le da ventaja al daño de ${tipo} y ${quemado} desventaja: se anulan, tira normal` }
+    return { menorDeDos: null, mayorDeDos: null, nota: i18next.t('reglas:clima.leDaVentajaAl', { nombre, tipo, quemado }) }
   }
-  if (modo === 'ventaja') return { menorDeDos: null, mayorDeDos: `${nombre}: daño de ${tipo} con ventaja`, nota: null }
-  if (modo === 'desventaja') return { menorDeDos: quemado ? `${quemado} y ${nombre}` : `${nombre}: daño de ${tipo} con desventaja`, mayorDeDos: null, nota: null }
+  if (modo === 'ventaja') return { menorDeDos: null, mayorDeDos: i18next.t('reglas:clima.danoDeConVentaja', { nombre, tipo }), nota: null }
+  if (modo === 'desventaja') return { menorDeDos: quemado ? `${quemado} y ${nombre}` : i18next.t('reglas:clima.danoDeConDesventaja', { nombre, tipo }), mayorDeDos: null, nota: null }
   return { menorDeDos: quemado, mayorDeDos: null, nota: null }
 }
 
 /** +1 de AC por el clima: Roca en tormenta de arena, Hielo en nieve. → { bono, motivo } */
 export const bonoAcPorClima = (clima, tipos = []) => {
   const ts = (tipos || []).map(norm)
-  if (clima === 'arena' && ts.includes('rock')) return { bono: 1, motivo: 'Roca en tormenta de arena: +1 AC' }
-  if (clima === 'nieve' && ts.includes('ice')) return { bono: 1, motivo: 'Hielo en la nieve: +1 AC' }
+  if (clima === 'arena' && ts.includes('rock')) return { bono: 1, motivo: i18next.t('reglas:clima.rocaEnTormentaDe') }
+  if (clima === 'nieve' && ts.includes('ice')) return { bono: 1, motivo: i18next.t('reglas:clima.hieloEnLaNieve') }
   return { bono: 0, motivo: null }
 }
 
@@ -92,7 +93,7 @@ export const danoClimaFinTurno = (clima, meta, tipos = []) => {
   const dano = Math.max(1, Math.floor(nivel / 2))
   const tipo = clima === 'arena' ? 'Roca' : 'Hielo'
   const nombre = climaPorClave(clima)?.nombre || clima
-  return { dano, tipo, texto: `${nombre}: ${dano} de daño de ${tipo}` }
+  return { dano, tipo, texto: i18next.t('reglas:clima.deDanoDe', { nombre, dano, tipo }) }
 }
 
 /** ¿Este clima admite causante (daño por turno)? */

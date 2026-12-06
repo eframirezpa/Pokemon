@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
+import { txt } from '../../lib/txt'
+import { useTranslation } from 'react-i18next'
 import { ChevronLeft } from 'lucide-react'
 import { apiFetch } from '../../api'
 import { claveMove } from '../../lib/moveName'
@@ -19,8 +21,9 @@ import { CabeceraPokemon, Caracteristicas, DatosCombate, FilaDato, Habilidades, 
 //   onIrA(id)      — abrir otra especie (las evoluciones)
 //   nivel          — nivel real (Pokémon invocado por el master): la XP al
 //                    atraparlo se calcula con él en vez del nivel mínimo
-export default function FichaPokemonCompleta({ id, onVolver, etiquetaVolver = 'Pokédex', onIrA, nivel = null }) {
+export default function FichaPokemonCompleta({ id, onVolver, etiquetaVolver = null, onIrA, nivel = null }) {
   const [pk,    setPk]        = useState(null)
+  const { t } = useTranslation(['pokedex', 'catalogo'])
   const [evols, setEvols]     = useState([])
   const [abilities, setAbils] = useState({})
   const [movesMap, setMovesMap] = useState({})
@@ -91,7 +94,7 @@ export default function FichaPokemonCompleta({ id, onVolver, etiquetaVolver = 'P
   const volver = (
     <button type="button" onClick={onVolver}
       className="self-start inline-flex items-center gap-0.5 -ml-1.5 text-[15px] text-tinte hover:opacity-75">
-      <ChevronLeft size={20} aria-hidden /> {etiquetaVolver}
+      <ChevronLeft size={20} aria-hidden /> {etiquetaVolver ?? t('volver')}
     </button>
   )
 
@@ -111,7 +114,7 @@ export default function FichaPokemonCompleta({ id, onVolver, etiquetaVolver = 'P
     return (
       <Pagina>
         {volver}
-        <Vacio titulo="Pokémon no encontrado" detalle="Puede que el enlace esté mal o que la especie ya no exista." />
+        <Vacio titulo={t('noEncontrado')} detalle={t('noEncontradoDetalle')} />
       </Pagina>
     )
   }
@@ -125,15 +128,15 @@ export default function FichaPokemonCompleta({ id, onVolver, etiquetaVolver = 'P
 
   const xp = xpAlAtrapar(nivel ?? pk.pokemon_min_level, pk.pokemon_sr)
   const info = [
-    ['N.°', numeroPokedex(pk.pokemon_number)],
-    ['XP al derrotar', xpAlDerrotar(nivel ?? pk.pokemon_min_level, pk.pokemon_sr)?.toLocaleString()],
-    ['XP al atrapar', xp?.toLocaleString()],
-    ['Talla', pk.pokemon_size],
+    [t('numero'), numeroPokedex(pk.pokemon_number)],
+    [t('xpDerrotar'), xpAlDerrotar(nivel ?? pk.pokemon_min_level, pk.pokemon_sr)?.toLocaleString()],
+    [t('xpAtrapar'), xp?.toLocaleString()],
+    [t('talla'), t(`catalogo:tallas.${pk.pokemon_size}`, { defaultValue: pk.pokemon_size })],
     ['SR', pk.pokemon_sr],
-    [nivel != null ? 'Nivel' : 'Nivel mín.', nivel ?? pk.pokemon_min_level],
-    ['Grupo huevo', pk.pokemon_egg_group],
-    ['Género', genderLabel(pk.pokemon_gender)],
-    ['Bioma', pk.pokemon_habitat_biomes],
+    [nivel != null ? t('nivel') : t('nivelMin'), nivel ?? pk.pokemon_min_level],
+    [t('grupoHuevo'), pk.pokemon_egg_group],
+    [t('genero'), genderLabel(pk.pokemon_gender)],
+    [t('bioma'), pk.pokemon_habitat_biomes],
   ].filter(([, v]) => v != null && v !== '')
 
   return (
@@ -143,21 +146,21 @@ export default function FichaPokemonCompleta({ id, onVolver, etiquetaVolver = 'P
       <Caracteristicas pk={pk} />
 
       {pk.pokemon_special_ability_text && (
-        <p className="text-[15px] text-texto-2 px-1">{pk.pokemon_special_ability_text}</p>
+        <p className="text-[15px] text-texto-2 px-1">{txt(pk, 'pokemon_special_ability_text')}</p>
       )}
 
       <div className="grid gap-4 lg:grid-cols-2 items-start">
-        <ListaAgrupada titulo="Información">
+        <ListaAgrupada titulo={t('informacion')}>
           {info.map(([l, v]) => <FilaDato key={l} etiqueta={l}>{v}</FilaDato>)}
         </ListaAgrupada>
         <div className="flex flex-col gap-4">
           <div>
-            <h3 className="text-[13px] font-semibold text-texto-2 uppercase tracking-[.03em] px-4 pb-1.5">Combate</h3>
+            <h3 className="text-[13px] font-semibold text-texto-2 uppercase tracking-[.03em] px-4 pb-1.5">{t('combate')}</h3>
             <DatosCombate pk={pk} />
           </div>
           {pk.pokemon_description && (
-            <ListaAgrupada titulo="Descripción">
-              <p className="px-4 py-3 text-[14px] italic leading-relaxed text-texto-2">“{pk.pokemon_description}”</p>
+            <ListaAgrupada titulo={t('descripcion')}>
+              <p className="px-4 py-3 text-[14px] italic leading-relaxed text-texto-2">“{txt(pk, 'pokemon_description')}”</p>
             </ListaAgrupada>
           )}
         </div>

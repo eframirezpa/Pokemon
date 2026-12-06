@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 // Ventana del sistema de diseño: centrada en escritorio y hoja inferior en el
 // celular (sube desde abajo, con el tirador gris arriba).
@@ -15,6 +16,7 @@ import { X } from 'lucide-react'
 //   z          — capa (z-50 por defecto)
 export default function Hoja({ titulo = null, onClose = null, ancho = 'sm:max-w-lg', alto = 'max-h-[85dvh]',
                                pie = null, sinRelleno = false, z = 'z-50', className = '', children }) {
+  const { t } = useTranslation('comun')
   const cerrarRef = useRef(onClose)
   useEffect(() => { cerrarRef.current = onClose })
 
@@ -38,7 +40,7 @@ export default function Hoja({ titulo = null, onClose = null, ancho = 'sm:max-w-
           <div className="flex items-center gap-3 px-5 pt-2 sm:pt-4 pb-2 shrink-0">
             <h2 className="flex-1 min-w-0 text-[17px] font-bold tracking-[-.02em] truncate">{titulo}</h2>
             {onClose && (
-              <button type="button" onClick={onClose} aria-label="Cerrar"
+              <button type="button" onClick={onClose} aria-label={t('acciones.cerrar')}
                 className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 shrink-0">
                 <X size={16} strokeWidth={2.4} />
               </button>

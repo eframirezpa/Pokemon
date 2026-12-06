@@ -1,0 +1,172 @@
+{
+  "cargando": "Loading…",
+  "buscar": "Search",
+  "todos": "All",
+  "notas": "Notes",
+  "rasgo": "Feat",
+  "concepto": "Concept",
+  "rango": "Range",
+  "dano": "Damage",
+  "efecto": "Effect",
+  "tiempo": "Time",
+  "mostrando": "Showing {{desde}}–{{hasta}} of {{total}}",
+  "rangoTotal": "{{desde}}–{{hasta}} of {{total}}",
+  "pruebaOtro": "Try another name or remove the type filter.",
+  "pruebaOtroFiltros": "Try another name or remove a filter.",
+  "armaduras": {
+    "titulo": "Armor Types",
+    "cuenta_one": "{{count}} type",
+    "cuenta_other": "{{count}} types",
+    "vacio": "No armor found",
+    "equivalente": "D&D equivalent",
+    "acBase": "Base AC",
+    "bonoAc": "AC bonus",
+    "usaDex": "✓ Uses DEX modifier",
+    "usaDexMax": "✓ Uses DEX modifier (max {{max}})"
+  },
+  "vinculos": {
+    "titulo": "Bonds",
+    "cuenta_one": "{{count}} bond",
+    "cuenta_other": "{{count}} bonds",
+    "vacio": "No bonds",
+    "puntos_one": "{{count}} point",
+    "puntos_other": "{{count}} points",
+    "efectoMecanico": "Mechanical effect",
+    "tiradaComando": "Command roll required",
+    "umbralFallo": "Failure threshold",
+    "efectoFallo": "Failure effect"
+  },
+  "propiedades": {
+    "titulo": "Weapon Properties",
+    "cuenta_one": "{{count}} property",
+    "cuenta_other": "{{count}} properties",
+    "vacio": "No properties found"
+  },
+  "naturalezas": {
+    "titulo": "Natures",
+    "cuenta_one": "{{count}} nature",
+    "cuenta_other": "{{count}} natures",
+    "vacio": "No natures found",
+    "aumenta": "Increases: ",
+    "disminuye": "Decreases: "
+  },
+  "rasgos": {
+    "titulo": "Feats",
+    "cuenta_one": "{{count}} feat",
+    "cuenta_other": "{{count}} feats",
+    "vacio": "No feats found",
+    "requiere": "Requires: {{req}}",
+    "beneficios": "Benefits",
+    "aumentoAtributo": "Ability score increase",
+    "repetible": "✓ Repeatable"
+  },
+  "armas": {
+    "titulo": "Weapon Types",
+    "cuenta_one": "{{count}} type",
+    "cuenta_other": "{{count}} types",
+    "vacio": "No weapons found",
+    "simple": "Simple",
+    "marcial": "Martial",
+    "cuerpoACuerpo": "Melee",
+    "distancia": "Ranged",
+    "fuego": "Firearm",
+    "categoria": "D&D category",
+    "dados": "Dice",
+    "tipoDano": "Damage type",
+    "peso": "Weight",
+    "uso": "Use"
+  },
+  "origenes": {
+    "titulo": "Origins",
+    "cuenta_one": "{{count}} origin",
+    "cuenta_other": "{{count}} origins",
+    "vacio": "No origins found"
+  },
+  "trasfondos": {
+    "titulo": "Backgrounds",
+    "cuenta_one": "{{count}} background",
+    "cuenta_other": "{{count}} backgrounds",
+    "vacio": "No backgrounds found"
+  },
+  "especializaciones": {
+    "titulo": "Specializations",
+    "cuenta_one": "{{count}} specialization",
+    "cuenta_other": "{{count}} specializations",
+    "vacio": "No specializations found",
+    "buscar": "Search specialization",
+    "prof": "prof: {{skill}}",
+    "proficiencia": "Proficiency",
+    "expertoSiProf": " (expertise if already proficient)"
+  },
+  "rutas": {
+    "titulo": "Trainer Paths",
+    "cuenta_one": "{{count}} path · features at levels 2, 5, 9 and 15",
+    "cuenta_other": "{{count}} paths · features at levels 2, 5, 9 and 15",
+    "vacio": "No paths found",
+    "buscar": "Search path or feature",
+    "errorCarga": "Could not load the paths",
+    "errorServidor": "The server answered {{status}}",
+    "nivel": "Level {{nivel}}"
+  },
+  "movimientos": {
+    "titulo": "Moves",
+    "cuenta_one": "{{count}} move",
+    "cuenta_other": "{{count}} moves",
+    "vacio": "No moves found",
+    "buscar": "Search move",
+    "poder": "Power {{poder}}",
+    "poder1": "Power 1",
+    "poder2": "Power 2"
+  },
+  "items": {
+    "titulo": "Items",
+    "vacio": "No items found",
+    "buscar": "Search item",
+    "editar": "Edit {{nombre}}"
+  },
+  "pokedex": {
+    "titulo": "Pokémon",
+    "vacio": "No Pokémon found",
+    "buscar": "Search Pokémon",
+    "todasTallas": "All sizes",
+    "volverPokedex": "Back to the Pokédex"
+  },
+  "tiposItem": {
+    "berry": "Berry",
+    "evolution": "Evolution",
+    "heldItem": "Held Item",
+    "medicine": "Medicine",
+    "pokeball": "Poké Ball",
+    "gear": "Gear",
+    "projectile": "Projectile",
+    "tm": "TM"
+  },
+  "tallas": {
+    "Tiny": "Tiny",
+    "Small": "Small",
+    "Medium": "Medium",
+    "Large": "Large",
+    "Huge": "Huge",
+    "Gargantuan": "Gargantuan"
+  },
+  "movInfo": {
+    "nv": "Lv {{nivel}}",
+    "duracion": "Duration",
+    "alcance": "Scope",
+    "poder": "Power",
+    "salvacion": "Save",
+    "concentracion": "Concentration",
+    "bonus": "Bonus",
+    "verRasgo": "See feat details",
+    "descripcion": "Description",
+    "nivelesSuperiores": "At higher levels",
+    "reglasOpcionales": "Optional rules"
+  },
+  "itemInfo": {
+    "noEncontrado": "Not found",
+    "tipo": "Type",
+    "costo": "Cost",
+    "costoValor": "{{costo}} po",
+    "descripcion": "Description"
+  }
+}

@@ -1,6 +1,7 @@
 // Piezas de la figura propia en el campo: nivel de agotamiento y ficha de vida.
 // Salió de TrainerPartida.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import BarraHP from '../ui/BarraHP'
+import i18next from 'i18next'
 
 // Exhaust en la mesa: "-N" amarillo a la derecha del icono, solo si hay. Por
 // ahora es un recordatorio: la penalización a skills, ataques y salvaciones
@@ -8,7 +9,7 @@ import BarraHP from '../ui/BarraHP'
 export function ExhaustMarca({ nivel }) {
   if (!nivel) return null
   return (
-    <span title={`Exhaust nivel ${nivel}: penaliza skills, ataques y tiradas de salvación`}
+    <span title={i18next.t('sala:MarcasFigura.exhaustNivelPenalizaSkills', { nivel })}
       className="absolute left-full top-1/2 -translate-y-1/2 ml-0.5 pointer-events-none text-sm font-black tabular-nums text-yellow-300
                  [text-shadow:1px_1px_0_#422006,-1px_-1px_0_#422006,1px_-1px_0_#422006,-1px_1px_0_#422006]">
       -{nivel}

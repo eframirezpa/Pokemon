@@ -1,6 +1,9 @@
 // Piezas pequeñas del asistente del Pokémon inicial: filas de movimiento, naturaleza y casillas.
 // Salió de PokemonWizard.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { useState } from 'react'
+import { txt } from '../../lib/txt'
+import i18next from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { ChevronDown } from 'lucide-react'
 import { TypeBadge as TypeBadgeBase } from '../partida/TypeBadge'
 import { TYPE_COLORS, fmtSign, natureHasEffect } from '../../lib/pokemonWizard'
@@ -27,7 +30,7 @@ export function MoveRow({ m, selected, disabled, onClick }) {
 }
 
 export function NatureBadges({ n }) {
-  if (!natureHasEffect(n)) return <span className="text-[12px] text-texto-2">Neutral</span>
+  if (!natureHasEffect(n)) return <span className="text-[12px] text-texto-2">{i18next.t('wizard:pokemon.neutral')}</span>
   return (
     <>
       <span className="text-[12px] font-bold text-ok bg-ok/15 rounded px-1.5 py-0.5">
@@ -41,6 +44,7 @@ export function NatureBadges({ n }) {
 }
 
 export function NatureSelect({ natures, value, onChange }) {
+  const { t } = useTranslation('wizard')
   const [open, setOpen] = useState(false)
   return (
     <div className="relative">
@@ -48,11 +52,11 @@ export function NatureSelect({ natures, value, onChange }) {
         className="w-full flex items-center justify-between gap-2 px-3 py-2 border border-separador rounded-xl bg-superficie text-left focus:outline-none focus:ring-2 focus:ring-tinte/50">
         {value ? (
           <span className="flex items-center gap-1.5 flex-wrap min-w-0">
-            <span className="text-sm font-semibold text-texto">{value.nature_name}</span>
+            <span className="text-sm font-semibold text-texto">{txt(value, 'nature_name')}</span>
             <NatureBadges n={value} />
           </span>
         ) : (
-          <span className="text-sm text-texto-2">Selecciona una naturaleza...</span>
+          <span className="text-sm text-texto-2">{t('pokemon.eligeNaturalezaLista')}</span>
         )}
         <ChevronDown size={16} className={`text-texto-2 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -61,7 +65,7 @@ export function NatureSelect({ natures, value, onChange }) {
           {natures.map(n => (
             <button key={n.nature_id} type="button" onClick={() => { onChange(n); setOpen(false) }}
               className="w-full flex items-center gap-1.5 flex-wrap px-3 py-2 hover:bg-tinte/10 text-left border-b border-separador last:border-0">
-              <span className="text-sm font-semibold text-texto">{n.nature_name}</span>
+              <span className="text-sm font-semibold text-texto">{txt(n, 'nature_name')}</span>
               <NatureBadges n={n} />
             </button>
           ))}

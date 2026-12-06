@@ -1,9 +1,10 @@
+import i18next from 'i18next'
 // Datos y formato de la caja de Pokémon.
 // Salió de PokemonBox.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 
 
 // Lo mismo que responde el back cuando el jugador no está en un centro Pokémon
-export const NARRATIVA = 'La narrativa no permite hacer esto en este momento.'
+export const narrativa = () => i18next.t('reglas:pokemonBox.narrativa')
 
 export const TYPE_COLORS = {
   Normal:'#A8A878', Fire:'#F08030', Water:'#6890F0', Grass:'#78C850', Electric:'#F8D030',

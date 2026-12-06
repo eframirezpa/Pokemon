@@ -1,0 +1,9 @@
+{
+  "boton": "Patch {{version}}",
+  "botonAyuda": "What's new in the current version",
+  "actual": "Current patch",
+  "version": "Version {{version}}",
+  "entendido": "Got it",
+  "verAnteriores": "Show previous patches",
+  "ocultarAnteriores": "Hide previous patches"
+}

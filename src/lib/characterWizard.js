@@ -27,21 +27,24 @@ export const opcionesDeTerreno = (featBonuses = []) => {
   return out
 }
 
-export const STEPS = ['Nombre', 'Origen', 'Background', 'Stats', 'Iniciales', 'Especialidad', 'Equipo', 'Detalles']
+// Claves de wizard:personaje.pasos.<clave>; la descripción de cada stat está en wizard:stats.<label>
+export const STEPS = ['nombre', 'origen', 'background', 'stats', 'iniciales', 'especialidad', 'equipo', 'detalles']
 
 export const STAT_FIELDS = [
-  { key: 'personaje_dex', label: 'DEX', name: 'Dexterity',    desc: 'Agilidad, reflejos, equilibrio, sigilo, precisión, coordinación y reacción ante peligro.' },
-  { key: 'personaje_str', label: 'STR', name: 'Strength',     desc: 'Fuerza física, cargar peso, empujar, trepar con fuerza, sujetar, romper objetos y usar fuerza bruta.' },
-  { key: 'personaje_con', label: 'CON', name: 'Constitution', desc: 'Salud, resistencia física, aguante, veneno, cansancio, clima extremo y Hit Points.' },
-  { key: 'personaje_int', label: 'INT', name: 'Intelligence', desc: 'Memoria, lógica, estudio, análisis, tecnología, investigación y conocimiento técnico.' },
-  { key: 'personaje_wis', label: 'WIS', name: 'Wisdom',       desc: 'Percepción, intuición, instinto, supervivencia, lectura de intenciones y conexión con el entorno.' },
-  { key: 'personaje_cha', label: 'CHA', name: 'Charisma',     desc: 'Presencia, liderazgo, encanto, confianza, intimidación, persuasión, actuación y vínculos sociales.' },
+  { key: 'personaje_dex', label: 'DEX', name: 'Dexterity' },
+  { key: 'personaje_str', label: 'STR', name: 'Strength' },
+  { key: 'personaje_con', label: 'CON', name: 'Constitution' },
+  { key: 'personaje_int', label: 'INT', name: 'Intelligence' },
+  { key: 'personaje_wis', label: 'WIS', name: 'Wisdom' },
+  { key: 'personaje_cha', label: 'CHA', name: 'Charisma' },
 ]
 export const EMPTY_STATS = { personaje_dex: 0, personaje_str: 0, personaje_con: 0, personaje_int: 0, personaje_wis: 0, personaje_cha: 0 }
 export const BG_POINTS  = 3
 export const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8]
 export const AZAR_MIN = 4
 export const MIN_DETALLES = 3
+// Se guardan tal cual en personaje_details (tipo); la etiqueta sale de
+// wizard:personaje.detalles.opciones.<valor>, y un valor viejo se muestra igual.
 export const DETALLE_OPCIONES = [
   'Tono de piel', 'Estatura', 'Complexión', 'Edad', 'Cabello', 'Ojos', 'Cicatrices',
   'Ropa', 'Forma de hablar', 'Cultura', 'Manera de moverse', 'Actitud', 'Estilo personal',

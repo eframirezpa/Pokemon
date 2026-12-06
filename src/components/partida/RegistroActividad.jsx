@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import i18next from 'i18next'
 import { Swords, Dices, Sparkles, CircleDot, Package, MessageSquare, TrendingUp, Eye, ScrollText } from 'lucide-react'
 
 // Cada tipo de línea: su icono, su color y a qué filtro pertenece
@@ -15,15 +16,16 @@ const TIPOS = {
 }
 const SIN_TIPO = { Icono: ScrollText, color: '#9CA3AF', grupo: 'otros' }
 
+// La etiqueta se traduce al pintar (así sigue el idioma si se cambia en la sala)
 const FILTROS = [
-  ['todo', 'Todo'],
-  ['combate', 'Combate'],
-  ['dados', 'Dados'],
-  ['progreso', 'XP y capturas'],
-  ['objetos', 'Objetos'],
+  ['todo', 'filtroTodo'],
+  ['combate', 'filtroCombate'],
+  ['dados', 'filtroDados'],
+  ['progreso', 'filtroProgreso'],
+  ['objetos', 'filtroObjetos'],
 ]
 
-const hora = (t) => new Date(t).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
+const hora = (t) => new Date(t).toLocaleTimeString(i18next.language || 'es', { hour: '2-digit', minute: '2-digit' })
 
 /**
  * El registro de la sala: cada línea con el icono y el color de su tipo, y
@@ -39,18 +41,18 @@ export default function RegistroActividad({ log = [], finRef = null }) {
 
   return (
     <>
-      <div className="flex gap-1 px-3 py-1.5 overflow-x-auto shrink-0 border-b border-separador" role="tablist" aria-label="Filtrar el registro">
+      <div className="flex gap-1 px-3 py-1.5 overflow-x-auto shrink-0 border-b border-separador" role="tablist" aria-label={i18next.t('sala:RegistroActividad.filtrarElRegistro')}>
         {FILTROS.map(([clave, etiqueta]) => (
           <button key={clave} type="button" role="tab" aria-selected={filtro === clave} onClick={() => setFiltro(clave)}
             className={`shrink-0 h-6 px-2.5 rounded-full text-[11.5px] font-semibold transition-colors ${
               filtro === clave ? 'bg-acento text-white' : 'bg-relleno text-texto-2 hover:bg-relleno-2'}`}>
-            {etiqueta}
+            {i18next.t(`sala:RegistroActividad.${etiqueta}`)}
           </button>
         ))}
       </div>
       <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1.5">
         {visibles.length === 0
-          ? <p className="text-[13px] text-texto-2 italic px-1">{log.length ? 'Nada de este tipo todavía.' : 'Sin actividad aún…'}</p>
+          ? <p className="text-[13px] text-texto-2 italic px-1">{log.length ? i18next.t('sala:RegistroActividad.nadaDeEsteTipo') : i18next.t('sala:RegistroActividad.sinActividadAun')}</p>
           : visibles.map((e, i) => {
             // Ronda nueva: separador, para ubicar qué pasó en cada una
             if (e.tipo === 'ronda') {

@@ -1,11 +1,12 @@
 import { Heart } from 'lucide-react'
+import i18next from 'i18next'
 
 /** La lista de a quién puede atacar el DM (hooks/useObjetivosDm.js): entrenadores y, debajo, su Pokémon invocado. */
 export default function ListaObjetivosDm({ objetivos, listo, deshabilitado = false, onElegir }) {
-  if (!listo) return <p className="text-[13px] text-texto-2">Cargando la party…</p>
+  if (!listo) return <p className="text-[13px] text-texto-2">{i18next.t('sala:ListaObjetivosDm.cargandoLaParty')}</p>
   return (
     <ul className="rounded-xl bg-superficie divide-y divide-separador overflow-hidden">
-      {objetivos.length === 0 && <li className="px-3 py-3 text-[13px] text-texto-2">No hay entrenadores conectados.</li>}
+      {objetivos.length === 0 && <li className="px-3 py-3 text-[13px] text-texto-2">{i18next.t('sala:ListaObjetivosDm.noHayEntrenadoresConectados')}</li>}
       {objetivos.map(o => (
         <li key={o.clave}>
           <button type="button" disabled={deshabilitado} onClick={() => onElegir(o)}
@@ -15,7 +16,7 @@ export default function ListaObjetivosDm({ objetivos, listo, deshabilitado = fal
               : <span className="w-9 h-9 rounded-full bg-relleno shrink-0" />}
             <span className="flex-1 min-w-0">
               <span className="block text-[15px] font-semibold truncate">{o.nombre}</span>
-              <span className="block text-[12px] text-texto-2">{o.tipo === 'pokemon' ? `Pokémon de ${o.dueno}` : 'Entrenador'}</span>
+              <span className="block text-[12px] text-texto-2">{o.tipo === 'pokemon' ? i18next.t('sala:ListaObjetivosDm.pokemonDe', { dueno: o.dueno }) : i18next.t('sala:ListaObjetivosDm.entrenador')}</span>
             </span>
             <span className="flex items-center gap-1 text-[12px] text-texto-2 tabular-nums shrink-0">
               <Heart size={12} className="text-peligro" /> {o.hp}/{o.hpMax}

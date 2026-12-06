@@ -1,6 +1,7 @@
 // Ventanas del personaje en la sala: descanso, Pokédex, estados, ficha, mochila, equipamiento, cinturón, Femputadora y avisos.
 // Salió de TrainerPartida.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { useJugador } from './jugadorContext'
+import i18next from 'i18next'
 import { X } from 'lucide-react'
 import PokemonList from '../../pages/PokemonList'
 import CharacterSheet from '../CharacterSheet'
@@ -35,7 +36,7 @@ export default function VentanasPersonaje({ alEvolucionar, avisoEditar, avisoTur
       {showPokedex && (
         <>
           {!pokedexListo && (
-            <LoadingOverlay label="Pokédex" onClose={() => setShowPokedex(false)} z="z-[55]" />
+            <LoadingOverlay label={i18next.t('sala:VentanasPersonaje.pokedex')} onClose={() => setShowPokedex(false)} z="z-[55]" />
           )}
           <div
             className={`modo-oscuro fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/50 ${
@@ -45,14 +46,14 @@ export default function VentanasPersonaje({ alEvolucionar, avisoEditar, avisoTur
             <div className="relative bg-fondo text-texto rounded-t-hoja sm:rounded-hoja overflow-hidden w-full max-w-5xl h-[92dvh] sm:h-[85vh] flex flex-col shadow-hoja">
               <button
                 onClick={() => setShowPokedex(false)}
-                aria-label="Cerrar"
+                aria-label={i18next.t('sala:VentanasPersonaje.cerrar')}
                 className="absolute top-3 right-3 z-20 w-[30px] h-[30px] grid place-items-center
                            rounded-full bg-relleno hover:bg-relleno-2 text-texto-2 transition-colors"
-                title="Cerrar"
+                title={i18next.t('sala:VentanasPersonaje.cerrar')}
               >
                 <X size={16} strokeWidth={2.4} />
               </button>
-              <PokemonList title="Pokédex" moveDetail onReady={() => setPokedexListo(true)} />
+              <PokemonList title={i18next.t('sala:VentanasPersonaje.pokedex')} moveDetail onReady={() => setPokedexListo(true)} />
             </div>
           </div>
         </>
@@ -62,7 +63,7 @@ export default function VentanasPersonaje({ alEvolucionar, avisoEditar, avisoTur
           entera en el panel de party. */}
       {estadosPopup && (
         <EstadosPopup
-          titulo={estadosPopup === 'trainer' ? 'Estados del entrenador' : 'Estados del Pokémon'}
+          titulo={estadosPopup === 'trainer' ? i18next.t('sala:VentanasPersonaje.estadosDelEntrenador') : i18next.t('sala:VentanasPersonaje.estadosDelPokemon')}
           estados={estadosPopup === 'trainer' ? charEstados : pokeEstados}
           meta={estadosPopup === 'trainer' ? charEstadosMeta : pokeEstadosMeta}
           inmunes={estadosPopup === 'pokemon' ? estadosInmunes(tiposInvocado) : []}
@@ -146,7 +147,7 @@ export default function VentanasPersonaje({ alEvolucionar, avisoEditar, avisoTur
           personajeId={personajeId}
           onClose={() => setShowEdit(false)}
           onChanged={() => partidaApiRef.current?.sendPartyUpdate?.()}
-          onFeatAgregado={(nombreFeat) => partidaApiRef.current?.registrar?.(`${nombrePj || 'El entrenador'} entrenó el feat ${nombreFeat} (aprobado por el DM)`, 'feat')}
+          onFeatAgregado={(nombreFeat) => partidaApiRef.current?.registrar?.(`${nombrePj || i18next.t('sala:VentanasPersonaje.elEntrenador')} entrenó el feat ${nombreFeat} (aprobado por el DM)`, 'feat')}
         />
       )}
 
@@ -155,7 +156,7 @@ export default function VentanasPersonaje({ alEvolucionar, avisoEditar, avisoTur
           (z-[70]). Sin onClose: la espera es corta y no debe poder pedirse el
           cambio dos veces. */}
       {cargandoPanel && (
-        <LoadingOverlay label={cargandoPanel === 'trainer' ? 'Entrenador' : 'Pokémon'} />
+        <LoadingOverlay label={cargandoPanel === 'trainer' ? i18next.t('sala:VentanasPersonaje.entrenador') : i18next.t('sala:VentanasPersonaje.pokemon')} />
       )}
 
       {summonFx && <PokemonSummonFx key={summonFx.key} sprite={summonFx.sprite} talla={summonFx.talla} />}
@@ -163,8 +164,8 @@ export default function VentanasPersonaje({ alEvolucionar, avisoEditar, avisoTur
       {avisoTurno && (
         <div key={avisoTurno} className="fixed inset-0 z-[90] flex items-center justify-center pointer-events-none">
           <div className="animate-event-pop cristal rounded-[20px] !border-2 !border-tinte/60 text-texto px-8 py-4">
-            <p className="text-3xl font-black text-tinte tracking-wide">¡Es tu turno!</p>
-            {turnoDelPokemon && <p className="text-center text-sm text-texto mt-0.5">Le toca a tu Pokémon</p>}
+            <p className="text-3xl font-black text-tinte tracking-wide">{i18next.t('sala:VentanasPersonaje.esTuTurno')}</p>
+            {turnoDelPokemon && <p className="text-center text-sm text-texto mt-0.5">{i18next.t('sala:VentanasPersonaje.leTocaATu')}</p>}
           </div>
         </div>
       )}

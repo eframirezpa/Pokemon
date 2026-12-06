@@ -1,6 +1,8 @@
 // Centro de la sala: panel del DM (campo, NPC, clima, terrenos, iniciativa, eventos) y el campo de los jugadores.
 // Salió de PartidaRoom.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { MAX_NPC, MAX_POKEMON } from '../../lib/limitesCampo'
+import { txt } from '../../lib/txt'
+import i18next from 'i18next'
 import { useSala } from './salaContext'
 import CritBurst from './CritBurst'
 import { TYPE_ICONS } from '../../lib/iconosAtaque'
@@ -69,16 +71,16 @@ export default function CentroSala({ setFichaNpc, actor, abrirTransferencia, ali
               sendClima(c, m)
               const nombreClima = CLIMAS.find(x => x.clave === c)?.nombre || c
               const txt = soloMeta
-                ? (m?.causante ? `${nombreClima}: lo provocó ${m.causante.nombre || 'un Pokémon'} (nivel ${m.causante.nivel}); hace ${Math.max(1, Math.floor(m.causante.nivel / 2))} de daño al final de cada turno`
-                               : `${nombreClima}: ya no hace daño por turno`)
-                : (c ? `El clima cambió: ${nombreClima}` : 'El clima volvió a la normalidad')
+                ? (m?.causante ? `${nombreClima}: lo provocó ${m.causante.nombre || i18next.t('sala:CentroSala.unPokemon')} (nivel ${m.causante.nivel}); hace ${Math.max(1, Math.floor(m.causante.nivel / 2))} de daño al final de cada turno`
+                               : i18next.t('sala:CentroSala.yaNoHaceDano', { nombreClima }))
+                : (c ? i18next.t('sala:CentroSala.elClimaCambio', { nombreClima }) : i18next.t('sala:CentroSala.elClimaVolvioA'))
               sendActivity(txt, 'master', 'mensaje')
             }} />
             <EdicionJugadoresPanel partidaId={id} presentes={presentes} partyVersion={`${partyVista}-${terrenoTick}`}
               invocados={invocados} onAfterChange={sendPartyUpdate} />
             <EventosPanel onBackground={sendBackground} partidaId={id} onUnlock={startEvent}
               counterCfg={counterCfg} counters={counters} onCounter={changeCounter}
-              onLuchar={(players) => sendFight(players.map(p => ({ id_personaje: p.id_personaje, nombre: p.nombre_personaje || 'Sin nombre', user_id: p.user_id })))}
+              onLuchar={(players) => sendFight(players.map(p => ({ id_personaje: p.id_personaje, nombre: p.nombre_personaje || i18next.t('sala:CentroSala.sinNombre'), user_id: p.user_id })))}
               onLimpiar={clearFight}
               presentes={presentes}
               onPremiar={async (char) => {
@@ -129,12 +131,12 @@ export default function CentroSala({ setFichaNpc, actor, abrirTransferencia, ali
               <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja border-2 border-separador shadow-hoja overflow-hidden">
                 <div className="px-4 py-2.5 border-b border-separador flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <h4 className="font-black text-texto text-sm leading-tight">Lanzar pokébola</h4>
+                    <h4 className="font-black text-texto text-sm leading-tight">{i18next.t('sala:CentroSala.lanzarPokebola')}</h4>
                     <p className="text-[12px] text-texto-2 truncate">
                       {liveThrowTarget.hidden ? '???' : liveThrowTarget.name}
                     </p>
                   </div>
-                  <button onClick={() => setThrowTarget(null)} title="Cerrar"
+                  <button onClick={() => setThrowTarget(null)} title={i18next.t('sala:CentroSala.cerrar')}
                     className="shrink-0 text-texto-2 hover:text-texto"><X size={18} /></button>
                 </div>
                 <div className="max-h-64 overflow-y-auto divide-y divide-separador">
@@ -145,12 +147,12 @@ export default function CentroSala({ setFichaNpc, actor, abrirTransferencia, ali
                           onError={e => { e.target.style.opacity = '0.3' }} />
                       )}
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-bold text-texto truncate">{b.item_name}</p>
-                        <p className="text-[12px] text-texto-2">Disponibles: {b.cantidad}</p>
+                        <p className="text-xs font-bold text-texto truncate">{txt(b, 'item_name')}</p>
+                        <p className="text-[12px] text-texto-2">{i18next.t('sala:CentroSala.disponibles', { cantidad: b.cantidad })}</p>
                       </div>
                       <button onClick={() => throwBall(b)} disabled={throwing}
                         className="shrink-0 text-xs font-bold text-white bg-acento hover:bg-acento-hover disabled:opacity-40 px-3 py-1.5 rounded-lg transition-colors">
-                        Lanzar
+                        {i18next.t('sala:CentroSala.lanzar')}
                       </button>
                     </div>
                   ))}
@@ -236,12 +238,12 @@ export default function CentroSala({ setFichaNpc, actor, abrirTransferencia, ali
                     {attackFx.pifia && (
                       <span className="block text-3xl font-black italic uppercase tracking-wide text-slate-300 animate-pifia-letrero
                         [text-shadow:2px_2px_0_#334155,-2px_-2px_0_#334155,2px_-2px_0_#334155,-2px_2px_0_#334155]">
-                        ¡Pifia!
+                        {i18next.t('sala:CentroSala.pifia')}
                       </span>
                     )}
                     {attackFx.critico && <span className="block text-xl font-black italic uppercase tracking-wide text-tinte animate-crit-letrero
                       [text-shadow:0_0_14px_rgba(251,191,36,0.9),2px_2px_0_#b91c1c,-2px_-2px_0_#b91c1c,2px_-2px_0_#b91c1c,-2px_2px_0_#b91c1c]">
-                      ¡Golpe crítico!
+                      {i18next.t('sala:CentroSala.golpeCritico')}
                     </span>}
                     {/* Valor del golpe, como los números de crítico de los MOBA */}
                     {/* Con ventana de daño el número es el daño; si no, el ataque */}

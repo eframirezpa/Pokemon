@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { txt } from '../lib/txt'
+import i18next from 'i18next'
 import { X, Plus, Minus, Search, PackagePlus, Check } from 'lucide-react'
 import { apiFetch } from '../api'
 import PokeballSpinner from './PokeballSpinner'
@@ -117,15 +119,15 @@ export default function Mochila({ personajeId, onClose }) {
   // Paso 2: valida el saldo, descuenta los pokédollars y agrega el item a la mochila
   const handleBuy = async () => {
     const amount = Math.floor(Number(buyAmount))
-    if (!Number.isFinite(amount) || amount < 0) { setBuyMsg('Ingresa un número válido'); return }
-    if (pokedollars < amount) { setBuyMsg('No tienes suficientes pokédollars'); return }
+    if (!Number.isFinite(amount) || amount < 0) { setBuyMsg(i18next.t('ficha:Mochila.ingresaUnNumeroValido')); return }
+    if (pokedollars < amount) { setBuyMsg(i18next.t('ficha:Mochila.noTienesSuficientesPokedollars')); return }
     setBuying(true); setBuyMsg('')
     try {
       const res = await apiFetch(`/personaje/${personajeId}/pokedollars`, { method: 'PATCH', body: JSON.stringify({ cantidad: amount }) })
       if (!res.ok) {
         const j = await res.json().catch(() => ({}))
         if (j.pokedollars != null) setPokedollars(j.pokedollars)
-        setBuyMsg(j.error || 'No se pudo completar la compra')
+        setBuyMsg(j.error || i18next.t('ficha:Mochila.noSePudoCompletar'))
         return
       }
       const j = await res.json()
@@ -134,7 +136,7 @@ export default function Mochila({ personajeId, onClose }) {
       await apiFetch(`/personaje/${personajeId}/equipo`, { method: 'POST', body: JSON.stringify({ id_item: pickItem.item_id, cantidad }) })
       setShowBuy(false); setPickItem(null); setPicker(false); setPickQty('1'); setBuyAmount(''); loadItems()
     } catch {
-      setBuyMsg('No se pudo completar la compra')
+      setBuyMsg(i18next.t('ficha:Mochila.noSePudoCompletar'))
     } finally {
       setBuying(false)
     }
@@ -143,26 +145,26 @@ export default function Mochila({ personajeId, onClose }) {
   // Billetera: suma pokédollars al personaje. Tope por operación y tope de saldo total.
   const handleAddPokedollars = async () => {
     const amount = Math.floor(Number(addAmount))
-    if (!Number.isFinite(amount) || amount <= 0) { setAddMsg('Ingresa una cantidad válida'); return }
-    if (amount > MAX_POKEDOLLARS) { setAddMsg(`El máximo a agregar es ${MAX_POKEDOLLARS.toLocaleString()} ₽`); return }
+    if (!Number.isFinite(amount) || amount <= 0) { setAddMsg(i18next.t('ficha:Mochila.ingresaUnaCantidadValida')); return }
+    if (amount > MAX_POKEDOLLARS) { setAddMsg(i18next.t('ficha:Mochila.elMaximoAAgregar', { v: MAX_POKEDOLLARS.toLocaleString() })); return }
     if (pokedollars + amount > MAX_POKEDOLLARS_TOTAL) {
-      setAddMsg(`No puedes superar ${MAX_POKEDOLLARS_TOTAL.toLocaleString()} ₽ (puedes agregar ${(MAX_POKEDOLLARS_TOTAL - pokedollars).toLocaleString()} ₽)`)
+      setAddMsg(i18next.t('ficha:Mochila.noPuedesSuperarPuedes', { v: MAX_POKEDOLLARS_TOTAL.toLocaleString(), v2: (MAX_POKEDOLLARS_TOTAL - pokedollars).toLocaleString() }))
       return
     }
     setAdding(true); setAddMsg('')
     try {
       const res = await apiFetch(`/personaje/${personajeId}/pokedollars/add`, { method: 'PATCH', body: JSON.stringify({ cantidad: amount }) })
-      if (!res.ok) { const j = await res.json().catch(() => ({})); setAddMsg(j.error || 'No se pudo agregar'); return }
+      if (!res.ok) { const j = await res.json().catch(() => ({})); setAddMsg(j.error || i18next.t('ficha:Mochila.noSePudoAgregar')); return }
       const j = await res.json()
       setPokedollars(Number(j.pokedollars) || 0)
       setAddAmount('')
-    } catch { setAddMsg('No se pudo agregar') } finally { setAdding(false) }
+    } catch { setAddMsg(i18next.t('ficha:Mochila.noSePudoAgregar')) } finally { setAdding(false) }
   }
 
   // Billetera: quita pokédollars (no se puede quitar más de lo que se tiene)
   const handleRemovePokedollars = async () => {
     const amount = Math.floor(Number(removeAmount))
-    if (!Number.isFinite(amount) || amount <= 0) { setRemoveMsg('Ingresa una cantidad válida'); return }
+    if (!Number.isFinite(amount) || amount <= 0) { setRemoveMsg(i18next.t('ficha:Mochila.ingresaUnaCantidadValida')); return }
     if (amount > pokedollars) { setNoMoney(true); return }
     setRemoving(true); setRemoveMsg('')
     try {
@@ -175,7 +177,7 @@ export default function Mochila({ personajeId, onClose }) {
       const j = await res.json()
       setPokedollars(Number(j.pokedollars) || 0)
       setRemoveAmount('')
-    } catch { setRemoveMsg('No se pudo quitar') } finally { setRemoving(false) }
+    } catch { setRemoveMsg(i18next.t('ficha:Mochila.noSePudoQuitar')) } finally { setRemoving(false) }
   }
 
   // ── Acciones armaduras ──
@@ -212,7 +214,7 @@ export default function Mochila({ personajeId, onClose }) {
       })
       const data = await res.json().catch(() => ({}))
       if (data && data.applied === false && data.reason === 'max') {
-        setWeaponMsg('Ya tienes 2 armas de una mano en uso. Desequipa una primero.')
+        setWeaponMsg(i18next.t('ficha:Mochila.yaTienes2Armas'))
         setTimeout(() => setWeaponMsg(''), 4000)
       }
     } catch { /* noop */ }
@@ -248,14 +250,14 @@ export default function Mochila({ personajeId, onClose }) {
         {/* Header con título y, debajo, las pestañas */}
         <div className="px-5 py-3 border-b border-separador shrink-0">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="font-bold text-texto">🎒 Mochila</h3>
-            <button onClick={onClose} aria-label="Cerrar" className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 hover:text-texto shrink-0 disabled:opacity-40"><X size={16} strokeWidth={2.4} /></button>
+            <h3 className="font-bold text-texto">{i18next.t('ficha:Mochila.mochila')}</h3>
+            <button onClick={onClose} aria-label={i18next.t('ficha:Mochila.cerrar')} className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 hover:text-texto shrink-0 disabled:opacity-40"><X size={16} strokeWidth={2.4} /></button>
           </div>
           <div className="flex gap-1 mt-2 overflow-x-auto">
-            {TabBtn({ id: 'equipo', label: 'Equipo' })}
-            {TabBtn({ id: 'armaduras', label: 'Armaduras' })}
-            {TabBtn({ id: 'armas', label: 'Armas' })}
-            {TabBtn({ id: 'billetera', label: 'Billetera' })}
+            {TabBtn({ id: 'equipo', label: i18next.t('comun:nombres.equipo') })}
+            {TabBtn({ id: 'armaduras', label: i18next.t('comun:nombres.armaduras') })}
+            {TabBtn({ id: 'armas', label: i18next.t('comun:nombres.armas') })}
+            {TabBtn({ id: 'billetera', label: i18next.t('comun:nombres.billetera') })}
           </div>
         </div>
 
@@ -266,35 +268,35 @@ export default function Mochila({ personajeId, onClose }) {
               <div className="flex gap-2">
                 <div className="relative flex-1">
                   <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-texto-2" />
-                  <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar ítem..."
+                  <input value={search} onChange={e => setSearch(e.target.value)} placeholder={i18next.t('ficha:Mochila.buscarItem')}
                     className="w-full pl-8 pr-7 py-1.5 text-sm text-texto border border-separador rounded-xl bg-superficie focus:outline-none focus:ring-2 focus:ring-tinte/50" />
                   {search && <button onClick={() => setSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-texto-2"><X size={13} /></button>}
                 </div>
                 <button onClick={() => setPicker(true)}
                   className="flex items-center gap-1.5 bg-acento hover:bg-acento-hover text-white text-sm font-semibold px-3 py-1.5 rounded-xl transition-colors shrink-0">
-                  <PackagePlus size={15} /> Agregar
+                  <PackagePlus size={15} /> {' '}{i18next.t('ficha:Mochila.agregar')}
                 </button>
               </div>
               <div className="flex flex-wrap gap-1.5 pb-1">
-                <Capsula activa={typeFilter === ''} onClick={() => setType('')}>Todos</Capsula>
+                <Capsula activa={typeFilter === ''} onClick={() => setType('')}>{i18next.t('ficha:Mochila.todos')}</Capsula>
                 {ITEM_TYPES.map(t => (
                   <Capsula key={t.value} activa={typeFilter === t.value} onClick={() => setType(typeFilter === t.value ? '' : t.value)}
                     color={t.bg} colorTexto={textoSobreColor(t.bg)}>
-                    {t.label}
+                    {typeLabel(t.value)}
                   </Capsula>
                 ))}
               </div>
             </div>
             {loadingItems ? (
-              <div className="flex items-center justify-center py-16 text-texto-2"><PokeballSpinner size={18} className="mr-2" /> Cargando...</div>
+              <div className="flex items-center justify-center py-16 text-texto-2"><PokeballSpinner size={18} className="mr-2" /> {' '}{i18next.t('ficha:Mochila.cargando')}</div>
             ) : filteredItems.length === 0 ? (
-              <div className="py-16 text-center text-texto-2 text-sm">{items.length === 0 ? 'No hay items en la mochila.' : 'Sin resultados.'}</div>
+              <div className="py-16 text-center text-texto-2 text-sm">{items.length === 0 ? i18next.t('ficha:Mochila.noHayItemsEn') : i18next.t('ficha:Mochila.sinResultados')}</div>
             ) : (
               <div className="flex-1 overflow-y-auto divide-y divide-separador">
                 {filteredItems.map(it => (
                   <div key={it.id_personaje_equipo} className="flex items-center justify-between gap-3 px-5 py-2.5 hover:bg-relleno">
                     <button onClick={() => setDetailId(it.id_item)} className="min-w-0 text-left group">
-                      <p className="font-semibold text-texto text-sm truncate group-hover:text-tinte">{it.item_name}</p>
+                      <p className="font-semibold text-texto text-sm truncate group-hover:text-tinte">{txt(it, 'item_name')}</p>
                       {it.item_type && (
                         <span className="inline-block mt-0.5 text-[12px] font-bold text-white rounded-full px-1.5 py-0.5" style={{ backgroundColor: typeBg(it.item_type) }}>{typeLabel(it.item_type)}</span>
                       )}
@@ -326,17 +328,17 @@ export default function Mochila({ personajeId, onClose }) {
             <div className="px-4 pt-3 pb-2 shrink-0 flex justify-end">
               <button onClick={() => setSAP(true)}
                 className="flex items-center gap-1.5 bg-acento hover:bg-acento-hover text-white text-sm font-semibold px-3 py-1.5 rounded-xl transition-colors">
-                <PackagePlus size={15} /> Agregar armadura
+                <PackagePlus size={15} /> {' '}{i18next.t('ficha:Mochila.agregarArmadura')}
               </button>
             </div>
             {loadingArmor ? (
-              <div className="flex items-center justify-center py-16 text-texto-2"><PokeballSpinner size={18} className="mr-2" /> Cargando...</div>
+              <div className="flex items-center justify-center py-16 text-texto-2"><PokeballSpinner size={18} className="mr-2" /> {' '}{i18next.t('ficha:Mochila.cargando')}</div>
             ) : armor.length === 0 ? (
-              <div className="py-16 text-center text-texto-2 text-sm">No hay armaduras.</div>
+              <div className="py-16 text-center text-texto-2 text-sm">{i18next.t('ficha:Mochila.noHayArmaduras')}</div>
             ) : (
               <div className="flex-1 overflow-y-auto">
                 <div className="grid grid-cols-[auto_1fr] gap-x-3 px-5 py-1.5 text-[10px] font-bold text-texto-2 uppercase">
-                  <span>En uso</span><span>Armadura</span>
+                  <span>{i18next.t('ficha:Mochila.enUso')}</span><span>{i18next.t('ficha:Mochila.armadura')}</span>
                 </div>
                 <div className="divide-y divide-separador">
                   {armor.map(a => (
@@ -349,8 +351,8 @@ export default function Mochila({ personajeId, onClose }) {
                       <div className="min-w-0">
                         <p className="font-semibold text-texto text-sm truncate">{a.armor_type_name}</p>
                         <p className="text-[12px] text-texto-2">
-                          {a.armor_type_category} · AC base {a.armor_type_base_ac}
-                          {a.armor_type_uses_dex_modifier === 1 && ` + DEX${a.armor_type_max_dex_modifier != null ? ` (máx +${a.armor_type_max_dex_modifier})` : ''}`}
+                          {i18next.t('ficha:Mochila.acBase', { armor_type_category: a.armor_type_category, armor_type_base_ac: a.armor_type_base_ac })}
+                          {a.armor_type_uses_dex_modifier === 1 && ` + DEX${a.armor_type_max_dex_modifier != null ? i18next.t('ficha:Mochila.max', { armor_type_max_dex_modifier: a.armor_type_max_dex_modifier }) : ''}`}
                           {a.armor_type_ac_bonus != null && ` + ${a.armor_type_ac_bonus}`}
                         </p>
                       </div>
@@ -368,7 +370,7 @@ export default function Mochila({ personajeId, onClose }) {
             <div className="px-4 pt-3 pb-2 shrink-0 flex justify-end">
               <button onClick={() => setSWP(true)}
                 className="flex items-center gap-1.5 bg-acento hover:bg-acento-hover text-white text-sm font-semibold px-3 py-1.5 rounded-xl transition-colors">
-                <PackagePlus size={15} /> Agregar arma
+                <PackagePlus size={15} /> {' '}{i18next.t('ficha:Mochila.agregarArma')}
               </button>
             </div>
             {weaponMsg && (
@@ -377,13 +379,13 @@ export default function Mochila({ personajeId, onClose }) {
               </div>
             )}
             {loadingWeapons ? (
-              <div className="flex items-center justify-center py-16 text-texto-2"><PokeballSpinner size={18} className="mr-2" /> Cargando...</div>
+              <div className="flex items-center justify-center py-16 text-texto-2"><PokeballSpinner size={18} className="mr-2" /> {' '}{i18next.t('ficha:Mochila.cargando')}</div>
             ) : weapons.length === 0 ? (
-              <div className="py-16 text-center text-texto-2 text-sm">No hay armas.</div>
+              <div className="py-16 text-center text-texto-2 text-sm">{i18next.t('ficha:Mochila.noHayArmas')}</div>
             ) : (
               <div className="flex-1 overflow-y-auto">
                 <div className="grid grid-cols-[auto_1fr] gap-x-3 px-5 py-1.5 text-[10px] font-bold text-texto-2 uppercase">
-                  <span>En uso</span><span>Arma</span>
+                  <span>{i18next.t('ficha:Mochila.enUso')}</span><span>{i18next.t('ficha:Mochila.arma')}</span>
                 </div>
                 <div className="divide-y divide-separador">
                   {weapons.map(w => (

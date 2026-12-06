@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import i18next from 'i18next'
 import { ChevronDown, Minus, Plus, X } from 'lucide-react'
 import { apiFetch } from '../../api'
 import { TONE } from '../../lib/partidaShared'
@@ -75,22 +76,22 @@ export function EventosPanel({ onBackground, partidaId, onUnlock, counterCfg, co
       <button onClick={toggle}
         className="w-full flex items-center justify-between gap-1.5 py-2 bg-superficie hover:bg-relleno-2
                    border border-separador text-texto text-xs font-semibold rounded-xl transition-colors">
-        <span>Eventos</span>
+        <span>{i18next.t('sala:EventosPanel.eventos')}</span>
         <ChevronDown size={15} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {asking && !unlocked && (
         <div className="mt-2 bg-superficie border border-separador rounded-xl p-3">
-          <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest mb-2">Contraseña</p>
+          <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest mb-2">{i18next.t('sala:EventosPanel.contrasena')}</p>
           <div className="flex items-center gap-2">
             <input type="password" value={pwd} autoFocus
               onChange={e => { setPwd(e.target.value); setErr(false) }}
               onKeyDown={e => { if (e.key === 'Enter') submit() }}
-              placeholder="Contraseña"
+              placeholder={i18next.t('sala:EventosPanel.contrasena')}
               className="flex-1 bg-elevada text-white text-sm rounded-lg px-3 py-2 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500/50" />
-            <button onClick={submit} className="bg-ok hover:brightness-110 text-white text-xs font-semibold px-3 py-2 rounded-lg shrink-0">Entrar</button>
+            <button onClick={submit} className="bg-ok hover:brightness-110 text-white text-xs font-semibold px-3 py-2 rounded-lg shrink-0">{i18next.t('sala:EventosPanel.entrar')}</button>
           </div>
-          {err && <p className="text-[12px] text-tinte mt-1">Contraseña incorrecta</p>}
+          {err && <p className="text-[12px] text-tinte mt-1">{i18next.t('sala:EventosPanel.contrasenaIncorrecta')}</p>}
         </div>
       )}
 
@@ -126,12 +127,12 @@ export function EventosPanel({ onBackground, partidaId, onUnlock, counterCfg, co
 
           {/* Personajes para luchar (máx. 2) */}
           <div className="mt-3">
-            <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest mb-1.5">Personajes</p>
+            <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest mb-1.5">{i18next.t('sala:EventosPanel.personajes')}</p>
             <div className="flex items-center gap-2 flex-wrap">
               {selected.map(c => (
                 <span key={c.id_personaje} className="flex items-center gap-1 bg-elevada border border-separador rounded-lg px-2 py-1 text-xs text-texto">
-                  {c.nombre_personaje || 'Sin nombre'}
-                  <button onClick={() => removeChar(c.id_personaje)} className="text-texto-2 hover:text-tinte" title="Quitar"><X size={12} /></button>
+                  {c.nombre_personaje || i18next.t('sala:EventosPanel.sinNombre')}
+                  <button onClick={() => removeChar(c.id_personaje)} className="text-texto-2 hover:text-tinte" title={i18next.t('sala:EventosPanel.quitar')}><X size={12} /></button>
                 </span>
               ))}
 
@@ -139,16 +140,16 @@ export function EventosPanel({ onBackground, partidaId, onUnlock, counterCfg, co
                 <div className="relative">
                   <button onClick={() => setPickerOpen(o => !o)}
                     className="flex items-center gap-1 bg-superficie hover:bg-relleno-2 border border-separador rounded-lg px-2 py-1 text-xs text-texto">
-                    <Plus size={12} /> Personaje
+                    <Plus size={12} /> {' '}{i18next.t('sala:EventosPanel.personaje')}
                   </button>
                   {pickerOpen && (
                     <div className="absolute z-20 mt-1 w-48 max-h-56 overflow-y-auto bg-superficie border border-separador rounded-lg shadow-xl">
                       {disponibles.length === 0 ? (
-                        <p className="text-[12px] text-texto-2 px-3 py-2 italic">Sin personajes</p>
+                        <p className="text-[12px] text-texto-2 px-3 py-2 italic">{i18next.t('sala:EventosPanel.sinPersonajes')}</p>
                       ) : disponibles.map(c => (
                         <button key={c.id_personaje} onClick={() => addChar(c)}
                           className="w-full text-left px-3 py-2 text-xs text-texto hover:bg-relleno-2 border-b border-gray-700/50 last:border-0">
-                          {c.nombre_personaje || 'Sin nombre'}
+                          {c.nombre_personaje || i18next.t('sala:EventosPanel.sinNombre')}
                         </button>
                       ))}
                     </div>
@@ -161,12 +162,12 @@ export function EventosPanel({ onBackground, partidaId, onUnlock, counterCfg, co
                   onClick={() => { if (selected.length > 0) onLuchar?.(selected) }}
                   disabled={selected.length === 0}
                   className="bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors">
-                  Luchar
+                  {i18next.t('sala:EventosPanel.luchar')}
                 </button>
                 <button
                   onClick={() => { setSelected([]); onLimpiar?.() }}
                   className="bg-elevada hover:bg-relleno-2 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors">
-                  Limpiar
+                  {i18next.t('sala:EventosPanel.limpiar')}
                 </button>
               </div>
             </div>
@@ -176,39 +177,39 @@ export function EventosPanel({ onBackground, partidaId, onUnlock, counterCfg, co
               <button
                 onClick={() => onHit?.()}
                 className="bg-acento hover:bg-acento-hover text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors">
-                Hit
+                {i18next.t('sala:EventosPanel.hit')}
               </button>
               <button
                 onClick={() => onHeal?.()}
                 className="bg-ok hover:brightness-110 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors">
-                Heal
+                {i18next.t('sala:EventosPanel.heal')}
               </button>
             </div>
           </div>
 
           {/* Premios — entregar item a un personaje (uno) */}
           <div className="mt-3 border-t border-separador pt-3">
-            <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest mb-1.5">Premios</p>
+            <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest mb-1.5">{i18next.t('sala:EventosPanel.premios')}</p>
             <div className="flex items-center gap-2 flex-wrap">
               {prizeChar ? (
                 <span className="flex items-center gap-1 bg-elevada border border-separador rounded-lg px-2 py-1 text-xs text-texto">
-                  {prizeChar.nombre_personaje || 'Sin nombre'}
-                  <button onClick={() => setPrizeChar(null)} className="text-texto-2 hover:text-tinte" title="Quitar"><X size={12} /></button>
+                  {prizeChar.nombre_personaje || i18next.t('sala:EventosPanel.sinNombre')}
+                  <button onClick={() => setPrizeChar(null)} className="text-texto-2 hover:text-tinte" title={i18next.t('sala:EventosPanel.quitar')}><X size={12} /></button>
                 </span>
               ) : (
                 <div className="relative">
                   <button onClick={() => setPrizePickerOpen(o => !o)}
                     className="flex items-center gap-1 bg-superficie hover:bg-relleno-2 border border-separador rounded-lg px-2 py-1 text-xs text-texto">
-                    <Plus size={12} /> Personaje
+                    <Plus size={12} /> {' '}{i18next.t('sala:EventosPanel.personaje')}
                   </button>
                   {prizePickerOpen && (
                     <div className="absolute z-20 mt-1 w-48 max-h-56 overflow-y-auto bg-superficie border border-separador rounded-lg shadow-xl">
                       {conectados.length === 0 ? (
-                        <p className="text-[12px] text-texto-2 px-3 py-2 italic">Sin personajes conectados</p>
+                        <p className="text-[12px] text-texto-2 px-3 py-2 italic">{i18next.t('sala:EventosPanel.sinPersonajesConectados')}</p>
                       ) : conectados.map(c => (
                         <button key={c.id_personaje} onClick={() => { setPrizeChar(c); setPrizePickerOpen(false) }}
                           className="w-full text-left px-3 py-2 text-xs text-texto hover:bg-relleno-2 border-b border-gray-700/50 last:border-0">
-                          {c.nombre_personaje || 'Sin nombre'}
+                          {c.nombre_personaje || i18next.t('sala:EventosPanel.sinNombre')}
                         </button>
                       ))}
                     </div>
@@ -221,7 +222,7 @@ export function EventosPanel({ onBackground, partidaId, onUnlock, counterCfg, co
                   onClick={() => { if (prizeChar) { onPremiar?.(prizeChar); setPrizeChar(null) } }}
                   disabled={!prizeChar}
                   className="bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors">
-                  Premiar
+                  {i18next.t('sala:EventosPanel.premiar')}
                 </button>
               </div>
             </div>

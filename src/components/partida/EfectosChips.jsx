@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import i18next from 'i18next'
 import { Hourglass, X } from 'lucide-react'
 import Hoja from '../ui/Hoja'
 import Boton from '../ui/Boton'
@@ -40,22 +41,22 @@ export default function EfectosChips({ efectos = [], ronda = null, onQuitar = nu
             <div className="flex gap-2 justify-end">
               {onQuitar && (
                 <Boton variante="tintado" onClick={() => { onQuitar(sel.id_efecto); setAbierto(null) }}>
-                  <X size={15} /> Quitar
+                  <X size={15} /> {' '}{i18next.t('sala:EfectosChips.quitar')}
                 </Boton>
               )}
-              <Boton onClick={() => setAbierto(null)}>Cerrar</Boton>
+              <Boton onClick={() => setAbierto(null)}>{i18next.t('sala:EfectosChips.cerrar')}</Boton>
             </div>
           }>
           <p className="text-[13px] text-texto-2">
-            {sel.objetivo_nombre ? <>Sobre <b className="text-texto">{sel.objetivo_nombre}</b></> : 'Efecto activo'}
-            {sel.origen_nombre ? <> · lo usó <b className="text-texto">{sel.origen_nombre}</b></> : null}
+            {sel.objetivo_nombre ? <>{i18next.t('sala:EfectosChips.sobre')}{' '} <b className="text-texto">{sel.objetivo_nombre}</b></> : i18next.t('sala:EfectosChips.efectoActivo')}
+            {sel.origen_nombre ? <> {' '}{i18next.t('sala:EfectosChips.loUso')}{' '} <b className="text-texto">{sel.origen_nombre}</b></> : null}
             {textoRestante(sel, ronda) ? <> · <b className="text-tinte">{textoRestante(sel, ronda)}</b></> : null}
           </p>
           {sel.efecto_descripcion
             ? <p className="mt-3 text-[14px] leading-relaxed whitespace-pre-line">{sel.efecto_descripcion}</p>
-            : <p className="mt-3 text-[14px] text-texto-2">Sin descripción.</p>}
+            : <p className="mt-3 text-[14px] text-texto-2">{i18next.t('sala:EfectosChips.sinDescripcion')}</p>}
           <p className="mt-3 text-[12px] text-texto-2">
-            Es un recordatorio: la app no cambia ningún número por este efecto.
+            {i18next.t('sala:EfectosChips.esUnRecordatorioLa')}
           </p>
         </Hoja>
       )}

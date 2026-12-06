@@ -1,0 +1,52 @@
+{
+  "titulos": { "login": "Log in", "registro": "Create account", "olvide": "Recover password" },
+  "olvideAyuda": "Type your username or email and we'll send you a link.",
+  "campos": {
+    "usuario": "Username",
+    "correo": "Email",
+    "contrasena": "Password",
+    "repetir": "Repeat",
+    "nueva": "New"
+  },
+  "placeholders": {
+    "usuarioRegistro": "How others will see you at the table",
+    "usuarioLogin": "Your username or email",
+    "correo": "you@email.com",
+    "contrasenaRegistro": "At least 8 characters",
+    "contrasenaLogin": "Your password",
+    "repetir": "The same password"
+  },
+  "botones": {
+    "entrar": "Log in", "entrando": "Logging in…",
+    "crear": "Create account", "creando": "Creating…",
+    "enviarEnlace": "Send link", "enviando": "Sending…",
+    "olvide": "Forgot your password?",
+    "crearUna": "Create an account",
+    "volver": "Back to log in"
+  },
+  "mensajes": {
+    "noCoinciden": "The passwords don't match.",
+    "errorLogin": "Could not log in",
+    "errorRegistro": "Could not create the account",
+    "errorOlvide": "Could not send the email",
+    "registroHecho": "We sent an email to {{email}}. Open the link to activate your account (valid for 24 hours).",
+    "olvideHecho": "If the account has a confirmed email, you'll get a link to change the password (valid for 1 hour). If it has no email, ask the DM to change it for you."
+  },
+  "enlace": {
+    "confirmando": "Confirming…",
+    "noConfirmado": "Could not confirm",
+    "irInicio": "Go to home",
+    "cuentaActivada": "Account activated!",
+    "correoConfirmado": "Email confirmed",
+    "yaPuedesEntrar": "You can now log in as <1>{{usuario}}</1>.",
+    "correoAsociado": "Your account is now linked to <1>{{email}}</1>. You can use it to recover your password.",
+    "irPartidas": "Go to my games",
+    "contrasenaCambiada": "Password changed",
+    "entraConNueva": "You can now log in with your new password.",
+    "nuevaContrasena": "New password",
+    "guardarContrasena": "Save password",
+    "errorCambio": "Could not change the password",
+    "incompleto": "Incomplete link",
+    "incompletoAyuda": "Open the full link you received by email."
+  }
+}
