@@ -23,8 +23,8 @@ const fecha = (iso) => new Date(iso).toLocaleDateString(i18next.language, { week
 
 /**
  * "En la sesión anterior…": lo que pasó la última vez que se jugó, armado con
- * el registro persistido (la sesión es un tramo de actividad sin pausas de más
- * de 6 horas; ver back/src/lib/sesiones.js). Se abre solo la primera vez que
+ * el registro persistido (la sesión es el último día antes de hoy con 150 o
+ * más líneas; ver back/src/lib/sesiones.js). Se abre solo la primera vez que
  * cada usuario entra después de esa sesión, y queda el botón para verlo otra vez.
  */
 export default function ResumenSesion({ partidaId, userId }) {
