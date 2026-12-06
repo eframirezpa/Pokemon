@@ -20,16 +20,13 @@ import { SkipForward, Volume2, VolumeX } from 'lucide-react'
 //
 // Etiquetas libres para los clips que faltan:
 //   'Sé astuto'  ·  'Sé leal'  ·  'Sé implacable'
+//
+// Desde el 2026-12-06 el intro es el recap en manga "Anteriormente en Vastara"
+// (anteriormente-vastara/manga/). Trae sus propios textos, así que va sin
+// franja. Los clips anteriores (Rave, Opening, KAIA, USNavy) siguen en
+// public/Videos/ por si se quieren volver a poner.
 const ETAPAS = [
-  { tipo: 'video',  src: '/Videos/Rave.mp4',      get texto() { return i18next.t('sala:IntroVideos.seaFuerte') } },
-  {
-    tipo: 'imagen', src: '/Videos/Opening.png',
-    duracion: 5000,
-    get linea1() { return i18next.t('sala:IntroVideos.linea1') },
-    get linea2() { return i18next.t('sala:IntroVideos.linea2') },
-  },
-  { tipo: 'video',  src: '/Videos/KAIA.mp4',      get texto() { return i18next.t('sala:IntroVideos.seaVeloz') }  },
-  { tipo: 'video',  src: '/Videos/USNavy.mp4',    get texto() { return i18next.t('sala:IntroVideos.seaAudaz') }  },
+  { tipo: 'video', src: '/Videos/AnteriormenteVastara.mp4' },
 ]
 
 // Tiempos en milisegundos
