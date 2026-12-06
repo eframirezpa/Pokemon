@@ -191,7 +191,7 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
                     </select>
                     <ChevronDown size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-texto-2 pointer-events-none" />
                   </div>
-                  <p className="text-[12px] text-texto-2 mt-2">{i18next.t('ficha:PokemonBox.soloSePuedeSubir')}</p>
+                  <p className="text-[12px] text-texto-2 mt-2">{i18next.t(bondOpts.sin_bajar ? 'ficha:PokemonBox.commanderNoBaja' : 'ficha:PokemonBox.soloSePuedeSubir')}</p>
                 </>
               )}
             </div>

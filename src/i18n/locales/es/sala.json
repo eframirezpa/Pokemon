@@ -796,6 +796,8 @@
     "verInformacionDelPokemon": "Ver información del Pokémon",
     "revelarALosJugadores": "Revelar a los jugadores",
     "ocultarALosJugadores": "Ocultar a los jugadores",
+    "salvaje": "Salvaje (Partners suma la WIS al atacarlo). Tocar: de un entrenador",
+    "deUnEntrenador": "De un entrenador. Tocar: salvaje",
     "quitar": "Quitar",
     "movimientos": "Movimientos",
     "verDetalleDelMovimiento": "Ver detalle del movimiento",
@@ -1175,6 +1177,7 @@
     "pokemon": "Pokémon"
   },
   "VentanasAtaque": {
+    "contraSalvaje": "contra salvaje",
     "gestionDePp": "Gestion de PP",
     "ppMaximos": "PP máximos",
     "restore": "Restore",

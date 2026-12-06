@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import i18next from 'i18next'
-import { ArrowRightLeft, ChevronDown, Eye, EyeOff, Minus, Plus, Search, X, Zap, Swords } from 'lucide-react'
+import { ArrowRightLeft, ChevronDown, Eye, EyeOff, Leaf, Minus, Plus, Search, X, Zap, Swords } from 'lucide-react'
 import { POKEBALL_SPRITE, hpPct, hpColor } from '../../lib/partidaShared'
 import { xpAlDerrotar, xpAlAtrapar } from '../../lib/xpAtrapar'
 import { TypeBadge } from './TypeBadge'
@@ -11,7 +11,7 @@ import EfectosChips from './EfectosChips'
 import { claveCampo } from '../../lib/efectos'
 
 /* Card de un Pokémon del master — colapsable (toggle) */
-function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, onInspect, onToggleBall, onTransfer, onMoveInfo, onEstados, efectos = [], ronda = null, onQuitarEfecto = null, abrirPorTurno = false }) {
+function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, onToggleSalvaje = null, onInspect, onToggleBall, onTransfer, onMoveInfo, onEstados, efectos = [], ronda = null, onQuitarEfecto = null, abrirPorTurno = false }) {
   // Plegada de entrada: con varios Pokémon en el campo, los movimientos de
   // todos abiertos obligaban a desplazarse mucho. La vida y sus botones se
   // quedan a la vista; los movimientos salen al abrirla.
@@ -95,6 +95,15 @@ function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, on
               <Search size={16} />
             </button>
           )}
+          {onToggleSalvaje && pokemon.master_pokemon_id != null && (
+            <button
+              onClick={e => { e.stopPropagation(); onToggleSalvaje(pokemon.uid) }}
+              className={`transition-colors ${pokemon.salvaje === false ? 'text-texto-2 hover:text-white' : 'text-emerald-400 hover:text-emerald-300'}`}
+              title={pokemon.salvaje === false ? i18next.t('sala:MasterPokemonFieldPanel.deUnEntrenador') : i18next.t('sala:MasterPokemonFieldPanel.salvaje')}
+            >
+              <Leaf size={16} />
+            </button>
+          )}
           <button
             onClick={e => { e.stopPropagation(); onToggleHidden(pokemon.uid) }}
             className={`transition-colors ${pokemon.hidden ? 'text-tinte hover:text-tinte' : 'text-texto-2 hover:text-white'}`}
@@ -169,7 +178,7 @@ function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, on
 /* Panel de Pokémon del master — botón + grid de Pokémon (máx. según `max`).
    Se llama "FieldPanel" (y no "MasterPokemonPanel") para no chocar con
    src/components/MasterPokemonPanel.jsx, el modal "Mis Pokémon" del dashboard. */
-export function MasterPokemonFieldPanel({ pokemons, max = 4, onAdd, onHp, onRemove, onCast, onToggleHidden, onInspect, onToggleBall, onTransfer, onMoveInfo, onEstados = null, efectosPorClave = {}, ronda = null, onQuitarEfecto = null, capturaAuto = false, onCapturaAuto = null, danoAuto = true, onDanoAuto = null, turnoDelDm = false }) {
+export function MasterPokemonFieldPanel({ pokemons, max = 4, onAdd, onHp, onRemove, onCast, onToggleHidden, onToggleSalvaje = null, onInspect, onToggleBall, onTransfer, onMoveInfo, onEstados = null, efectosPorClave = {}, ronda = null, onQuitarEfecto = null, capturaAuto = false, onCapturaAuto = null, danoAuto = true, onDanoAuto = null, turnoDelDm = false }) {
   const full = pokemons.length >= max
   const [collapsed, setCollapsed] = useState(false)
   return (
@@ -245,6 +254,7 @@ export function MasterPokemonFieldPanel({ pokemons, max = 4, onAdd, onHp, onRemo
               onRemove={onRemove}
               onCast={onCast}
               onToggleHidden={onToggleHidden}
+              onToggleSalvaje={onToggleSalvaje}
               onInspect={onInspect}
               onToggleBall={onToggleBall}
               onTransfer={onTransfer}

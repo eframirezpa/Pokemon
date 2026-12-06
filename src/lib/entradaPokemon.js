@@ -35,6 +35,8 @@ export function construirEntradaPokemon(d, { uid, master_pokemon_id, hidden, inB
     talla:       d.pokemon_size || null,
     moves,
     hidden,
+    // Por defecto salvaje; el DM lo cambia en la tarjeta (Partners, Ranger nv 9)
+    salvaje:     d.pokemon_salvaje !== false,
     estados: estados || null,
     estadosMeta: estadosMeta || null,
     ...(inBall ? { inBall: true } : {}),

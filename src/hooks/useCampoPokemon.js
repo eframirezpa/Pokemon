@@ -91,7 +91,17 @@ export function useCampoPokemon({
     }
   }
 
+  // Salvaje o de un entrenador: Ranger nv 9 (Partners) solo suma la WIS
+  // contra salvajes. Se guarda en el Pokémon del DM, no en el campo.
+  const handleToggleSalvaje = (uid) => {
+    const p = pokemonsVivos.current.find(x => x.uid === uid)
+    if (!p || p.master_pokemon_id == null) return
+    const salvaje = p.salvaje === false
+    updatePokemon(uid, { salvaje })
+    apiFetch(`/master/pokemon/${p.master_pokemon_id}/salvaje`, { method: 'PATCH', body: JSON.stringify({ salvaje }) }).catch(() => {})
+  }
+
   return {
-    handleHpChange, handlePickPokemon, handleToggleHidden, npcsVivos, pokemonsVivos, updatePokemon,
+    handleHpChange, handlePickPokemon, handleToggleHidden, handleToggleSalvaje, npcsVivos, pokemonsVivos, updatePokemon,
   }
 }

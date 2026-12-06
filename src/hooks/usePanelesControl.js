@@ -269,6 +269,8 @@ export function usePanelesControl({
         attack_bonus_path: d.attack_bonus_path || { total: 0, detalle: [] },
         // Y el de daño (Ace Trainer)
         damage_bonus_path: d.damage_bonus_path || { total: 0, detalle: [] },
+        // Ranger nv 9 (Partners): si es el compañero del día, +WIS contra salvajes
+        companero_ruta: d.companero_ruta || null,
         // Iniciativa: el modificador de DEX, igual que el entrenador. Se
         // calcula al leer y no se guarda, así ya viene con la naturaleza, los
         // bonos de feats y el tope por nivel que aplica statVal. La columna

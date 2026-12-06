@@ -13,6 +13,19 @@ import { esCuracion } from '../../lib/danoMove'
 import DanoMoveModal from '../DanoMoveModal'
 import { ObjetivoModal } from '../ObjetivoSelector'
 
+// Bono de ataque de la ruta para este objetivo: al fijo (Ace Trainer, Type
+// Master…) se le suma el de Ranger nv 9 (Partners) si el Pokémon es el
+// compañero del día y ataca a un Pokémon salvaje del DM.
+const bonoContra = (pokeData, objetivo) => {
+  const base = pokeData?.attack_bonus_path || { total: 0, detalle: [] }
+  const c = pokeData?.companero_ruta
+  if (!c?.es || !c.bono || objetivo?.tipo !== 'pokemon' || objetivo.salvaje === false) return base
+  return {
+    total: (Number(base.total) || 0) + c.bono,
+    detalle: [...(base.detalle || []), { nivel: 9, nombre: `${c.nombre} (${i18next.t('sala:VentanasAtaque.contraSalvaje')})`, valor: c.bono }],
+  }
+}
+
 export default function VentanasAtaque({ ataque }) {
   const { clima, partidaApiRef, personajeId, pokeData, pokeEstados, pokemonInvocado } = useJugador()
   const { abrirFormulaAtaque, abrirPP, confirmarGestionPP, confirmarPP, danoPend, formulaMove, gpBusy, gpCur, gpError, gpMax, gpMove, lanzar, objetivoLanzado, objetivoMove, ppCantidad, ppError, ppMove, relacionObjetivo, setAtaqueLanzado, setCriticoLanzado, setDanoPend, setDificultadLanzada, setFormulaMove, setGpCur, setGpMax, setGpMove, setObjetivoLanzado, setObjetivoMove, setObjetivosLanzamiento, setPifiaLanzada, setPowerLanzado, setPpCantidad, setPpMove, stabDe, volverAFormula, volverAObjetivo, volverAPP } = ataque
@@ -75,7 +88,7 @@ export default function VentanasAtaque({ ataque }) {
           desventaja={desventajaAtaque(pokeEstados)}
           prof={pokeData?.prof}
           stats={pokeData?.stats || []}
-          bonoRuta={pokeData?.attack_bonus_path || { total: 0, detalle: [] }}
+          bonoRuta={bonoContra(pokeData, objetivoLanzado)}
           onClose={() => { setFormulaMove(null); setAtaqueLanzado(null); setDificultadLanzada(null); setCriticoLanzado(false); setPowerLanzado(null); setPifiaLanzada(false); setObjetivosLanzamiento(null); setObjetivoLanzado(null) }}
           onAtras={volverAObjetivo ? () => { const m = formulaMove; setFormulaMove(null); volverAObjetivo(m) } : null}
           onAtacar={(ataque, dificultad, critico, power, pifia) => {

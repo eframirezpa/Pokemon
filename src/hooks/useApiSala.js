@@ -33,6 +33,7 @@ export function useApiSala({
           nombre: p.hidden ? '???' : p.name, nombreChat: p.hidden ? 'el Pokémon' : p.name,
           // Oculto: silueta genérica, la del sprite real delataba la especie
           sprite: p.hidden ? siluetaDe(p.uid) : p.sprite, type1: p.type1, type2: p.type2,
+          salvaje: p.salvaje !== false,
         })),
         ...activeNpcs.map(n => ({
           clave: `npc-${n.uid}`, tipo: 'npc', uid: n.uid, hidden: !!n.hidden,

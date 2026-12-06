@@ -111,6 +111,7 @@
     "vinculo": "Bond",
     "actual": " (current)",
     "soloSePuedeSubir": "You can only raise or lower one level.",
+    "commanderNoBaja": "The bond can only go up: Commander level 5 prevents lowering it.",
     "cancelar": "Cancel",
     "guardar": "Save",
     "noTienesPokemonEn": "You have no Pokémon on your belt.",

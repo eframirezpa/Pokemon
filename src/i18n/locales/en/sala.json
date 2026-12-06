@@ -796,6 +796,8 @@
     "verInformacionDelPokemon": "View Pokémon information",
     "revelarALosJugadores": "Reveal to players",
     "ocultarALosJugadores": "Hide from players",
+    "salvaje": "Wild (Partners adds WIS when attacking it). Tap: trainer-owned",
+    "deUnEntrenador": "Trainer-owned. Tap: wild",
     "quitar": "Remove",
     "movimientos": "Moves",
     "verDetalleDelMovimiento": "View move details",
@@ -1175,6 +1177,7 @@
     "pokemon": "Pokémon"
   },
   "VentanasAtaque": {
+    "contraSalvaje": "vs. wild",
     "gestionDePp": "PP management",
     "ppMaximos": "Max PP",
     "restore": "Restore",

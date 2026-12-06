@@ -111,6 +111,7 @@
     "vinculo": "Vínculo",
     "actual": " (actual)",
     "soloSePuedeSubir": "Solo se puede subir o bajar un nivel.",
+    "commanderNoBaja": "El vínculo solo puede subir: Commander nv 5 impide bajarlo.",
     "cancelar": "Cancelar",
     "guardar": "Guardar",
     "noTienesPokemonEn": "No tienes Pokémon en el cinturón.",
