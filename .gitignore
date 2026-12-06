@@ -29,6 +29,9 @@ src/assets/pokemon/
 
 public.zip
 
-# Videos del intro: prototipo local. public/ se copia entero a dist/, asi que
-# si se commitean se despliegan en produccion y engordan el deploy.
-public/Videos/
+# Videos del intro. public/ se copia entero a dist/, asi que lo que se
+# commitee aqui se despliega. Solo sube el recap (comprimido a 720p, ~32 MB;
+# el original 1080p esta en anteriormente-vastara/); los clips viejos quedan
+# locales.
+public/Videos/*
+!public/Videos/AnteriormenteVastara.mp4

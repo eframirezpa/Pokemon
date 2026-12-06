@@ -17,25 +17,19 @@ export default function PartidaPresentacion({ partida, onFinish }) {
 
   const [current, setCurrent] = useState(0)
   const [visible, setVisible] = useState(true)
-  // Los videos del intro son un prototipo LOCAL. Se cargan con import()
-  // DENTRO de la rama de desarrollo, no con un import estatico arriba: asi
-  // import.meta.env.DEV (que en `vite build` es false) deja la rama muerta y
-  // el empaquetador se lleva por delante el modulo entero. Con el import
-  // estatico el componente no se renderizaba, pero sus textos y las rutas de
-  // los .mp4 seguian viajando en el bundle de produccion.
+  // El intro (recap "Anteriormente en Vastara") va tras las diapositivas,
+  // tambien en produccion desde el 2026-12-06. Entra por import() para que el
+  // reproductor quede en su propio chunk y no pese en la carga de la partida.
   const [Intro, setIntro] = useState(null)
 
   const goTo = (next) => {
     setVisible(false)
     setTimeout(() => {
       if (next >= slides.length) {
-        if (import.meta.env.DEV) {
-          import('./IntroVideos')
-            .then(m => setIntro(() => m.default))
-            .catch(() => onFinish())   // sin videos, se entra igual
-          return
-        }
-        onFinish(); return
+        import('./IntroVideos')
+          .then(m => setIntro(() => m.default))
+          .catch(() => onFinish())   // sin reproductor, se entra igual
+        return
       }
       setCurrent(next)
       setVisible(true)
@@ -65,8 +59,7 @@ export default function PartidaPresentacion({ partida, onFinish }) {
 
       {/* Skip — arriba derecha.
           Va por goTo y no a onFinish: saltar las diapositivas no debe saltar
-          tambien el intro, que tiene su propio Skip. En produccion goTo llama
-          a onFinish igual, asi que el comportamiento no cambia. */}
+          tambien el intro, que tiene su propio Skip. */}
       <button
         onClick={() => goTo(slides.length)}
         className="absolute top-5 right-5 z-10 h-9 px-4 rounded-full flex items-center gap-1.5 text-white text-sm font-semibold

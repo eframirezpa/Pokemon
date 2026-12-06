@@ -4,11 +4,10 @@ import { SkipForward, Volume2, VolumeX } from 'lucide-react'
 
 // Intro de la partida: una secuencia de etapas encadenadas con fundido a negro.
 //
-// PROTOTIPO LOCAL. Los archivos viven en public/Videos/ y están fuera de git a
-// propósito (ver .gitignore): public/ se copia entera a dist/, así que
-// commitearlos los desplegaría. Quien monta este componente lo hace solo en
-// desarrollo, por eso aquí no hay comprobación de entorno: la decisión está en
-// PartidaPresentacion.
+// Los archivos viven en public/Videos/. public/ se copia entera a dist/, así
+// que lo que esté en git se despliega: el .gitignore deja pasar solo
+// AnteriormenteVastara.mp4 (720p, ~32 MB); el resto son locales. Desde el
+// 2026-12-06 PartidaPresentacion lo monta también en producción.
 //
 // ── EL ORDEN SE CAMBIA AQUÍ ────────────────────────────────────────────────
 // Cada etapa es 'video' o 'imagen' y se reproducen de arriba abajo. Reordenar
