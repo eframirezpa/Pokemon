@@ -336,7 +336,8 @@ export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida
                       <button ref={botonAtacar} onClick={() => {
                           autoAtaque.desarmar()
                           const municion = usaMunicion(armaElegida) ? municionElegida : null
-                          const datos = { critico, arma: armaElegida, pifia: n20 === 1, objetivo, municion }
+                          const datos = { critico, arma: armaElegida, pifia: n20 === 1, objetivo, municion,
+                            desglose: { d20: n20, stat: statSel?.key || null, mod: modStat, prof: bonoProf, bono: extra, desventaja: desventajaAtaque(estados) } }
                           // La munición gastada sale de la lista de inmediato
                           if (municion) {
                             setMuniciones(ms => ms.map(m => m.id_personaje_equipo === municion.id_personaje_equipo

@@ -42,9 +42,10 @@ export default function VentanasCombate({ anunciarAtaqueNpc, ataqueNpc, fichaNpc
       {isMaster && ataqueDm && (
         <AtaqueDm combate={enCombate(iniciativa)} key={`${ataqueDm.atacante.uid}-${ataqueDm.move.move_name}`} partidaId={id}
           atacante={ataqueDm.atacante} move={ataqueDm.move} presentes={presentes} invocados={invocados}
-          onAnunciar={(texto, ataque) => {
+          onAnunciar={(texto, ataque, detalle) => {
             sendMasterMessage(texto)
-            sendActivity(texto, 'master', 'ataque')
+            // El desglose de las tiradas es solo para el DM
+            sendActivity(texto, 'master', 'ataque', true, detalle ? `${texto} · ${detalle}` : null)
             // soloFx: la línea del registro ya la escribe AtaqueDm, más completa
             sendAttack({ ...ataque, soloFx: true })
           }}
@@ -77,9 +78,10 @@ export default function VentanasCombate({ anunciarAtaqueNpc, ataqueNpc, fichaNpc
         <AtaqueNpc key={`npc-${ataqueNpc.npc.uid}-${ataqueNpc.accion?.titulo ?? 'elige'}`} partidaId={id}
           npc={activeNpcs.find(x => x.uid === ataqueNpc.npc.uid) || ataqueNpc.npc}
           accionInicial={ataqueNpc.accion} detalle={ataqueNpc.detalle} presentes={presentes} invocados={invocados}
-          onAnunciar={(texto, ataque) => {
+          onAnunciar={(texto, ataque, detalle) => {
             sendMasterMessage(texto)
-            sendActivity(texto, 'master', 'ataque')
+            // El desglose de las tiradas es solo para el DM
+            sendActivity(texto, 'master', 'ataque', true, detalle ? `${texto} · ${detalle}` : null)
             // soloFx: la línea del registro ya la escribe AtaqueNpc, más completa
             if (ataque?.moveName) sendAttack({ ...ataque, soloFx: true })
           }}

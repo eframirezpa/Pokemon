@@ -91,6 +91,13 @@ export default function DanoMoveModal({ move, nivel, stats = [], critico = false
       total, dados: base, modificador: mod.valor, stab: stabN, ruta: rutaN, curacion, critico: crit,
       noLetal: noLetalRuta && !curacion && noLetal,
       notacion: t?.notacion || (dados.tipo === 'fijo' ? String(dados.valor) : texto),
+      desglose: {
+        tiradas: [{ notacion: t?.notacion || null, valor: base }],
+        ...(mod.etiqueta === 'Nivel' ? { nivel: mod.valor }
+          : mod.etiqueta ? { stat: powerUsado?.nombre || null, mod: powerUsado?.mod ?? 0, fijo: mod.valor - (powerUsado?.mod ?? 0) } : {}),
+        stab: stabN, ruta: rutaN,
+        ventaja: t && !curacion ? mayorDeDos : null, desventaja: t && !curacion ? menorDeDos : null,
+      },
     })
   }
 

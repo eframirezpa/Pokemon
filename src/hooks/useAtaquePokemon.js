@@ -30,6 +30,10 @@ export function useAtaquePokemon({
   const [criticoLanzado, setCriticoLanzado] = useState(false)
   // Power elegido en la fórmula ({ nombre, mod }): su modificador suma al daño
   const [powerLanzado, setPowerLanzado] = useState(null)
+  // De dónde salió la tirada de ataque (lib/desglose.js). En un ref: lanzar()
+  // puede correr en el mismo clic que la fórmula, antes de otro render
+  const desgloseAtaqueRef = useRef(null)
+  const guardarDesglose = (d) => { desgloseAtaqueRef.current = d }
   // 1 natural en el d20 del ataque: pifia, no hay ventana de daño
   const [pifiaLanzada, setPifiaLanzada] = useState(false)
   // Ventana de daño pendiente, después de los PP: { m, ataque, dificultad, pp, critico, power }
@@ -129,6 +133,7 @@ export function useAtaquePokemon({
       // Daño (o curación) de la ventana de daño; en el crítico es el número que se ve
       dano: dano?.total ?? null, curacion: !!dano?.curacion, pifia,
       objetivo, stab: dano?.stab || 0,
+      ataqueDesglose: ataque != null ? desgloseAtaqueRef.current : null, danoDesglose: dano?.desglose || null,
     })
     // Vulnerable / resistente / inmune: el daño que le correspondería, en el chat
     if (dano && !dano.curacion && objetivo) {
@@ -226,7 +231,7 @@ export function useAtaquePokemon({
 
   return {
     abrirFormulaAtaque, abrirGestionPP, abrirPP, castCooldown, confirmarGestionPP, confirmarPP,
-    danoPend, efectividades, formulaMove, gpBusy, gpCur, gpError, gpMax, gpMove, lanzar,
+    danoPend, efectividades, formulaMove, gpBusy, gpCur, gpError, gpMax, gpMove, guardarDesglose, lanzar,
     objetivoLanzado, objetivoMove, ppCantidad, ppError, ppMove, relacionObjetivo, setAtaqueLanzado,
     setCriticoLanzado, setDanoPend, setDificultadLanzada, setFormulaMove, setGpCur, setGpMax,
     setGpMove, setObjetivoLanzado, setObjetivoMove, setObjetivosLanzamiento, setPifiaLanzada,

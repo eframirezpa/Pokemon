@@ -256,6 +256,17 @@
     "tieneDesventajaEnSu": "tiene desventaja en su próxima tirada de ataque o de Percepción",
     "lasCriaturasA52": "las criaturas a 5 pies del impacto"
   },
+  "desglose": {
+    "ventaja": "ventaja",
+    "desventaja": "desventaja",
+    "por": "por {{motivo}}",
+    "prof": "prof.",
+    "bono": "bono",
+    "nivel": "nivel",
+    "ruta": "ruta",
+    "adicional": "adicional",
+    "tirada": "Tirada de daño {{v}}"
+  },
   "textoAtaque": {
     "yaIncluyeStab": " (ya incluye STAB +{{stab}})",
     "ataque": "Ataque {{v}}",

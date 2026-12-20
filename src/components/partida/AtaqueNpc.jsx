@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import i18next from 'i18next'
 import { Crosshair, Megaphone, Shield, Check, Swords, ShieldAlert, X as Equis } from 'lucide-react'
 import { apiFetch } from '../../api'
@@ -14,6 +14,7 @@ import { accionesDe, calcularAtaque, gruposDeDano, idDeArma, textoDeDano, totalD
 import { armaFx } from '../../lib/armasFx'
 import { desventajaAtaque, desventajaSalvacion, danoMenorDeDos } from '../../lib/estados'
 import { clavePokemon, clavePersonaje, claveCampo } from '../../lib/efectos'
+import { detalleDm } from '../../lib/desglose'
 
 // Id de cada salvación pedida: su respuesta trae el mismo
 const nuevoIdSalvacion = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
@@ -66,6 +67,10 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
   const desvAtaque = desventajaAtaque(npc.estados)
   const menorDeDos = danoMenorDeDos(npc.estados)
 
+  // Desglose de las tiradas de este ataque: sale una vez, en la siguiente línea
+  const desgloseRef = useRef({})
+  const sacarDetalle = () => { const d = detalleDm(desgloseRef.current); desgloseRef.current = {}; return d || null }
+
   const anunciar = (texto, extra = {}) => {
     const sprite = npc.hidden ? null : `/avatars/${npc.avatar}`
     // Con arma, la misma animación que el ataque de un entrenador
@@ -78,7 +83,7 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
       origenClave: claveCampo(npc.uid),
       objetivoClave: objetivo ? (objetivo.tipo === 'trainer' ? clavePersonaje(objetivo.id_personaje) : clavePokemon(objetivo.id_personaje_pokemon)) : null,
       ...extra,
-    })
+    }, sacarDetalle())
   }
 
   const terminar = (texto, extra) => { anunciar(texto, extra); setResumen(texto); setPaso('listo') }
@@ -159,6 +164,7 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
     return <TiradaAtaque key={`${accion.titulo}-${objetivo.clave}`} accion={accion} calc={calc} contra={contra} objetivo={objetivo}
       desventaja={desvAtaque} onAtras={() => setPaso('objetivo')} onCerrar={onCerrar}
       onTirar={(t) => {
+        desgloseRef.current = { ataque: { total: t.total, desglose: t.desglose } }
         setTirada(t)
         // Sin AC en su ficha (personaje sin armadura ni AC guardada): decide el DM
         if (objetivo.ac == null && !t.critico && !t.pifia) { setPaso('acierto'); return }
@@ -241,6 +247,7 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
       statKey={esAtaque ? calc.stat.toUpperCase() : null} critico={!!tirada?.critico} mitad={salvacion === 'mitad'} menorDeDos={menorDeDos}
       contra={contra} restarVida={restarVida} onCerrar={onCerrar}
       onConfirmar={(r) => {
+        desgloseRef.current.dano = { total: r.total, desglose: r.desglose }
         const final = salvacion === 'mitad' ? Math.floor(r.total / 2) : r.total
         const partes = esAtaque
           ? `acertó${tirada.critico ? ' ¡crítico!' : ''} (ataque ${tirada.total} vs AC ${objetivo.ac ?? '—'})`
@@ -333,7 +340,10 @@ function TiradaAtaque({ accion, calc, contra, objetivo, desventaja, onTirar, onA
   const n = Number(d20)
   const valido = d20 !== '' && Number.isInteger(n) && n >= 1 && n <= 20
   const total = valido ? n + calc.bono : null
-  const confirmar = () => { if (valido) onTirar({ d20: n, total, critico: n === 20, pifia: n === 1 }) }
+  const confirmar = () => { if (valido) onTirar({ d20: n, total, critico: n === 20, pifia: n === 1, desglose: {
+    d20: n, stat: calc.stat.toUpperCase(), mod: calc.mod, prof: calc.prof, bono: calc.bono - calc.mod - calc.prof,
+    ventaja: modo === 'ventaja', desventaja: modo === 'desventaja' && (desventaja || true),
+  } }) }
   const auto = useAutoConfirmar(valido, confirmar)
   return (
     <Hoja z="z-[126]" ancho="sm:max-w-sm" onClose={onCerrar}
@@ -374,7 +384,9 @@ function DanoNpc({ accion, fuente, mod, statKey, critico, mitad, menorDeDos, con
   const [adicional, setAdicional] = useState('')
   const r = totalDeDano(grupos, valores, mod, adicional)
   const final = r ? (mitad ? Math.floor(r.total / 2) : r.total) : null
-  const confirmar = () => { if (r) onConfirmar(r) }
+  const confirmar = () => { if (r) onConfirmar({ ...r, desglose: {
+    tiradas: grupos.map(g => ({ notacion: g.notacion, valor: valores[g.clave] })), stat: statKey, mod, adicional: r.adicional, desventaja: menorDeDos,
+  } }) }
   // Con el dado de la app, al completar el último grupo se sigue solo
   const auto = useAutoConfirmar(!!r, confirmar, 900)
   return (

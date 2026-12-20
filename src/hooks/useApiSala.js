@@ -48,9 +48,10 @@ export function useApiSala({
         if (!['pokemon', 'npc'].includes(p?.objetivo?.tipo)) return
         sendAtaqueJugador({ ...p, id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, user_id: user?.user_id })
       },
-      anunciar: (texto, trainer, pokemon, tipo = null) => {
+      // textoLog: versión larga para el registro, si la hay
+      anunciar: (texto, trainer, pokemon, tipo = null, textoLog = null) => {
         sendMasterMessage(texto)
-        sendActivity(texto, 'master', tipo)
+        sendActivity(textoLog || texto, 'master', tipo)
         if (trainer) sendCaptura(trainer, pokemon, texto)
       },
     }

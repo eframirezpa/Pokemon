@@ -11,6 +11,7 @@ import { armaFx } from '../../lib/armasFx'
 import { effectivenessByNames } from '../../lib/typeEffect'
 import { relacionContra, textoRelacion } from '../../lib/objetivos'
 import { proyectilParaAtaque } from '../../lib/proyectiles'
+import { desgloseAtaque, desgloseDano } from '../../lib/desglose'
 
 export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alAprenderTm, alCurar, ataque, charData, charNombre, charProfs, charSkills, closeControl, dadoBatalla, especialidades, gastarBond, gastarRecurso, guardarRecurso, hdPoke, hdTrainer, heldOpen, openControl, persistChar, persistPoke, recursoEdit, recursoVal, recursos, recursosFeat, recursosRasgos, recursosTitulo, returnPokemon, setDadoBatalla, setHeldOpen, setRecursoEdit, setRecursoVal, usarDadoBatalla }) {
   const { id, invocadoSprite, isInspirado, setEstadosPopup, setShowInspiradoInfo, user, charEstados, charEstadosMeta, nombrePj, openPokemonControl, openTrainerControl, partidaApiRef, personajeId, pokeData, pokeEstados, pokeEstadosMeta, pokemonInvocado } = useJugador()
@@ -26,7 +27,7 @@ export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alApre
           switchLabel="Ir al Pokémon"
           onSwitch={openPokemonControl}
           getObjetivos={() => partidaApiRef.current?.getObjetivos?.() || []}
-          onAtaque={(poder, { critico = false, arma = null, pifia = false, dano = null, municion = null, objetivo = null } = {}) => {
+          onAtaque={(poder, { critico = false, arma = null, pifia = false, dano = null, municion = null, objetivo = null, desglose = null } = {}) => {
             const quien = nombrePj || i18next.t('sala:PanelesControl.elEntrenador')
             partidaApiRef.current?.gastarCasilla?.('accion', arma ? arma.weapon_type_name : i18next.t('sala:PanelesControl.ataqueSinArma'))
             // Experiencia en mesa: intervino el entrenador (sin Pokémon)
@@ -45,9 +46,14 @@ export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alApre
             const textoDano = dano
               ? i18next.t('sala:PanelesControl.dano', { total: dano.total, v: (dano.tipo || arma?.weapon_type_damage_type) ? ` ${dano.tipo || arma.weapon_type_damage_type}` : '', notacion: dano.notacion, dados: dano.dados, v2: dano.mod ? ` ${dano.mod > 0 ? '+' : '−'} ${Math.abs(dano.mod)}` : '' })
               : ''
-            partidaApiRef.current?.anunciar?.(
-              `${quien} ha atacado${objetivo?.nombreChat ? ` ${/^el /.test(objetivo.nombreChat) ? objetivo.nombreChat.replace(/^el /, 'al ') : `a ${objetivo.nombreChat}`}` : ''}${arma ? ` con ${arma.weapon_type_name}` : ''}${municion ? ` (${municion.item_name})` : ''} con un poder de ${poder}${critico ? ' ¡crítico!' : ''}${pifia ? ' ¡pifia!' : ''}${textoDano}`,
-              null, null, 'ataque')
+            // El cartel va corto; el registro, con el desglose de las dos tiradas
+            const texto = (poderTxt, danoTxt) =>
+              `${quien} ha atacado${objetivo?.nombreChat ? ` ${/^el /.test(objetivo.nombreChat) ? objetivo.nombreChat.replace(/^el /, 'al ') : `a ${objetivo.nombreChat}`}` : ''}${arma ? ` con ${arma.weapon_type_name}` : ''}${municion ? ` (${municion.item_name})` : ''} con un poder de ${poderTxt}${critico ? ' ¡crítico!' : ''}${pifia ? ' ¡pifia!' : ''}${danoTxt}`
+            const tipoDano = dano?.tipo || arma?.weapon_type_damage_type
+            partidaApiRef.current?.anunciar?.(texto(poder, textoDano), null, null, 'ataque',
+              texto(`${poder}${desgloseAtaque(desglose)}`, dano ? i18next.t('sala:PanelesControl.danoDesglose', {
+                total: dano.total, v: tipoDano ? ` ${tipoDano}` : '', desglose: desgloseDano(dano.desglose),
+              }) : ''))
             // Proyectil elemental contra un Pokémon: lo que le haría según su tipo
             if (dano && proyectil?.elemento && objetivo?.tipo === 'pokemon' && efectividades) {
               const rel = relacionContra(effectivenessByNames(efectividades, objetivo.type1, objetivo.type2), proyectil.elemento)

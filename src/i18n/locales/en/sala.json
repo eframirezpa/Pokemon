@@ -1170,6 +1170,7 @@
     "ataqueSinArma": "unarmed attack",
     "sinArma": "Unarmed",
     "dano": " · damage {{total}}{{v}} ({{notacion}}: {{dados}}{{v2}})",
+    "danoDesglose": " · damage {{total}}{{v}}{{desglose}}",
     "elObjetivo": "the target",
     "tira": "Roll",
     "sumaloALaTirada": "Add it to your Pokémon's roll, after rolling.",

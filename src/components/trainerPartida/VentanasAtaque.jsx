@@ -28,7 +28,7 @@ const bonoContra = (pokeData, objetivo) => {
 
 export default function VentanasAtaque({ ataque }) {
   const { clima, partidaApiRef, personajeId, pokeData, pokeEstados, pokemonInvocado } = useJugador()
-  const { abrirFormulaAtaque, abrirPP, confirmarGestionPP, confirmarPP, danoPend, formulaMove, gpBusy, gpCur, gpError, gpMax, gpMove, lanzar, objetivoLanzado, objetivoMove, ppCantidad, ppError, ppMove, relacionObjetivo, setAtaqueLanzado, setCriticoLanzado, setDanoPend, setDificultadLanzada, setFormulaMove, setGpCur, setGpMax, setGpMove, setObjetivoLanzado, setObjetivoMove, setObjetivosLanzamiento, setPifiaLanzada, setPowerLanzado, setPpCantidad, setPpMove, stabDe, volverAFormula, volverAObjetivo, volverAPP } = ataque
+  const { abrirFormulaAtaque, abrirPP, confirmarGestionPP, confirmarPP, danoPend, formulaMove, gpBusy, gpCur, gpError, gpMax, gpMove, guardarDesglose, lanzar, objetivoLanzado, objetivoMove, ppCantidad, ppError, ppMove, relacionObjetivo, setAtaqueLanzado, setCriticoLanzado, setDanoPend, setDificultadLanzada, setFormulaMove, setGpCur, setGpMax, setGpMove, setObjetivoLanzado, setObjetivoMove, setObjetivosLanzamiento, setPifiaLanzada, setPowerLanzado, setPpCantidad, setPpMove, stabDe, volverAFormula, volverAObjetivo, volverAPP } = ataque
   return (
     <>
       {/* Gestión de PP: edita máximo y actual, se persiste solo al confirmar */}
@@ -91,7 +91,8 @@ export default function VentanasAtaque({ ataque }) {
           bonoRuta={bonoContra(pokeData, objetivoLanzado)}
           onClose={() => { setFormulaMove(null); setAtaqueLanzado(null); setDificultadLanzada(null); setCriticoLanzado(false); setPowerLanzado(null); setPifiaLanzada(false); setObjetivosLanzamiento(null); setObjetivoLanzado(null) }}
           onAtras={volverAObjetivo ? () => { const m = formulaMove; setFormulaMove(null); volverAObjetivo(m) } : null}
-          onAtacar={(ataque, dificultad, critico, power, pifia) => {
+          onAtacar={(ataque, dificultad, critico, power, pifia, desglose) => {
+            guardarDesglose(desglose)
             const m = formulaMove
             setAtaqueLanzado(ataque); setDificultadLanzada(dificultad); setCriticoLanzado(critico); setPowerLanzado(power)
             setPifiaLanzada(pifia)

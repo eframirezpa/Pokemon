@@ -256,6 +256,17 @@
     "tieneDesventajaEnSu": "has disadvantage on its next attack or Perception roll",
     "lasCriaturasA52": "creatures within 5 feet of the impact"
   },
+  "desglose": {
+    "ventaja": "advantage",
+    "desventaja": "disadvantage",
+    "por": "from {{motivo}}",
+    "prof": "prof.",
+    "bono": "bonus",
+    "nivel": "level",
+    "ruta": "path",
+    "adicional": "extra",
+    "tirada": "Damage roll {{v}}"
+  },
   "textoAtaque": {
     "yaIncluyeStab": " (already includes STAB +{{stab}})",
     "ataque": "Attack {{v}}",

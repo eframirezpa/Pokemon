@@ -1170,6 +1170,7 @@
     "ataqueSinArma": "ataque sin arma",
     "sinArma": "Sin arma",
     "dano": " · daño {{total}}{{v}} ({{notacion}}: {{dados}}{{v2}})",
+    "danoDesglose": " · daño {{total}}{{v}}{{desglose}}",
     "elObjetivo": "el objetivo",
     "tira": "Tira",
     "sumaloALaTirada": "Súmalo a la tirada de tu Pokémon, después de tirarla.",

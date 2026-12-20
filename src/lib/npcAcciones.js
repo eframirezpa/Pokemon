@@ -96,7 +96,7 @@ export const accionesDe = (monster) => listaDe(monster, 'action', 10).map(leerAc
  *
  *   monster:  la plantilla (sus stats y proficiencia de base)
  *   efectiva: fichaEfectiva() del NPC
- *   → { stat: 'dex', bono, modDano }
+ *   → { stat: 'dex', mod, prof, bono, modDano }
  */
 export function calcularAtaque(accion, monster, efectiva) {
   const a = accion?.ataque
@@ -117,7 +117,7 @@ export function calcularAtaque(accion, monster, efectiva) {
   const prof = efectiva?.prof ?? profBase
   const sobraAtaque = a.bono - (modBase(stat) + profBase)
   const sobraDano = a.dano ? a.dano.mod - modBase(stat) : 0
-  return { stat, bono: mod + prof + sobraAtaque, modDano: a.dano ? mod + sobraDano : 0 }
+  return { stat, mod, prof, bono: mod + prof + sobraAtaque, modDano: a.dano ? mod + sobraDano : 0 }
 }
 
 /**

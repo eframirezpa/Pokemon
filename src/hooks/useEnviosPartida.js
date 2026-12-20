@@ -82,10 +82,12 @@ export function useEnviosPartida({
 
   // persistir = false cuando el servidor ya guardó la línea (la captura
   // automática la escribe él, para que quede aunque se cierre la pestaña).
-  const sendActivity = useCallback((text, role = 'master', tipo = null, persistir = true) => {
-    pushLog(text, role, tipo) // registro local inmediato
+  // textoDm: versión que solo ve el DM (quien la envía). No sale por el canal:
+  // queda en su pantalla y en la BD, que la entrega según el rol.
+  const sendActivity = useCallback((text, role = 'master', tipo = null, persistir = true, textoDm = null) => {
+    pushLog(textoDm || text, role, tipo) // registro local inmediato
     channelRef.current?.send({ type: 'broadcast', event: 'activity', payload: { text, role, tipo } })
-    if (persistir) persistLog(text, null, role, tipo)
+    if (persistir) persistLog(text, textoDm, role, tipo)
   }, [pushLog, persistLog, channelRef])
 
   // Tirada de dados: el aviso con el resultado le sale a toda la mesa y queda

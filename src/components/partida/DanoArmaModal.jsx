@@ -21,7 +21,10 @@ export default function DanoArmaModal({ arma, dados, tipo = null, elemental = fa
   const dano = danoArma(dados, { valor, mod, critico })
   const fuera = !!t && valor !== '' && !dano
   const nombre = arma ? arma.weapon_type_name : i18next.t('sala:DanoArmaModal.sinArma')
-  const confirmar = () => { if (dano) onConfirmar({ ...dano, tipo: tipo || null }) }
+  const confirmar = () => { if (dano) onConfirmar({
+    ...dano, tipo: tipo || null,
+    desglose: { tiradas: [{ notacion: t?.notacion || null, valor: dano.dados }], stat: statKey, mod: dano.mod, desventaja: t ? menorDeDos : null },
+  }) }
   // Con el dado de la app se sigue solo
   const auto = useAutoConfirmar(!!dano, confirmar)
 

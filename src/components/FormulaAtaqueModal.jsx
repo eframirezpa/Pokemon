@@ -129,7 +129,12 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
       : { nombre: sel.elegible ? (elegidas[sel.clave] || null) : sel.nombre, mod: modDeFila(sel) }
     // 1 natural en el d20: pifia, sin daño
     const pifia = tieneAtaque && Number(dados[sel.clave] || 0) === 1
-    onAtacar(ataque, dificultad, critico, power, pifia)
+    // De dónde sale el ataque, para el registro
+    const desglose = tieneAtaque ? {
+      d20: Number(dados[sel.clave]) || 0, stat: power?.nombre || null, mod: modDeFila(sel), prof: profN,
+      bono: Number(bonusDe(sel.clave)) || 0, desventaja,
+    } : null
+    onAtacar(ataque, dificultad, critico, power, pifia, desglose)
   }
 
   // Con el dado de la app se sigue solo (si falta elegir la característica de

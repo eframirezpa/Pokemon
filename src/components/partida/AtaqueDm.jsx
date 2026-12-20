@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import i18next from 'i18next'
 import { Crosshair, Megaphone, Shield, Check, X as Equis } from 'lucide-react'
 import { apiFetch } from '../../api'
@@ -15,6 +15,7 @@ import ListaObjetivosDm from './ListaObjetivosDm'
 import { clavesEstados, cambiarEstados, desventajaAtaque, desventajaSalvacion, danoMenorDeDos, alternarEstado, esVolatil, enGracia, estadosInmunes, etiquetaEstado, leerEstados, ESTADOS } from '../../lib/estados'
 import { estadoDeMovimiento } from '../../lib/estadoMovimiento'
 import { ajusteDanoClima } from '../../lib/clima'
+import { detalleDm } from '../../lib/desglose'
 import { rondasDeDuracion, clavePokemon, clavePersonaje, claveCampo } from '../../lib/efectos'
 
 const STATS = ['str', 'dex', 'con', 'int', 'wis', 'cha']
@@ -76,6 +77,10 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   // ¿La tirada fue de ataque (contra AC) o solo de salvación?
   const tieneAtaque = tirada?.ataque != null
 
+  // Desglose de las tiradas de este ataque: sale una vez, en la siguiente línea
+  const desgloseRef = useRef({})
+  const sacarDetalle = () => { const d = detalleDm(desgloseRef.current); desgloseRef.current = {}; return d || null }
+
   const anunciar = (texto, extra = {}) => onAnunciar?.(texto, {
     pokemonName: atacante.name, moveName: move.move_name, type: move.move_type, hidden: !!atacante.hidden,
     sprite: atacante.sprite, talla: atacante.talla, objetivo: contra,
@@ -84,7 +89,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
     objetivoClave: objetivo ? (objetivo.tipo === 'trainer' ? clavePersonaje(objetivo.id_personaje) : clavePokemon(objetivo.id_personaje_pokemon)) : null,
     relacion: extra.dano > 0 ? relacion : null,
     ...extra,
-  })
+  }, sacarDetalle())
 
   // ── Estado que causa el movimiento (lib/estadoMovimiento.js) ──
   // Directo: al acertar (solo ataque) o al fallar la salvación (solo salvación).
@@ -180,7 +185,8 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   }
 
   // Tras la fórmula: con ataque se compara con la AC; con salvación, el DM marca el resultado
-  const trasFormula = (ataque, dificultad, critico, power, pifia) => {
+  const trasFormula = (ataque, dificultad, critico, power, pifia, desglose) => {
+    desgloseRef.current = { ataque: ataque != null ? { total: ataque, desglose } : null }
     const t = { ataque, dificultad, critico, power, pifia }
     setTirada(t)
     if (ataque != null) {
@@ -261,6 +267,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
         stab={stab} objetivo={contra} relacion={relacion}
         onOmitir={onCerrar}
         onConfirmar={(r) => {
+          desgloseRef.current.dano = { total: r.total, desglose: r.desglose }
           const base = danoTrasRelacion(r.total, relacion)
           const final = salvacion === 'mitad' ? Math.floor(base / 2) : salvacion === 'nada' ? 0 : base
           const partes = [

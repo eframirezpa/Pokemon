@@ -78,23 +78,23 @@ test('accionesDe y listaDe: solo las columnas con texto', () => {
 test('calcularAtaque: con la ficha de la plantilla da el bono del texto', () => {
   const ef = fichaEfectiva(ficha(bandido5))
   // STR +2 y DEX +3 con prof 2: el +5 solo cuadra con DEX
-  assert.deepEqual(calcularAtaque(leerAccion(bandido5.npc_monster_action_2), bandido5, ef), { stat: 'dex', bono: 5, modDano: 3 })
-  assert.deepEqual(calcularAtaque(leerAccion(bandido5.npc_monster_action_3), bandido5, ef), { stat: 'dex', bono: 5, modDano: 3 })
+  assert.deepEqual(calcularAtaque(leerAccion(bandido5.npc_monster_action_2), bandido5, ef), { stat: 'dex', mod: 3, prof: 2, bono: 5, modDano: 3 })
+  assert.deepEqual(calcularAtaque(leerAccion(bandido5.npc_monster_action_3), bandido5, ef), { stat: 'dex', mod: 3, prof: 2, bono: 5, modDano: 3 })
   const ef11 = fichaEfectiva(ficha(bandido11))
-  assert.deepEqual(calcularAtaque(leerAccion(CUCHILLO), bandido11, ef11), { stat: 'dex', bono: 6, modDano: 3 })
+  assert.deepEqual(calcularAtaque(leerAccion(CUCHILLO), bandido11, ef11), { stat: 'dex', mod: 3, prof: 3, bono: 6, modDano: 3 })
 })
 
 test('calcularAtaque: si el DM edita stats o proficiencia, el ataque cambia', () => {
   const f = ficha(bandido5, { prof: 3 })
   f.stats.dex = 20
   const c = calcularAtaque(leerAccion(bandido5.npc_monster_action_2), bandido5, fichaEfectiva(f))
-  assert.deepEqual(c, { stat: 'dex', bono: 5 + 3, modDano: 5 })
+  assert.deepEqual(c, { stat: 'dex', mod: 5, prof: 3, bono: 5 + 3, modDano: 5 })
 })
 
 test('calcularAtaque: un arma con bono propio lo conserva', () => {
   // +7 con DEX +3 y prof 2: sobran 2 (arma +2); el daño +4 trae 1 de más
   const a = leerAccion('Espada rara (Rapier). Melee Attack Roll: +7, reach 5 ft. Hit: 1d8 + 4 Piercing damage.')
-  assert.deepEqual(calcularAtaque(a, bandido5, fichaEfectiva(ficha(bandido5))), { stat: 'dex', bono: 7, modDano: 4 })
+  assert.deepEqual(calcularAtaque(a, bandido5, fichaEfectiva(ficha(bandido5))), { stat: 'dex', mod: 3, prof: 2, bono: 7, modDano: 4 })
 })
 
 test('gruposDeDano y totalDeDano: crítico dobla los dados, no el modificador', () => {
