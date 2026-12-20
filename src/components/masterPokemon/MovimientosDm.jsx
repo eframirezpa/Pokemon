@@ -3,15 +3,14 @@
 import { Search, Plus, Trash2 } from 'lucide-react'
 import i18next from 'i18next'
 import { useTranslation } from 'react-i18next'
-import { MAX_MOVES } from '../../lib/masterPokemonWizard'
 
-export default function MovimientosDm({ moves, removeMove, setMovePicker, struggle }) {
+export default function MovimientosDm({ maxMoves, moves, removeMove, setMovePicker, struggle }) {
   const { t } = useTranslation('wizard')
   return (
     <>
       {/* Movimientos */}
       <div>
-        <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">{t('dm.movimientos')}</label>
+        <label className="block text-xs font-black uppercase tracking-widest text-texto-2 mb-1.5">{t('dm.movimientos')} <span className={`normal-case tracking-normal tabular-nums ${moves.length > maxMoves ? 'text-peligro' : ''}`}>{moves.length}/{maxMoves}</span></label>
         <div className="space-y-1.5">
           <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-separador bg-relleno">
             <span className="text-sm font-semibold text-texto">{struggle?.move_name || i18next.t('modales:MovimientosDm.struggle')}</span>
@@ -27,7 +26,7 @@ export default function MovimientosDm({ moves, removeMove, setMovePicker, strugg
               <button onClick={() => removeMove(i)} title={t('quitar')} className="p-2 text-texto-2 hover:text-tinte"><Trash2 size={15} /></button>
             </div>
           ))}
-          {moves.length < MAX_MOVES && (
+          {moves.length < maxMoves && (
             <button onClick={() => setMovePicker({ add: true })}
               className="w-full flex items-center justify-center gap-2 py-2 border-2 border-dashed border-separador text-texto-2 hover:border-tinte/60 hover:text-tinte text-sm font-semibold rounded-xl transition-colors">
               <Plus size={15} /> {t('dm.agregarMovimiento')}

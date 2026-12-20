@@ -8,7 +8,7 @@ import { apiFetch } from '../api'
 import TypeEffectivenessView from './TypeEffectivenessView'
 import MasterPokemonFeats from './MasterPokemonFeats'
 import PokeballSpinner from './PokeballSpinner'
-import { DEFAULT_BOND, MAX_MOVES, PROF, STAT_FIELDS, STRUGGLE_ID, capStat, fmtMod, generoCode, natureAdjOf, nonHiddenAbilities, pick, splitList } from '../lib/masterPokemonWizard'
+import { DEFAULT_BOND, PROF, STAT_FIELDS, STRUGGLE_ID, capStat, fmtMod, generoCode, maxMovesDe, natureAdjOf, nonHiddenAbilities, pick, splitList } from '../lib/masterPokemonWizard'
 import { TypeSelect } from './masterPokemon/BuscarYTipo'
 import PopupsMovimientos from './masterPokemon/PopupsMovimientos'
 import StatsYSkills from './masterPokemon/StatsYSkills'
@@ -271,7 +271,8 @@ export default function MasterPokemonWizard({ mode = 'create', sourceId = null, 
     if (list.some((x, i) => i !== index && x.move_id === mv.move_id)) return list // evita duplicados
     const next = [...list]; next[index] = mv; return next
   })
-  const addMove = (mv) => setMoves(list => (list.length >= MAX_MOVES || list.some(x => x.move_id === mv.move_id)) ? list : [...list, mv])
+  const maxMoves = maxMovesDe(feats)
+  const addMove = (mv) => setMoves(list => (list.length >= maxMoves || list.some(x => x.move_id === mv.move_id)) ? list : [...list, mv])
   const removeMove = (index) => setMoves(list => list.filter((_, i) => i !== index))
 
   const gOpts = (() => {
@@ -282,6 +283,8 @@ export default function MasterPokemonWizard({ mode = 'create', sourceId = null, 
 
   const save = async () => {
     if (saving) return
+    // Quitó Extra Move con movimientos de más: que elija cuál se va
+    if (moves.length > maxMoves) { setError(t('dm.sobranMovimientos', { max: maxMoves })); return }
     setSaving(true); setError('')
     try {
       // Siempre incluye Struggle (id fijo) además de los movimientos elegidos
@@ -485,10 +488,10 @@ export default function MasterPokemonWizard({ mode = 'create', sourceId = null, 
             </button>
           </div>
 
-          <MovimientosDm moves={moves} removeMove={removeMove} setMovePicker={setMovePicker} struggle={struggle} />
+          <MovimientosDm maxMoves={maxMoves} moves={moves} removeMove={removeMove} setMovePicker={setMovePicker} struggle={struggle} />
 
           {/* Feats */}
-          <MasterPokemonFeats feats={feats} setFeats={setFeats} level={level} stats={stats} skills={skills} skillsList={skillsList} />
+          <MasterPokemonFeats feats={feats} setFeats={setFeats} level={level} stats={stats} skills={skills} skillsList={skillsList} maxMovesActual={maxMoves} />
 
           {error && <p className="text-sm text-peligro font-medium">{error}</p>}
         </div>

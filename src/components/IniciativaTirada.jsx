@@ -189,7 +189,7 @@ export default function IniciativaTirada({ partidaId, personajeId, esMaster, pok
                   placeholder="1 - 20"
                   className="w-full px-3 py-2 text-lg font-black text-center text-white bg-superficie border border-separador rounded-xl focus:outline-none focus:ring-2 focus:ring-tinte/60" />
                 {/* Solo el d20: el modificador lo suma la iniciativa aparte */}
-                <BotonDado notacion={notacion({ cantidad: 1, caras: 20, mod: Number(bono) || 0 })} etiqueta={i18next.t('sala:IniciativaTirada.iniciativa')} usar="dado" onResultado={v => { setD20(String(v)); if (!esMaster) auto.armar() }} className="w-11 h-11" />
+                <BotonDado notacion={notacion({ cantidad: 1, caras: 20, mod: Number(bono) || 0 })} inspirable={!esMaster && serVivo === 'trainer'} etiqueta={i18next.t('sala:IniciativaTirada.iniciativa')} usar="dado" onResultado={v => { setD20(String(v)); if (!esMaster) auto.armar() }} className="w-11 h-11" />
               </div>
             </div>
 

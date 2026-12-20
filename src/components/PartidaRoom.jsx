@@ -1,3 +1,4 @@
+import { enCombate } from '../lib/turno'
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import i18next from 'i18next'
 import { SalaContext } from './partidaRoom/salaContext'
@@ -38,7 +39,7 @@ import { usePantallaSala } from '../hooks/usePantallaSala'
 import { useApiSala } from '../hooks/useApiSala'
 import { useDispositivo } from '../hooks/useDispositivo'
 
-export default function PartidaRoom({ children, personajeId = null, apiRef = null, pokemonInvocado = null, onFight = null, onPartyVersion = null, nombreJugador = null, onIniciativa = null, onPartyLocal = null, onClima = null, bloqueoEntrenador = null, onEfectos = null, onFxMesa = null, onEscena = null, partyOculta = false, onPokedex = null }) {
+export default function PartidaRoom({ children, personajeId = null, apiRef = null, pokemonInvocado = null, onFight = null, onPartyVersion = null, nombreJugador = null, onIniciativa = null, onPartyLocal = null, onClima = null, bloqueoEntrenador = null, onEfectos = null, onFxMesa = null, onEscena = null, partyOculta = false, onPokedex = null, inspiracion = null }) {
   const { id }      = useParams()
   const navigate    = useNavigate()
   // Pantalla encendida y sin "deslizar para recargar" mientras se juega
@@ -409,7 +410,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
     estadosCampo, guardarEstadoCampo, setEstadoCampo, setEstadosCampo,
   } = useEstadosCampo({
     anotarDeshacer, id, npcsVivos, pokemonsVivos, sendActivity, sendFxMesa, updateNpc,
-    updatePokemon,
+    updatePokemon, combate: enCombate(iniciativa),
   })
 
   // Estados alterados al pasar los turnos: daño, tiradas para librarse y limpieza al terminar el combate.
@@ -461,7 +462,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
   return (
     <SalaContext.Provider value={sala}>
     <DadosProvider nombre={isMaster ? i18next.t('comun:nombres.elDm') : (nombreJugador || user?.user_name || i18next.t('comun:nombres.alguien'))}
-      puedeOcultar={isMaster}
+      puedeOcultar={isMaster} inspiracion={inspiracion}
       onTirada={(t) => sendTirada({ ...t, user_id: user?.user_id })}>
     <div className={`modo-oscuro fixed inset-0 flex flex-col text-white overflow-hidden bg-[#0B0B0F] ${ocultarIconos ? 'iconos-ocultos' : ''} ${temblor ? 'animate-sala-temblor' : ''}`}
       style={{ backgroundImage: 'radial-gradient(ellipse 60% 38% at 50% 108%, #1B1B22 0, #1B1B22 60%, transparent 61%)' }}>

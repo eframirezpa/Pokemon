@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert'
-import {
+import { sinGracia,
   alternarEstado, cambiarEstados, enGracia, desventajaAtaque, desventajaSalvacion, danoMenorDeDos,
   mitadVelocidad, danoPorTurno, resolverFinTurno, resolverInicioTurno, sinVolatiles, estadosInmunes, tiradasFinTurno, tiradasInicioTurno,
 } from '../src/lib/estados.js'
@@ -94,4 +94,13 @@ test('tiradasInicioTurno: Confuso con Guru nv 5 tira dos veces y usa la mayor', 
   assert.equal(t.mayorDeDos, true)
   const [n] = tiradasInicioTurno({ claves: ['confuso'] })
   assert.equal(n.mayorDeDos, undefined)
+})
+
+test('gracia: fuera de la iniciativa no se genera y se borra la vieja; a mano se quita una', () => {
+  const r = cambiarEstados({ claves: ['quemado'], meta: { gracia: { dormido: 1 } } }, [], { combate: false })
+  assert.deepStrictEqual([r.claves, r.meta], [[], null])
+  assert.strictEqual(enGracia({ gracia: { dormido: 1 } }, 'dormido', false), false)
+  assert.deepStrictEqual(sinGracia({ congelado: { dc: 12 }, gracia: { dormido: 1, quemado: 1 } }, 'dormido'),
+    { congelado: { dc: 12 }, gracia: { quemado: 1 } })
+  assert.strictEqual(sinGracia({ gracia: { dormido: 1 } }, 'dormido'), null)
 })

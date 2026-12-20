@@ -193,6 +193,7 @@
   },
   "dm": {
     "errorNivel": "No se pudo calcular el nivel",
+    "sobranMovimientos": "Solo puede saber {{max}} movimientos: quita los que sobran",
     "errorGuardar": "No se pudo guardar",
     "nivelTitulo": "Nivel del Pokémon",
     "nivelMinimo": "{{nombre}} · nivel mínimo {{min}}",

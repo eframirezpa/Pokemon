@@ -15,14 +15,24 @@ const VISIBLE_MS = 2600 // lo que quedan los dados y el resultado en pantalla
  *
  * onTirada recibe cada tirada pública para avisar a la mesa y registrarla;
  * las ocultas (solo el máster) se quedan aquí.
+ *
+ * inspiracion: función que gasta el punto del entrenador (true si se pudo), o
+ * null si no tiene. Con ella, un d20 marcado `inspirable` pregunta tras caer si
+ * se repite; vale la mejor de las dos. tirar() no entrega nada hasta que decide.
  */
-export default function DadosProvider({ children, nombre, puedeOcultar = false, onTirada }) {
+export default function DadosProvider({ children, nombre, puedeOcultar = false, onTirada, inspiracion = null }) {
   const cajaRef = useRef(null)     // instancia de DiceBox, o false si no se pudo cargar
   const cargaRef = useRef(null)    // promesa de carga en curso
   const ocultarRef = useRef(null)
   const [tirando, setTirando] = useState(false)
   const [resultado, setResultado] = useState(null) // { etiqueta, r, oculta }
   const [bandeja, setBandeja] = useState(false)
+  // Pregunta de la inspiración en pantalla: se responde con true o false
+  const responderRef = useRef(null)
+  const [preguntando, setPreguntando] = useState(false)
+  const inspiracionRef = useRef(inspiracion)
+  useEffect(() => { inspiracionRef.current = inspiracion }, [inspiracion])
+  const responder = (si) => { setPreguntando(false); responderRef.current?.(si); responderRef.current = null }
 
   const cargarCaja = useCallback(() => {
     if (cajaRef.current !== null) return Promise.resolve(cajaRef.current)
@@ -49,17 +59,16 @@ export default function DadosProvider({ children, nombre, puedeOcultar = false, 
     return cargaRef.current
   }, [])
 
-  const tirar = useCallback(async (texto, { etiqueta = null, oculta = false, modo = null } = {}) => {
+  const tirar = useCallback(async (texto, { etiqueta = null, oculta = false, modo = null, inspirable = false } = {}) => {
     const n = parseNotacion(texto)
     if (!n) throw new Error(i18next.t('sala:DadosProvider.tiradaNoValida', { texto }))
     // Ventaja / desventaja: dos d20 y se queda uno
     const conModo = modo && n.caras === 20 && n.cantidad === 1
     const cantidad = conModo ? 2 : n.cantidad
 
-    setTirando(true)
-    if (ocultarRef.current) clearTimeout(ocultarRef.current)
-    setResultado(null)
-    try {
+    const lanzar = async (etiqueta) => {
+      if (ocultarRef.current) clearTimeout(ocultarRef.current)
+      setResultado(null)
       const caja = await cargarCaja()
       let valores
       if (caja) {
@@ -76,6 +85,26 @@ export default function DadosProvider({ children, nombre, puedeOcultar = false, 
         const motivo = etiqueta ? ` ${etiqueta}` : ''
         onTirada?.({ nombre, etiqueta, total: r.total, detalle: detalle(r), texto: i18next.t('sala:DadosProvider.tiro', { nombre, motivo, v: detalle(r) }) })
       }
+      return r
+    }
+
+    setTirando(true)
+    try {
+      let r = await lanzar(etiqueta)
+      // Con un 20 no hay nada que mejorar
+      if (inspirable && !oculta && inspiracionRef.current && n.caras === 20 && n.cantidad === 1 && r.usados[0] < 20) {
+        const si = await new Promise(res => { responderRef.current = res; setPreguntando(true) })
+        if (si) {
+          if (await inspiracionRef.current?.({ repite: true })) {
+            const otra = await lanzar([etiqueta, i18next.t('sala:DadosProvider.inspiracion')].filter(Boolean).join(' · '))
+            const totales = { a: r.total, b: otra.total }
+            if (otra.total > r.total) r = otra
+            setResultado({ etiqueta, r, oculta, nota: i18next.t('sala:DadosProvider.valeLaMejor', totales) })
+          } else {
+            setResultado({ etiqueta, r, oculta, nota: i18next.t('sala:DadosProvider.sinInspiracion') })
+          }
+        }
+      }
       ocultarRef.current = setTimeout(() => {
         setResultado(null)
         if (cajaRef.current) cajaRef.current.clear()
@@ -86,7 +115,10 @@ export default function DadosProvider({ children, nombre, puedeOcultar = false, 
     }
   }, [cargarCaja, nombre, onTirada])
 
-  useEffect(() => () => { if (ocultarRef.current) clearTimeout(ocultarRef.current) }, [])
+  useEffect(() => () => {
+    if (ocultarRef.current) clearTimeout(ocultarRef.current)
+    responderRef.current?.(false)
+  }, [])
 
   const valor = useMemo(() => ({ tirar, tirando, abrirBandeja: () => setBandeja(true) }), [tirar, tirando])
 
@@ -103,6 +135,18 @@ export default function DadosProvider({ children, nombre, puedeOcultar = false, 
             {resultado.etiqueta && <p className="text-[11px] font-black uppercase tracking-widest text-tinte">{resultado.etiqueta}</p>}
             <p className="text-4xl font-bold tracking-[-.03em] text-white tabular-nums leading-tight">{resultado.r.total}</p>
             <p className="text-xs text-texto">{detalle(resultado.r)}</p>
+            {resultado.nota && <p className="text-[12px] font-bold text-amber-300 mt-0.5">{resultado.nota}</p>}
+            {preguntando && (
+              <div className="mt-2 space-y-1.5 pointer-events-auto">
+                <p className="text-[13px] font-semibold text-amber-300">{i18next.t('sala:DadosProvider.usarInspiracion')}</p>
+                <div className="flex justify-center gap-2">
+                  <button type="button" onClick={() => responder(false)}
+                    className="h-10 px-4 whitespace-nowrap rounded-full text-sm font-semibold text-texto bg-relleno hover:bg-relleno-2">{i18next.t('sala:DadosProvider.dejarla')}</button>
+                  <button type="button" onClick={() => responder(true)}
+                    className="h-10 px-4 whitespace-nowrap rounded-full text-sm font-bold text-black bg-amber-400 hover:bg-amber-300">{i18next.t('sala:DadosProvider.repetir')}</button>
+                </div>
+              </div>
+            )}
             {resultado.oculta && <p className="text-[12px] font-bold text-tinte mt-0.5">{i18next.t('sala:DadosProvider.tiradaOcultaSoloTu')}</p>}
           </div>
         </div>
@@ -128,7 +172,7 @@ function BandejaDados({ puedeOcultar, tirando, onCerrar, onTirar }) {
   const conModo = caras === 20 && cantidad === 1
 
   const tirar = () => onTirar(armarNotacion({ cantidad, caras, mod }), {
-    etiqueta: motivo.trim() || null, oculta: puedeOcultar && oculta, modo: conModo ? modo : null,
+    inspirable: true, etiqueta: motivo.trim() || null, oculta: puedeOcultar && oculta, modo: conModo ? modo : null,
   })
 
   const paso = (set, v, min, max) => set(x => Math.max(min, Math.min(max, x + v)))

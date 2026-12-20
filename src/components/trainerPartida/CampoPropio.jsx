@@ -14,6 +14,7 @@ import { clavePokemon, clavePersonaje } from '../../lib/efectos'
 import PokeballsIcon from '../PokeballsIcon'
 import { EstadosAro } from '../EstadosControl'
 import FlechaTurno from '../partida/FlechaTurno'
+import { etiquetaDeEstados } from '../../lib/etiquetaEstados'
 import { AuraInspirado } from '../InspiradoAura'
 import TerrenoPiso from '../TerrenoPiso'
 import { ClimaIcono } from '../partida/ClimaChip'
@@ -46,7 +47,7 @@ export default function CampoPropio({ abrirDescanso, alternarPartyCampo, avatarP
           <div className="flex items-end gap-1.5">
             <div className={`fig gap-1 ${Number(miParty?.personaje_hp) > 0 && Number(miParty?.personaje_current_hp) <= 0 ? 'fig-caido' : ''}`}
               data-fig={clavePersonaje(personajeId)}>
-              <div className="relative fig-sprite">
+              <div className="relative fig-sprite" {...etiquetaDeEstados(charEstados)}>
                 {/* Plataforma bajo el avatar (el terreno, si hay, pinta su propio suelo) */}
                 {!terrenoTrainer && <span aria-hidden className="pointer-events-none absolute left-1/2 -translate-x-1/2 -bottom-1.5 w-[130%] h-3.5 rounded-[50%] bg-[#1F1F27] border-2 border-[#3A3A47] -z-10" />}
                 <EstadosAro estados={charEstados} px={avatarPx} />
@@ -78,7 +79,7 @@ export default function CampoPropio({ abrirDescanso, alternarPartyCampo, avatarP
             <div className={`fig gap-1 ${clavesEstados(pokeEstados).map(c => `fig-estado-${c}`).join(' ')} ${
                 Number(invocadoParty?.pokemon_hp) > 0 && Number(vidaInvocado) <= 0 ? 'fig-caido' : ''}`}
               data-fig={clavePokemon(pokemonInvocado)}>
-              <button onClick={openPokemonControl} title={i18next.t('sala:CampoPropio.controlarPokemon')}
+              <button onClick={openPokemonControl} title={i18next.t('sala:CampoPropio.controlarPokemon')} {...etiquetaDeEstados(pokeEstados)}
                 className={`relative transition-transform hover:scale-105 ${turnoDelPokemon ? 'animate-turno-anillo' : ''}`}>
                 {!terrenoPokemon && <span aria-hidden className="pointer-events-none absolute left-1/2 -translate-x-1/2 -bottom-1.5 w-[130%] h-3.5 rounded-[50%] bg-[#1F1F27] border-2 border-[#3A3A47] -z-10" />}
                 <EstadosAro estados={pokeEstados} px={ladoTalla(avatarPx, invocadoTalla)} />

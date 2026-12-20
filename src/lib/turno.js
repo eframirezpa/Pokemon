@@ -1,6 +1,9 @@
 // Quién tiene el turno según la iniciativa activa, y un aviso sonoro corto.
 
 /** El participante con el turno, o null si no hay combate en curso. */
+/** ¿Hay iniciativa en marcha? Fuera de ella no pasan turnos. */
+export const enCombate = (iniciativa) => iniciativa?.estado === 'activa'
+
 export const participanteEnTurno = (iniciativa) => {
   if (iniciativa?.estado !== 'activa') return null
   const ps = iniciativa.participantes || []

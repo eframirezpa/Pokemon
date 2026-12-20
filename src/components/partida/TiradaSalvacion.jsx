@@ -15,6 +15,7 @@ const signo = (n) => (n >= 0 ? `+${n}` : `${n}`)
  * desde la ficha (modificador + proficiencia si es competente).
  *
  *   pedida: { id, objetivo, atacante, move, atributo, dc, bono, desventaja }
+ *   de_entrenador: la tira el entrenador, no su Pokémon (puede usar su inspiración)
  *   desventaja: motivo (estado del objetivo) → el d20 se tira dos veces, el menor
  *   ventaja: motivo (Nurse nv 15, Tip-top) → dos veces, el mayor. Con las dos se anulan
  */
@@ -57,7 +58,7 @@ export default function TiradaSalvacion({ pedida, onResponder }) {
         <input type="number" min={1} max={20} inputMode="numeric" value={d20} placeholder="1d20"
           onChange={e => { auto.desarmar(); setD20(e.target.value) }} aria-label={i18next.t('sala:TiradaSalvacion.resultadoDelD20')}
           className="w-20 h-12 rounded-xl bg-relleno text-center text-[22px] font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-tinte/50" />
-        <BotonDado notacion="1d20" etiqueta={i18next.t('sala:TiradaSalvacion.salvacionDe', { atributo: pedida.atributo })} usar="dado" onResultado={v => { setD20(String(v)); auto.armar() }} className="!w-12 !h-12 !rounded-xl"
+        <BotonDado inspirable={!!pedida.de_entrenador} notacion="1d20" etiqueta={i18next.t('sala:TiradaSalvacion.salvacionDe', { atributo: pedida.atributo })} usar="dado" onResultado={v => { setD20(String(v)); auto.armar() }} className="!w-12 !h-12 !rounded-xl"
           modo={modoTirada} motivo={modoTirada === 'ventaja' ? pedida.ventaja : pedida.desventaja} />
         <span className="text-[22px] font-bold tabular-nums text-texto-2">{signo(Number(pedida.bono) || 0)}</span>
       </div>

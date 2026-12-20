@@ -142,7 +142,7 @@ export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida
                                     focus:outline-none focus:ring-2 focus:ring-tinte/60 transition-colors ${
                           critico ? 'border-tinte/60' : 'border-separador'}`} />
                       {/* Solo el d20: el resto lo suma la fórmula */}
-                      <BotonDado notacion="1d20" usar="dado" etiqueta={i18next.t('sala:FormulaEntrenador.ataque')} className="w-9 h-9 rounded-xl"
+                      <BotonDado inspirable notacion="1d20" usar="dado" etiqueta={i18next.t('sala:FormulaEntrenador.ataque')} className="w-9 h-9 rounded-xl"
                         modo={desventajaAtaque(estados) ? 'desventaja' : null} motivo={desventajaAtaque(estados)}
                         onResultado={v => { setDado(String(v)); autoAtaque.armar() }} />
 

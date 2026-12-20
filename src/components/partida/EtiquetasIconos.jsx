@@ -11,7 +11,7 @@ const colocar = (el) => {
   return {
     texto, y: r.top + r.height / 2,
     x: aLaIzquierda ? r.left - MARGEN : r.right + MARGEN,
-    lado: aLaIzquierda ? 'izq' : 'der',
+    lado: aLaIzquierda ? 'izq' : 'der', encima: el.hasAttribute('data-etiqueta-encima'),
   }
 }
 
@@ -31,6 +31,7 @@ export default function EtiquetasIconos({ todas = false }) {
   const [lista, setLista] = useState([])
   const pulsacion = useRef(null)
   const tragarClic = useRef(false)
+  const tocando = useRef(false)   // el último toque fue con el dedo, no con el ratón
 
   useEffect(() => {
     const deEvento = (e) => e.target?.closest?.('[data-etiqueta]')
@@ -39,6 +40,7 @@ export default function EtiquetasIconos({ todas = false }) {
     const enfocar = (e) => { const el = deEvento(e); if (el && el.matches(':focus-visible')) setUna(colocar(el)) }
     const desenfocar = () => setUna(null)
     const bajar = (e) => {
+      tocando.current = e.pointerType !== 'mouse'
       if (e.pointerType === 'mouse') return
       const el = deEvento(e)
       if (!el) return
@@ -55,6 +57,9 @@ export default function EtiquetasIconos({ todas = false }) {
       if (!tragarClic.current) { setUna(null); return }
       e.preventDefault(); e.stopPropagation()
     }
+    // El menú del navegador (guardar imagen…) sale al mantener pulsado y taparía el nombre
+    const alMenu = (e) => { if (tocando.current && deEvento(e)) e.preventDefault() }
+    document.addEventListener('contextmenu', alMenu)
     document.addEventListener('pointerover', entrar)
     document.addEventListener('pointerout', salir)
     document.addEventListener('focusin', enfocar)
@@ -65,6 +70,7 @@ export default function EtiquetasIconos({ todas = false }) {
     document.addEventListener('click', alClic, true)
     return () => {
       clearTimeout(pulsacion.current)
+      document.removeEventListener('contextmenu', alMenu)
       document.removeEventListener('pointerover', entrar)
       document.removeEventListener('pointerout', salir)
       document.removeEventListener('focusin', enfocar)
@@ -91,6 +97,6 @@ export default function EtiquetasIconos({ todas = false }) {
   const visibles = todas ? lista : (una ? [una] : [])
   return visibles.map((e, i) => (
     <span key={`${e.texto}-${i}`} role="tooltip" className="etiqueta-flotante" data-lado={e.lado}
-      style={{ left: e.x, top: e.y }}>{e.texto}</span>
+      style={{ left: e.x, top: e.y, zIndex: e.encima ? 210 : undefined }}>{e.texto}</span>
   ))
 }

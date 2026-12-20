@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import i18next from 'i18next'
 import { apiFetch } from '../api'
 import { criaturasJugador, criaturasDm, hayQueMostrar, resolverSinVentana } from '../lib/estadosTurno'
+import { enCombate } from '../lib/turno'
 import { clavesEstados, cambiarEstados, esVolatil, fueraDeCombate } from '../lib/estados'
 
 export function useEstadosTurno({
@@ -75,7 +76,7 @@ export function useEstadosTurno({
     const cs = clavesEstados(ent.estados)
     // Al cerrar la iniciativa: también gracia e incapacidad de un turno
     const r = combate ? fueraDeCombate({ claves: cs, meta: ent.estadosMeta })
-      : (cs.some(esVolatil) ? cambiarEstados({ claves: cs, meta: ent.estadosMeta }, cs.filter(c => !esVolatil(c))) : null)
+      : (cs.some(esVolatil) ? cambiarEstados({ claves: cs, meta: ent.estadosMeta }, cs.filter(c => !esVolatil(c)), { combate: enCombate(iniciativa) }) : null)
     if (r) guardarEstadoCampo(tipo, ent.uid, r)
   }
   const limpiarFinDeCombate = async () => {
@@ -126,6 +127,8 @@ export function useEstadosTurno({
   }, [iniciativa])
 
   // El jugador cambia de Pokémon: al que vuelve se le van los volátiles
+  const iniciativaViva = useRef(iniciativa)
+  useEffect(() => { iniciativaViva.current = iniciativa }, [iniciativa])
   const invocadoAntes = useRef(pokemonInvocado)
   useEffect(() => {
     const antes = invocadoAntes.current
@@ -134,7 +137,7 @@ export function useEstadosTurno({
     apiFetch(`/personaje/${personajeId}/pokemon/${antes}`).then(r => (r.ok ? r.json() : null)).then(d => {
       const cs = clavesEstados(d?.personaje_pokemon_estados)
       if (!d || !cs.some(esVolatil)) return
-      const r = cambiarEstados({ claves: cs, meta: d.personaje_pokemon_estados_meta }, cs.filter(c => !esVolatil(c)))
+      const r = cambiarEstados({ claves: cs, meta: d.personaje_pokemon_estados_meta }, cs.filter(c => !esVolatil(c)), { combate: enCombate(iniciativaViva.current) })
       return apiFetch(`/personaje/${personajeId}/pokemon/${antes}/estados`, { method: 'PATCH', body: JSON.stringify({ estados: r.claves, meta: r.meta }) })
         .then(() => sendPartyUpdate())
     }).catch(() => {})

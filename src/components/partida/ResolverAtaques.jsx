@@ -39,7 +39,7 @@ const signo = (n) => (n >= 0 ? `+${n}` : `${n}`)
  * proyectil tiene efecto, al acertar sale un paso más: el DM tira la salvación
  * del objetivo y se aplica lo que toque (daño extra, estado…).
  */
-export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAuto, onHpPokemon, onHpNpc, anunciar, responder, onEstado = null, clima = null, ponerEfecto = null }) {
+export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAuto, onHpPokemon, onHpNpc, anunciar, responder, onEstado = null, clima = null, ponerEfecto = null, combate = true }) {
   const [efect, setEfect] = useState(null)
   const [detalles, setDetalles] = useState({})   // id_master_pokemon → detalle (AC, stats)
   // id_master_npc → { ac, saves: { STR: n… } } de su ficha, o { error: true } si no se pudo leer
@@ -108,7 +108,7 @@ export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAu
     const cs = clavesEstados(ent.estados)
     if (pk && estadosInmunes([pk.type1, pk.type2]).includes(em.estado)) return i18next.t('sala:ResolverAtaques.esInmuneAPor', { nombreE })
     if (cs.includes(em.estado)) return i18next.t('sala:ResolverAtaques.yaEstaba', { nombreE })
-    if (enGracia(ent.estadosMeta, em.estado)) return i18next.t('sala:ResolverAtaques.seAcabaDeRecuperar', { nombreE })
+    if (enGracia(ent.estadosMeta, em.estado, combate)) return i18next.t('sala:ResolverAtaques.seAcabaDeRecuperar', { nombreE })
     const nv = leerEstados(ent.estados).find(e => !esVolatil(e.clave))
     if (!esVolatil(em.estado) && nv) return i18next.t('sala:ResolverAtaques.yaEstaNoPuede', { v: nv.label.toLowerCase(), nombreE })
     // Congelado: DC 10 + la proficiencia de quien lo congela
@@ -215,7 +215,7 @@ export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAu
     : (auto?.acierto && conEfecto(actual) ? { a: actual, dano: auto.dano, extra: auto.extra } : null)
   if (pend) {
     return <EfectoProyectil key={actual.id} pend={pend} pk={pk} npc={npc} det={det} efect={efect} fichaNpc={npcListo ? fichaNpc : null}
-      nombreObj={nombreObj} danoAuto={danoAuto} onEstado={onEstado} finalizar={finalizar} />
+      nombreObj={nombreObj} danoAuto={danoAuto} onEstado={onEstado} finalizar={finalizar} combate={combate} />
   }
 
   // NPC con ficha y movimiento con salvación: la tira el DM con el bono del NPC
@@ -325,7 +325,7 @@ function SalvacionDm({ a, nombre, estados, bono, nombreObj, dano, danoAuto, term
  *   - texto para el registro (somnoliento, velocidad −10…)
  * Lo de área (las criaturas cerca) lo resuelve el DM a mano: se recuerda.
  */
-function EfectoProyectil({ pend, pk, npc, det, efect, fichaNpc = null, nombreObj, danoAuto, onEstado, finalizar }) {
+function EfectoProyectil({ pend, pk, npc, det, efect, fichaNpc = null, nombreObj, danoAuto, onEstado, finalizar, combate }) {
   const { a, dano: danoBase, extra: extraBase } = pend
   const ef = a.proyectil.efecto
   const attr = ef.salvacion
@@ -364,7 +364,7 @@ function EfectoProyectil({ pend, pk, npc, det, efect, fichaNpc = null, nombreObj
   const actualEstado = leerEstados(ent?.estados).find(e => !esVolatil(e.clave)) || null
   const etiquetaDe = etiquetaEstado
   const inmune = ef.estado && pk ? estadosInmunes([pk.type1, pk.type2]).includes(ef.estado) : false
-  const gracia = ef.estado ? enGracia(ent?.estadosMeta, ef.estado) : false
+  const gracia = ef.estado ? enGracia(ent?.estadosMeta, ef.estado, combate) : false
   // Desventaja en la salvación por sus estados
   const desv = desventajaSalvacion(clavesEnt, attr)
 

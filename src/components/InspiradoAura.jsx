@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Info, X } from 'lucide-react'
 import i18next from 'i18next'
 
@@ -50,8 +51,15 @@ export function InspiradoInfoButton({ size, onClick, overlay = true }) {
   )
 }
 
-/** El aviso al pulsar el signo de información. */
-export function InspiradoInfoPopup({ onClose }) {
+/** El aviso al pulsar el signo de información; desde aquí se gasta a mano. */
+export function InspiradoInfoPopup({ onClose, onUsar }) {
+  const [usando, setUsando] = useState(false)
+  const [error, setError] = useState(false)
+  const usar = async () => {
+    setUsando(true); setError(false)
+    if (await onUsar()) { onClose(); return }
+    setUsando(false); setError(true)
+  }
   return (
     <div className="fixed inset-0 z-[95] flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}
       onClick={e => { if (e.target === e.currentTarget) onClose() }}>
@@ -61,7 +69,12 @@ export function InspiradoInfoPopup({ onClose }) {
           <button onClick={onClose} className="text-texto-2 hover:text-white"><X size={18} /></button>
         </div>
         <div className="px-5 py-4">
-          <p className="text-sm text-gray-200">{i18next.t('sala:InspiradoAura.hablaConElDm')}</p>
+          <p className="text-sm text-gray-200">{i18next.t('sala:InspiradoAura.comoSeUsa')}</p>
+          {error && <p className="mt-2 text-sm text-peligro">{i18next.t('sala:InspiradoAura.noSePudoUsar')}</p>}
+        </div>
+        <div className="px-5 py-3 border-t border-gray-700 flex justify-end gap-2">
+          <button onClick={onClose} disabled={usando} className="h-10 px-4 rounded-full text-sm font-semibold text-gray-200 hover:bg-white/10 disabled:opacity-40">{i18next.t('sala:InspiradoAura.guardarla')}</button>
+          <button onClick={usar} disabled={usando} className="h-10 px-4 rounded-full text-sm font-bold text-black bg-amber-400 hover:bg-amber-300 disabled:opacity-40">{i18next.t('sala:InspiradoAura.usarla')}</button>
         </div>
       </div>
     </div>

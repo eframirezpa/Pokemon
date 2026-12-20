@@ -1,5 +1,7 @@
 {
   "EstadosControl": {
+    "periodoDeGracia": "Grace period",
+    "terminarGracia": "End: {{v}}",
     "inmuneAPorSu": "Immune to {{v}} due to its type",
     "seAcabaDeRecuperar": "It just recovered: it cannot suffer it again until the end of its next turn",
     "quitar": "Remove {{v}}",
@@ -137,9 +139,14 @@
     "recuperoVida": "Recovered HP"
   },
   "InspiradoAura": {
+    "comoSeUsa": "When you roll a d20 for your trainer you can reroll it and keep the best result. If the situation calls for it, you can also spend it here, without a roll.",
+    "usarla": "Use it now",
+    "guardarla": "Save it",
+    "noSePudoUsar": "Could not use the inspiration",
+    "usaSuInspiracion": "✨ {{nombre}} uses their inspiration",
+    "repiteConInspiracion": "✨ {{nombre}} uses their inspiration: rerolls and the best counts",
     "estasInspirado": "You are inspired",
-    "estasInspirado2": "You are Inspired!",
-    "hablaConElDm": "Talk to the DM to use your inspiration point."
+    "estasInspirado2": "You are Inspired!"
   },
   "MasterNpcPicker": {
     "invocarNpc": "Summon NPC",
@@ -433,6 +440,12 @@
     "tirarCon": "Roll {{notacion}} with {{modo}}{{v}}"
   },
   "DadosProvider": {
+    "inspiracion": "inspiration",
+    "usarInspiracion": "Use your inspiration and reroll?",
+    "dejarla": "Keep it",
+    "repetir": "Reroll",
+    "valeLaMejor": "Inspiration: {{a}} and {{b}}, the best counts",
+    "sinInspiracion": "Could not use the inspiration",
     "tiradaNoValida": "Invalid roll: {{texto}}",
     "tiro": "{{nombre}} rolled{{motivo}}: {{v}}",
     "tiradaOcultaSoloTu": "Hidden roll: only you see it",

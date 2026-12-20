@@ -193,6 +193,7 @@
   },
   "dm": {
     "errorNivel": "Could not calculate the level",
+    "sobranMovimientos": "It can only know {{max}} moves: remove the extra ones",
     "errorGuardar": "Could not save",
     "nivelTitulo": "Pokémon level",
     "nivelMinimo": "{{nombre}} · minimum level {{min}}",

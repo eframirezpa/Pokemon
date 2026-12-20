@@ -17,7 +17,7 @@ import { InspiradoInfoPopup } from '../InspiradoAura'
 import LoadingOverlay from '../LoadingOverlay'
 import PokemonSummonFx from '../PokemonSummonFx'
 
-export default function VentanasPersonaje({ alEvolucionar, avisoEditar, avisoTurno, cargandoPanel, enCentro, estadosPopup, guardarEstados, partyVersion, persistEnJuego, pokedexListo, setInvocadoSprite, setInvocadoTalla, setPokemonInvocado, setShowDescanso, setShowEdit, setSummonFx, showBelt, showChar, showDescanso, showEdit, showEquip, showInspiradoInfo, showMochila, showPC, showPokedex, summonFx, tiposInvocado, trasDescanso, trasEventoPokemon }) {
+export default function VentanasPersonaje({ alEvolucionar, avisoEditar, avisoTurno, cargandoPanel, enCentro, estadosPopup, guardarEstados, quitarGracia, combate, gastarInspiracion, partyVersion, persistEnJuego, pokedexListo, setInvocadoSprite, setInvocadoTalla, setPokemonInvocado, setShowDescanso, setShowEdit, setSummonFx, showBelt, showChar, showDescanso, showEdit, showEquip, showInspiradoInfo, showMochila, showPC, showPokedex, summonFx, tiposInvocado, trasDescanso, trasEventoPokemon }) {
   const { charEstados, charEstadosMeta, id, isEditable, nombrePj, partidaApiRef, personajeId, pokeEstados, pokeEstadosMeta, pokemonInvocado, refreshRenames, setAvisoEditar, setEstadosPopup, setPokedexListo, setShowBelt, setShowChar, setShowEquip, setShowInspiradoInfo, setShowMochila, setShowPC, setShowPokedex, turnoDelPokemon } = useJugador()
   return (
     <>
@@ -65,7 +65,8 @@ export default function VentanasPersonaje({ alEvolucionar, avisoEditar, avisoTur
         <EstadosPopup
           titulo={estadosPopup === 'trainer' ? i18next.t('sala:VentanasPersonaje.estadosDelEntrenador') : i18next.t('sala:VentanasPersonaje.estadosDelPokemon')}
           estados={estadosPopup === 'trainer' ? charEstados : pokeEstados}
-          meta={estadosPopup === 'trainer' ? charEstadosMeta : pokeEstadosMeta}
+          meta={!combate ? null : estadosPopup === 'trainer' ? charEstadosMeta : pokeEstadosMeta}
+          onQuitarGracia={(clave) => quitarGracia(estadosPopup, clave)}
           inmunes={estadosPopup === 'pokemon' ? estadosInmunes(tiposInvocado) : []}
           onChange={(l, o) => guardarEstados(estadosPopup, l, o)}
           onClose={() => setEstadosPopup(null)}
@@ -73,7 +74,7 @@ export default function VentanasPersonaje({ alEvolucionar, avisoEditar, avisoTur
       )}
 
       {/* Aviso del punto de inspiración */}
-      {showInspiradoInfo && <InspiradoInfoPopup onClose={() => setShowInspiradoInfo(false)} />}
+      {showInspiradoInfo && <InspiradoInfoPopup onUsar={gastarInspiracion} onClose={() => setShowInspiradoInfo(false)} />}
 
       {/* Hoja del personaje */}
       {showChar && personajeId && (

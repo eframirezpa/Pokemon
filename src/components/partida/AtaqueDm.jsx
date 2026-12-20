@@ -35,7 +35,7 @@ const nuevoIdSalvacion = () => `${Date.now()}-${Math.random().toString(36).slice
  */
 export default function AtaqueDm({ partidaId, atacante, move, presentes = [], invocados = {}, onAnunciar, onAplicado, onCerrar,
                                    sendSalvacionPedida = null, salvacionResultado = null, restarVida = true,
-                                   clima = null, ponerEfecto = null, onDeshacer = null }) {
+                                   clima = null, ponerEfecto = null, onDeshacer = null, combate = true }) {
   const [paso, setPaso] = useState('objetivo')   // objetivo · formula · salvacion · dano · listo
   const [datosAtacante, setDatosAtacante] = useState(null)
   const { listo, efectividades, objetivos, cargarObjetivo } = useObjetivosDm({ partidaId, presentes, invocados, clima })
@@ -107,11 +107,11 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
     const cs = clavesEstados(objetivo.estados)
     if (estadosInmunes(objetivo.tipos || []).includes(estadoMov.estado)) return i18next.t('sala:AtaqueDm.esInmuneAPor', { nombreE })
     if (cs.includes(estadoMov.estado)) return i18next.t('sala:AtaqueDm.yaEstaba', { nombreE })
-    if (enGracia(objetivo.estadosMeta, estadoMov.estado)) return i18next.t('sala:AtaqueDm.seAcabaDeRecuperar', { nombreE })
+    if (enGracia(objetivo.estadosMeta, estadoMov.estado, combate)) return i18next.t('sala:AtaqueDm.seAcabaDeRecuperar', { nombreE })
     const nvActual = leerEstados(objetivo.estados).find(x => !esVolatil(x.clave))
     if (!esVolatil(estadoMov.estado) && nvActual) return i18next.t('sala:AtaqueDm.yaEstaNoPuede', { v: nvActual.label.toLowerCase(), nombreE })
     // Congelado: DC 10 + la proficiencia de quien lo congela
-    const r = cambiarEstados({ claves: cs, meta: objetivo.estadosMeta }, alternarEstado(cs, estadoMov.estado), { dc: 10 + prof })
+    const r = cambiarEstados({ claves: cs, meta: objetivo.estadosMeta }, alternarEstado(cs, estadoMov.estado), { dc: 10 + prof, combate })
     const url = objetivo.tipo === 'trainer'
       ? `/personaje/${objetivo.id_personaje}/estados`
       : `/personaje/${objetivo.id_personaje}/pokemon/${objetivo.id_personaje_pokemon}/estados`
@@ -149,7 +149,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
     // Congelado termina si recibe daño de Fuego
     let deshielo = ''
     if (dano > 0 && move.move_type === 'Fire' && clavesEstados(objetivo.estados).includes('congelado')) {
-      const r = cambiarEstados({ claves: objetivo.estados, meta: objetivo.estadosMeta }, clavesEstados(objetivo.estados).filter(c => c !== 'congelado'))
+      const r = cambiarEstados({ claves: objetivo.estados, meta: objetivo.estadosMeta }, clavesEstados(objetivo.estados).filter(c => c !== 'congelado'), { combate })
       const urlEst = objetivo.tipo === 'trainer'
         ? `/personaje/${objetivo.id_personaje}/estados`
         : `/personaje/${objetivo.id_personaje}/pokemon/${objetivo.id_personaje_pokemon}/estados`
@@ -204,7 +204,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   const pedirSalvacion = (dc) => {
     const id = nuevoIdSalvacion()
     setIdSalvacion(id)
-    sendSalvacionPedida?.({ id, personaje_id: objetivo.id_personaje, objetivo: contra, atacante: nombreAtacante,
+    sendSalvacionPedida?.({ id, personaje_id: objetivo.id_personaje, de_entrenador: objetivo.tipo === 'trainer', objetivo: contra, atacante: nombreAtacante,
       move: move.move_name, atributo: atributoSalv, dc, bono: bonoSalv,
       // Sus estados le dan desventaja (Dormido, Retroceso; Paralizado en STR/DEX)
       desventaja: desventajaSalvacion(objetivo.estados, atributoSalv),

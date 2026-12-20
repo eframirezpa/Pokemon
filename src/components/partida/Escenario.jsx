@@ -1,3 +1,4 @@
+import { etiquetaDeEstados } from '../../lib/etiquetaEstados'
 import { useState, useEffect } from 'react'
 import i18next from 'i18next'
 import { Smartphone, Minimize2, Maximize2 } from 'lucide-react'
@@ -156,7 +157,7 @@ function Aliado({ a, lado, efectosPorClave, ronda, enTurno, turnoPokemonId, golp
         data-fig={clavePersonaje(a.id)}>
         {/* Como en la party: de los demás se ve la flecha, no la cifra */}
         <NumerosFlotantes valor={a.hp} mostrarNumero={false} />
-        <div className="relative grid place-items-center" style={{ width: pxT, height: pxT }}>
+        <div className="relative grid place-items-center" style={{ width: pxT, height: pxT }} {...etiquetaDeEstados(a.estados)}>
           <span className="fig-plataforma" aria-hidden />
           {a.avatar
             ? <img src={a.avatar} alt={a.nombre} width={pxT} height={pxT} draggable={false} className="fig-sprite object-contain"
@@ -173,7 +174,7 @@ function Aliado({ a, lado, efectosPorClave, ronda, enTurno, turnoPokemonId, golp
         <div className={clasesFigura({ estados: pk.estados, caido: pk.hpMax > 0 && pk.hp <= 0, enTurno: turnoDelPk, golpeado: golpeados.has(clavePokemon(pk.id)) })}
           data-fig={clavePokemon(pk.id)}>
           <NumerosFlotantes key={pk.id} valor={pk.hp} mostrarNumero={false} />
-          <div className="relative grid place-items-center" style={{ width: pxP, height: pxP }}>
+          <div className="relative grid place-items-center" style={{ width: pxP, height: pxP }} {...etiquetaDeEstados(pk.estados)}>
             <span className="fig-plataforma" aria-hidden />
             <img src={pk.sprite} alt={pk.nombre} width={pxP} height={pxP} draggable={false}
               className="fig-sprite fig-reposo object-contain drop-shadow-[0_5px_8px_rgba(0,0,0,.55)]" onError={e => { e.target.style.opacity = '0.2' }} />
@@ -202,7 +203,9 @@ function IconoAro({ src, nombre, hp, pct, estados, caido, golpeado, clave, efect
   return (
     <div className={clasesFigura({ estados, caido, golpeado })} data-fig={clave} title={nombre}>
       <NumerosFlotantes valor={hp} mostrarNumero={false} />
-      <span className="relative grid place-items-center" style={{ width: px, height: px }}>
+      {/* La columna no recibe toques; con estados, el icono sí: mantenerlo
+          pulsado dice cuáles son */}
+      <span className={`relative grid place-items-center ${estados ? 'pointer-events-auto' : ''}`} style={{ width: px, height: px }} {...etiquetaDeEstados(estados)}>
         {src
           ? <img src={src} alt={nombre} draggable={false} width={px} height={px}
               className={`fig-sprite relative object-contain ${sprite ? 'scale-125' : 'rounded-full'}`}

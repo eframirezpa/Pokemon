@@ -75,7 +75,7 @@ export default function CapturaTirada({ partidaId, personajeId, pokemonInvocado 
 
   const tirarDado = () => {
     if (!dados) return
-    dados.tirar('1d20', { etiqueta: 'captura', modo: conVentaja && !desvEstado ? 'ventaja' : !conVentaja && desvEstado ? 'desventaja' : null })
+    dados.tirar('1d20', { etiqueta: 'captura', inspirable: true, modo: conVentaja && !desvEstado ? 'ventaja' : !conVentaja && desvEstado ? 'desventaja' : null })
       .then(r => setD20(String(r.usados.reduce((a, v) => a + v, 0))))
       .catch(() => {})
   }

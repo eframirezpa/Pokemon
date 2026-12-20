@@ -13,9 +13,10 @@ import { useDados } from './dadosContext'
  *   modo: 'desventaja' | 'ventaja' → con 1d20 se tiran dos y se usa el menor/mayor
  *   menorDeDos: se tira dos veces y se usa la tirada menor (daño con Quemado)
  *   mayorDeDos: se tira dos veces y se usa la mayor (daño con el clima a favor)
+ * inspirable: es una tirada del entrenador; si tiene inspiración, se le ofrece repetirla
  * Con cualquiera de los dos el botón se ve distinto y el título dice por qué.
  */
-export default function BotonDado({ notacion, etiqueta, onResultado, usar = 'total', className = '', modo = null, menorDeDos = false, mayorDeDos = false, motivo = null }) {
+export default function BotonDado({ notacion, etiqueta, onResultado, usar = 'total', className = '', modo = null, menorDeDos = false, mayorDeDos = false, motivo = null, inspirable = false }) {
   const dados = useDados()
   if (!dados || !notacion) return null
   const valor = (r) => (usar === 'dado' ? r.usados.reduce((a, v) => a + v, 0) : r.total)
@@ -25,7 +26,7 @@ export default function BotonDado({ notacion, etiqueta, onResultado, usar = 'tot
       const b = await dados.tirar(notacion, { etiqueta: etiqueta ? `${etiqueta} (2 de 2)` : '2 de 2' })
       return menorDeDos ? Math.min(valor(a), valor(b)) : Math.max(valor(a), valor(b))
     }
-    return valor(await dados.tirar(notacion, { etiqueta, modo }))
+    return valor(await dados.tirar(notacion, { etiqueta, modo, inspirable }))
   }
   const especial = modo || menorDeDos || mayorDeDos
   const titulo = menorDeDos ? i18next.t('sala:BotonDado.tirarDosVecesY', { notacion, v: motivo ? ` (${motivo})` : '' })

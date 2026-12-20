@@ -837,6 +837,8 @@ body {
    recorta la columna con scroll): al pasar el ratón, al enfocar con el
    teclado, al mantener pulsado en el celular, y todas a la vez desde el
    botón "?" de la sala. */
+/* Mantener pulsado lee el nombre: sin menú de imagen ni selección de texto */
+[data-etiqueta], [data-etiqueta] img { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .etiqueta-flotante {
   position: fixed;
   /* 49: sobre los iconos y el campo (hasta 49), debajo de cualquier ventana (desde 50) */

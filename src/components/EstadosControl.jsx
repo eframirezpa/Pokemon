@@ -3,6 +3,7 @@ import i18next from 'i18next'
 import Hoja from './ui/Hoja'
 import Boton from './ui/Boton'
 import { textoSobreColor } from '../lib/partidaShared'
+import { etiquetaDeEstados } from '../lib/etiquetaEstados'
 import { ESTADOS, leerEstados, clavesEstados, alternarEstado, enGracia } from '../lib/estados'
 
 /**
@@ -20,7 +21,7 @@ export function EstadosChips({ estados, size = 'normal', iconPx }) {
     return (
       <span className="inline-flex items-center justify-center gap-0.5">
         {lista.map(e => (
-          <span key={e.clave} title={e.label} aria-hidden="true"
+          <span key={e.clave} {...etiquetaDeEstados(e.clave)} aria-hidden="true"
             className="inline-flex items-center justify-center rounded-full border shrink-0"
             style={{
               width: iconPx, height: iconPx, lineHeight: 1,
@@ -38,7 +39,7 @@ export function EstadosChips({ estados, size = 'normal', iconPx }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1 align-middle">
       {lista.map(e => (
-        <span key={e.clave} title={e.label}
+        <span key={e.clave} {...etiquetaDeEstados(e.clave)}
           className={`inline-flex items-center gap-0.5 rounded-full border font-bold leading-none ${
             chico ? 'text-[12px] px-1 py-0.5' : 'text-[12px] px-1.5 py-0.5'}`}
           style={{ color: e.color, borderColor: `${e.color}66`, backgroundColor: `${e.color}1A` }}>
@@ -72,12 +73,14 @@ export function EstadoTrigger({ size = 22, onClick, title = 'Estados' }) {
  * gracia: recién curado, no puede volver a sufrirlo todavía).
  * Congelado pide el DC para liberarse (dcSugerido de entrada).
  * onChange(lista, { dc })
+ * onQuitarGracia(clave): si llega (el jugador), puede terminar la gracia a mano.
  *
  * Mismo aspecto que las cápsulas de filtro (ui/Pagina): redondas, en relleno,
  * y la activa con el color del estado.
  */
-export default function EstadosControl({ estados, meta = null, onChange, disabled = false, inmunes = [], dcSugerido = 12 }) {
+export default function EstadosControl({ estados, meta = null, onChange, disabled = false, inmunes = [], dcSugerido = 12, onQuitarGracia = null }) {
   const actuales = clavesEstados(estados)
+  const enEspera = ESTADOS.filter(e => !actuales.includes(e.clave) && enGracia(meta, e.clave))
   const [pidiendoDc, setPidiendoDc] = useState(false)
   const [dc, setDc] = useState(String(dcSugerido))
 
@@ -122,6 +125,19 @@ export default function EstadosControl({ estados, meta = null, onChange, disable
         <p className={titulo}>{i18next.t('sala:EstadosControl.volatil')}{' '} <span className="normal-case tracking-normal font-normal">{i18next.t('sala:EstadosControl.seSumaAlDe')}</span></p>
         <div className="flex flex-wrap gap-1.5">{grupo(true)}</div>
       </div>
+      {onQuitarGracia && enEspera.length > 0 && (
+        <div>
+          <p className={titulo}>{i18next.t('sala:EstadosControl.periodoDeGracia')}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {enEspera.map(e => (
+              <button key={e.clave} type="button" disabled={disabled} onClick={() => onQuitarGracia(e.clave)}
+                className={`${capsula} font-medium bg-relleno text-texto hover:bg-relleno-2`}>
+                <span aria-hidden>⏳</span>{i18next.t('sala:EstadosControl.terminarGracia', { v: e.label })}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {pidiendoDc && (
         <div className="rounded-xl bg-superficie px-3 py-2.5 space-y-2">
           <p className="text-[15px] font-semibold">{i18next.t('sala:EstadosControl.congelado')}</p>
@@ -141,14 +157,14 @@ export default function EstadosControl({ estados, meta = null, onChange, disable
 }
 
 /** El selector en una ventana como las demás (Hoja), para abrirlo desde ☣. */
-export function EstadosPopup({ titulo, estados, meta = null, onChange, onClose, inmunes = [], nota = null, dcSugerido = 12 }) {
+export function EstadosPopup({ titulo, estados, meta = null, onChange, onClose, inmunes = [], nota = null, dcSugerido = 12, onQuitarGracia = null }) {
   return (
     <Hoja titulo={titulo} onClose={onClose} ancho="sm:max-w-md" z="z-[95]"
       pie={<div className="flex items-center justify-between gap-3">
         <p className="text-[12px] text-texto-2">{i18next.t('sala:EstadosControl.losCambiosSeGuardan')}</p>
         <Boton onClick={onClose}>{i18next.t('sala:EstadosControl.listo')}</Boton>
       </div>}>
-      <EstadosControl estados={estados} meta={meta} onChange={onChange} inmunes={inmunes} dcSugerido={dcSugerido} />
+      <EstadosControl estados={estados} meta={meta} onChange={onChange} inmunes={inmunes} dcSugerido={dcSugerido} onQuitarGracia={onQuitarGracia} />
       {nota && <p className="mt-3 text-[12px] text-texto-2">{nota}</p>}
     </Hoja>
   )

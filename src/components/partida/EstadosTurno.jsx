@@ -101,7 +101,7 @@ export default function EstadosTurno({ fase, criaturas, esDm = false, onConfirma
                     <input type="number" inputMode="numeric" value={val} placeholder={ti.dado}
                       onChange={e => set(c.clave, ti.estado, e.target.value)} aria-label={`${ti.dado} de ${etiquetaEstado(ti.estado)} de ${c.nombre}`}
                       className="w-16 h-10 rounded-xl bg-relleno text-center text-[18px] font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-tinte/50" />
-                    <BotonDado notacion={ti.dado} usar="dado" etiqueta={`${etiquetaEstado(ti.estado)} de ${c.nombre}`}
+                    <BotonDado inspirable={c.tipo === 'trainer'} notacion={ti.dado} usar="dado" etiqueta={`${etiquetaEstado(ti.estado)} de ${c.nombre}`}
                       modo={desv ? 'desventaja' : null} motivo={desv || ti.motivo || null} mayorDeDos={!!ti.mayorDeDos}
                       onResultado={r => set(c.clave, ti.estado, String(r))} className="!w-10 !h-10 !rounded-xl" />
                     {ti.salvacion && (c.bonoStr != null

@@ -103,7 +103,7 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
   const pedirSalvacion = (obj) => {
     const id = nuevoIdSalvacion()
     setIdSalvacion(id)
-    sendSalvacionPedida?.({ id, personaje_id: obj.id_personaje,
+    sendSalvacionPedida?.({ id, personaje_id: obj.id_personaje, de_entrenador: obj.tipo === 'trainer',
       objetivo: obj.tipo === 'pokemon' ? `${obj.nombre} (de ${obj.dueno})` : obj.nombre,
       atacante: nombreAtacante, move: accion.nombre, atributo: atributoSalv, dc: accion.salvacion.dc, bono: bonoSalvDe(obj),
       desventaja: desventajaSalvacion(obj.estados, atributoSalv) })

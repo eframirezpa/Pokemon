@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
+import i18next from 'i18next'
 import { JugadorContext } from '../components/trainerPartida/jugadorContext'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import PartidaRoom from '../components/PartidaRoom'
 import PendingImprovementModal from '../components/PendingImprovementModal'
 import RepartoXpEntrenador from '../components/partida/RepartoXpEntrenador'
 import EvolucionModal from '../components/EvolucionModal'
-import { participanteEnTurno, sonarTurno, vibrarTurno } from '../lib/turno'
+import { enCombate, participanteEnTurno, sonarTurno, vibrarTurno } from '../lib/turno'
 import { useAuth } from '../context/AuthContext'
 import { apiFetch } from '../api'
 import { volumenActual } from '../lib/preferencias'
@@ -120,6 +121,17 @@ export default function TrainerPartida() {
       })
       .catch(() => {})
   }, [personajeId, partyVersion])
+
+  // Gasta la inspiración: a mano desde su aviso, o al repetir un d20 (DadosProvider)
+  const gastarInspiracion = async ({ repite = false } = {}) => {
+    const res = await apiFetch(`/personaje/${personajeId}/inspirado/usar`, { method: 'POST' }).catch(() => null)
+    if (res?.ok || res?.status === 409) setIsInspirado(false)
+    if (!res?.ok) return false
+    const nombre = nombrePj || user?.user_name
+    partidaApiRef.current?.registrar?.(i18next.t(repite ? 'sala:InspiradoAura.repiteConInspiracion' : 'sala:InspiradoAura.usaSuInspiracion', { nombre }), 'mensaje')
+    partidaApiRef.current?.sendPartyUpdate?.()
+    return true
+  }
 
   // Terreno propio y del Pokémon invocado: lo pone el máster, así que se relee
   // con cada party_update. Sale de la party porque ahí ya vienen los dos.
@@ -300,9 +312,9 @@ export default function TrainerPartida() {
   // Recursos del personaje en la mesa: Pokémon en juego, puntos de ruta y de feats, dados de batalla, dados de golpe, vínculo y estados.
   const {
     abrirLapizBond, abrirLapizDados, gastarBond, gastarRecurso, guardarEstados, guardarRecurso,
-    persistEnJuego, usarDadoBatalla,
+    persistEnJuego, quitarGracia, usarDadoBatalla,
   } = useRecursosPersonaje({
-    charEstados, charEstadosMeta, dadoBatalla, hdPoke, hdTrainer, partidaApiRef, personajeId,
+    charEstados, charEstadosMeta, combate: enCombate(iniciativa), dadoBatalla, hdPoke, hdTrainer, partidaApiRef, personajeId,
     pokeData, pokeEstados, pokeEstadosMeta, pokemonInvocado, recursoEdit, recursoVal,
     setCharEstados, setCharEstadosMeta, setDadoBatalla, setHdPoke, setHdTrainer, setPokeData,
     setPokeEstados, setPokeEstadosMeta, setRecursoEdit, setRecursoVal, setRecursos,
@@ -397,7 +409,7 @@ export default function TrainerPartida() {
 
   return (
     <JugadorContext.Provider value={jugador}>
-    <PartidaRoom partyOculta={partyOculta} onPokedex={() => { setPokedexListo(false); setShowPokedex(true) }} onEfectos={setEfectosMesa} onEscena={setEscena} personajeId={personajeId} apiRef={partidaApiRef} pokemonInvocado={pokemonInvocado} onFight={setFight} onPartyVersion={setPartyVersion} nombreJugador={nombrePj || null} onIniciativa={setIniciativa} onPartyLocal={setTickParty} onClima={setClima}
+    <PartidaRoom inspiracion={isInspirado ? gastarInspiracion : null} partyOculta={partyOculta} onPokedex={() => { setPokedexListo(false); setShowPokedex(true) }} onEfectos={setEfectosMesa} onEscena={setEscena} personajeId={personajeId} apiRef={partidaApiRef} pokemonInvocado={pokemonInvocado} onFight={setFight} onPartyVersion={setPartyVersion} nombreJugador={nombrePj || null} onIniciativa={setIniciativa} onPartyLocal={setTickParty} onClima={setClima}
       bloqueoEntrenador={incapacitado(charEstados, charEstadosMeta)}>
       {/* Mejora obligatoria por subida de nivel (una a la vez, no se puede cerrar) */}
       {pending.length > 0 && personajeId && (
@@ -423,7 +435,7 @@ export default function TrainerPartida() {
         <CampoPropio abrirDescanso={abrirDescanso} alternarPartyCampo={alternarPartyCampo} avatarPx={avatarPx} efectosMesa={efectosMesa} escena={escena} exhaustInvocado={exhaustInvocado} exhaustTrainer={exhaustTrainer} hideBottomIcons={hideBottomIcons} iniciativa={iniciativa} invocadoParty={invocadoParty} invocadoTalla={invocadoTalla} ladoBase={ladoBase} miParty={miParty} miTurno={miTurno} partyOculta={partyOculta} sideBtn={sideBtn} terminarTurno={terminarTurno} terrenoPokemon={terrenoPokemon} terrenoTrainer={terrenoTrainer} turnoBusy={turnoBusy} vidaInvocado={vidaInvocado} />
       </div>
 
-      <VentanasPersonaje alEvolucionar={alEvolucionar} avisoEditar={avisoEditar} avisoTurno={avisoTurno} cargandoPanel={cargandoPanel} enCentro={enCentro} estadosPopup={estadosPopup} guardarEstados={guardarEstados} partyVersion={partyVersion} persistEnJuego={persistEnJuego} pokedexListo={pokedexListo} setInvocadoSprite={setInvocadoSprite} setInvocadoTalla={setInvocadoTalla} setPokemonInvocado={setPokemonInvocado} setShowDescanso={setShowDescanso} setShowEdit={setShowEdit} setSummonFx={setSummonFx} showBelt={showBelt} showChar={showChar} showDescanso={showDescanso} showEdit={showEdit} showEquip={showEquip} showInspiradoInfo={showInspiradoInfo} showMochila={showMochila} showPC={showPC} showPokedex={showPokedex} summonFx={summonFx} tiposInvocado={tiposInvocado} trasDescanso={trasDescanso} trasEventoPokemon={trasEventoPokemon} />
+      <VentanasPersonaje alEvolucionar={alEvolucionar} avisoEditar={avisoEditar} avisoTurno={avisoTurno} cargandoPanel={cargandoPanel} enCentro={enCentro} estadosPopup={estadosPopup} guardarEstados={guardarEstados} quitarGracia={quitarGracia} combate={enCombate(iniciativa)} partyVersion={partyVersion} persistEnJuego={persistEnJuego} pokedexListo={pokedexListo} setInvocadoSprite={setInvocadoSprite} setInvocadoTalla={setInvocadoTalla} setPokemonInvocado={setPokemonInvocado} setShowDescanso={setShowDescanso} setShowEdit={setShowEdit} setSummonFx={setSummonFx} showBelt={showBelt} showChar={showChar} showDescanso={showDescanso} showEdit={showEdit} showEquip={showEquip} showInspiradoInfo={showInspiradoInfo} gastarInspiracion={gastarInspiracion} showMochila={showMochila} showPC={showPC} showPokedex={showPokedex} summonFx={summonFx} tiposInvocado={tiposInvocado} trasDescanso={trasDescanso} trasEventoPokemon={trasEventoPokemon} />
 
       <PanelesControl ataque={ataque} charData={charData} charNombre={charNombre} charProfs={charProfs} charSkills={charSkills} especialidades={especialidades} heldOpen={heldOpen} persistChar={persistChar} persistPoke={persistPoke} recursos={recursos} recursosFeat={recursosFeat} recursosRasgos={recursosRasgos} recursosTitulo={recursosTitulo} returnPokemon={returnPokemon} setHeldOpen={setHeldOpen} abrirLapizBond={abrirLapizBond} abrirLapizDados={abrirLapizDados} alAprenderTm={alAprenderTm} alCurar={alCurar} closeControl={closeControl} dadoBatalla={dadoBatalla} gastarBond={gastarBond} gastarRecurso={gastarRecurso} guardarRecurso={guardarRecurso} hdPoke={hdPoke} hdTrainer={hdTrainer} openControl={openControl} recursoEdit={recursoEdit} recursoVal={recursoVal} setDadoBatalla={setDadoBatalla} setRecursoEdit={setRecursoEdit} setRecursoVal={setRecursoVal} usarDadoBatalla={usarDadoBatalla} />
     </PartidaRoom>

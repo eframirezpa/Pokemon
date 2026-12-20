@@ -13,6 +13,7 @@ import AtaqueDm from '../partida/AtaqueDm'
 import AtaqueNpc from '../partida/AtaqueNpc'
 import NpcFichaModal from '../NpcFichaModal'
 import { incapacitado } from '../../lib/estados'
+import { enCombate } from '../../lib/turno'
 import TiradaSalvacion from '../partida/TiradaSalvacion'
 import ResolverAtaques from '../partida/ResolverAtaques'
 import { EstadosPopup } from '../EstadosControl'
@@ -39,7 +40,7 @@ export default function VentanasCombate({ anunciarAtaqueNpc, ataqueNpc, fichaNpc
       )}
 
       {isMaster && ataqueDm && (
-        <AtaqueDm key={`${ataqueDm.atacante.uid}-${ataqueDm.move.move_name}`} partidaId={id}
+        <AtaqueDm combate={enCombate(iniciativa)} key={`${ataqueDm.atacante.uid}-${ataqueDm.move.move_name}`} partidaId={id}
           atacante={ataqueDm.atacante} move={ataqueDm.move} presentes={presentes} invocados={invocados}
           onAnunciar={(texto, ataque) => {
             sendMasterMessage(texto)
@@ -98,7 +99,7 @@ export default function VentanasCombate({ anunciarAtaqueNpc, ataqueNpc, fichaNpc
 
       {/* Etapa 7: ataques de los jugadores contra lo del DM */}
       {isMaster && ataquesJugador.length > 0 && (
-        <ResolverAtaques cola={ataquesJugador} consumir={consumirAtaqueJugador} onEstado={setEstadoCampo}
+        <ResolverAtaques cola={ataquesJugador} consumir={consumirAtaqueJugador} combate={enCombate(iniciativa)} onEstado={setEstadoCampo}
           pokemons={activePokemons} npcs={activeNpcs} danoAuto={danoAuto} clima={clima} ponerEfecto={ponerEfecto}
           onHpPokemon={handleHpChange} onHpNpc={handleNpcHp}
           anunciar={(texto) => sendActivity(texto, 'master', 'ataque')}
@@ -117,7 +118,7 @@ export default function VentanasCombate({ anunciarAtaqueNpc, ataqueNpc, fichaNpc
         </Hoja>
       )}
       {entEstadosCampo && (
-        <EstadosPopup titulo={i18next.t('sala:VentanasCombate.estadosDe', { name: entEstadosCampo.name })} estados={entEstadosCampo.estados} meta={entEstadosCampo.estadosMeta}
+        <EstadosPopup titulo={i18next.t('sala:VentanasCombate.estadosDe', { name: entEstadosCampo.name })} estados={entEstadosCampo.estados} meta={enCombate(iniciativa) ? entEstadosCampo.estadosMeta : null}
           inmunes={inmunesEstadosCampo}
           nota={inmunesEstadosCampo.length ? i18next.t('sala:VentanasCombate.losEstadosTachadosNo') : null}
           onChange={(l, o) => setEstadoCampo(estadosCampo.tipo, estadosCampo.uid, l, o)}

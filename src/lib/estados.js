@@ -90,9 +90,11 @@ const limpiarMeta = (m) => {
 /**
  * Cambio de estados con sus datos: lo que se quita entra en periodo de
  * gracia; lo que se agrega arranca con su meta inicial.
- *   ({ claves, meta }, nuevas, { dc }) → { claves, texto, meta }
+ * Fuera de la iniciativa (combate: false) no hay gracia: se mide en turnos, y
+ * sin turnos no se acabaría nunca. La que hubiera quedado se borra.
+ *   ({ claves, meta }, nuevas, { dc, combate }) → { claves, texto, meta }
  */
-export const cambiarEstados = ({ claves, meta }, nuevas, { dc = null } = {}) => {
+export const cambiarEstados = ({ claves, meta }, nuevas, { dc = null, combate = true } = {}) => {
   const antes = clavesEstados(claves)
   const despues = clavesEstados(nuevas)
   const m = { ...(meta || {}) }
@@ -102,11 +104,18 @@ export const cambiarEstados = ({ claves, meta }, nuevas, { dc = null } = {}) => 
     if (!antes.includes(c)) { const ini = metaInicial(c, { dc }); if (ini) m[c] = ini; else delete m[c] }
     delete gracia[c]
   }
-  m.gracia = gracia
+  if (combate) m.gracia = gracia; else delete m.gracia
   return { claves: despues, texto: despues.join(',') || null, meta: limpiarMeta(m) }
 }
 
-export const enGracia = (meta, clave) => !!meta?.gracia?.[clave]
+export const enGracia = (meta, clave, combate = true) => combate && !!meta?.gracia?.[clave]
+
+/** Quita a mano el periodo de gracia de un estado. Devuelve la meta. */
+export const sinGracia = (meta, clave) => {
+  const gracia = { ...(meta?.gracia || {}) }
+  delete gracia[clave]
+  return limpiarMeta({ ...(meta || {}), gracia })
+}
 
 // ── Desventajas y velocidad ─────────────────────────────────────────────────
 // Devuelven el motivo (para mostrarlo) o null.

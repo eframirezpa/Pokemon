@@ -1,5 +1,7 @@
 {
   "EstadosControl": {
+    "periodoDeGracia": "Periodo de gracia",
+    "terminarGracia": "Terminar: {{v}}",
     "inmuneAPorSu": "Inmune a {{v}} por su tipo",
     "seAcabaDeRecuperar": "Se acaba de recuperar: no puede volver a sufrirlo hasta el final de su siguiente turno",
     "quitar": "Quitar {{v}}",
@@ -137,9 +139,14 @@
     "recuperoVida": "Recuperó vida"
   },
   "InspiradoAura": {
+    "comoSeUsa": "Al tirar un d20 de tu entrenador podrás repetirlo y quedarte con el mejor resultado. Si la situación lo pide, también puedes gastarla aquí, sin tirada.",
+    "usarla": "Usarla ahora",
+    "guardarla": "Guardarla",
+    "noSePudoUsar": "No se pudo usar la inspiración",
+    "usaSuInspiracion": "✨ {{nombre}} usa su inspiración",
+    "repiteConInspiracion": "✨ {{nombre}} usa su inspiración: repite la tirada y vale la mejor",
     "estasInspirado": "Estás inspirado",
-    "estasInspirado2": "¡Estás Inspirado!",
-    "hablaConElDm": "Habla con el DM para usar tu punto de inspiración."
+    "estasInspirado2": "¡Estás Inspirado!"
   },
   "MasterNpcPicker": {
     "invocarNpc": "Invocar NPC",
@@ -433,6 +440,12 @@
     "tirarCon": "Tirar {{notacion}} con {{modo}}{{v}}"
   },
   "DadosProvider": {
+    "inspiracion": "inspiración",
+    "usarInspiracion": "¿Usar tu inspiración y repetir?",
+    "dejarla": "Dejarla así",
+    "repetir": "Repetir",
+    "valeLaMejor": "Inspiración: {{a}} y {{b}}, vale la mejor",
+    "sinInspiracion": "No se pudo usar la inspiración",
     "tiradaNoValida": "Tirada no válida: {{texto}}",
     "tiro": "{{nombre}} tiró{{motivo}}: {{v}}",
     "tiradaOcultaSoloTu": "Tirada oculta: solo tú la ves",

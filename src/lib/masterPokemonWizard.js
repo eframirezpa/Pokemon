@@ -4,6 +4,12 @@
 
 export const STRUGGLE_ID = 705
 export const MAX_MOVES = 4          // movimientos aparte de Struggle
+const TOPE_MOVES = 6                // techo de Extra Move, el mismo del back (lib/pokemon_feats.js)
+
+/** Movimientos que puede saber según sus feats: 4, y uno más por cada Extra Move hasta 6. */
+export const maxMovesDe = (feats = []) => Math.min(TOPE_MOVES, feats.reduce((n, f) =>
+  n + (f.bonos || []).reduce((a, b) =>
+    a + (String(b.type || '').toLowerCase().trim() === 'known_moves' ? parseInt(b.value, 10) || 0 : 0), 0), MAX_MOVES))
 export const DEFAULT_BOND = 4       // Neutral
 export const PROF = 2               // bono de competencia del Pokémon (nivel 1)
 

@@ -7,7 +7,7 @@ import { claveCampo } from '../lib/efectos'
 
 export function useEstadosCampo({
   anotarDeshacer, id, npcsVivos, pokemonsVivos, sendActivity, sendFxMesa, updateNpc,
-  updatePokemon,
+  updatePokemon, combate,
 }) {
   const [estadosCampo, setEstadosCampo] = useState(null) // { tipo: 'pokemon'|'npc', uid }
   const entidadCampo = (tipo, uid) => (tipo === 'pokemon' ? pokemonsVivos.current : npcsVivos.current).find(x => x.uid === uid)
@@ -25,7 +25,7 @@ export function useEstadosCampo({
     const ent = entidadCampo(tipo, uid)
     if (!ent) return
     const antes = clavesEstados(ent.estados)
-    const r = cambiarEstados({ claves: antes, meta: ent.estadosMeta }, lista, { dc })
+    const r = cambiarEstados({ claves: antes, meta: ent.estadosMeta }, lista, { dc, combate })
     const previo = { texto: ent.estados || null, meta: ent.estadosMeta || null }
     guardarEstadoCampo(tipo, uid, r)
     if ((r.texto || null) !== previo.texto) {

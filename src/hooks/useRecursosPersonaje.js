@@ -1,10 +1,10 @@
 // Recursos del personaje en la mesa: Pokémon en juego, puntos de ruta y de feats, dados de batalla, dados de golpe, vínculo y estados.
 // Salió de TrainerPartida.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { apiFetch } from '../api'
-import { cambiarEstados } from '../lib/estados'
+import { cambiarEstados, clavesEstados, sinGracia } from '../lib/estados'
 
 export function useRecursosPersonaje({
-  charEstados, charEstadosMeta, dadoBatalla, hdPoke, hdTrainer, partidaApiRef, personajeId,
+  charEstados, charEstadosMeta, combate, dadoBatalla, hdPoke, hdTrainer, partidaApiRef, personajeId,
   pokeData, pokeEstados, pokeEstadosMeta, pokemonInvocado, recursoEdit, recursoVal,
   setCharEstados, setCharEstadosMeta, setDadoBatalla, setHdPoke, setHdTrainer, setPokeData,
   setPokeEstados, setPokeEstadosMeta, setRecursoEdit, setRecursoVal, setRecursos,
@@ -132,7 +132,18 @@ export function useRecursosPersonaje({
   // (rondas de Dormido/Confuso, DC de Congelado).
   const guardarEstados = async (destino, lista, { dc = null } = {}) => {
     const esTrainer = destino === 'trainer'
-    const r = cambiarEstados({ claves: esTrainer ? charEstados : pokeEstados, meta: esTrainer ? charEstadosMeta : pokeEstadosMeta }, lista, { dc })
+    const r = cambiarEstados({ claves: esTrainer ? charEstados : pokeEstados, meta: esTrainer ? charEstadosMeta : pokeEstadosMeta }, lista, { dc, combate })
+    await persistEstados(esTrainer, r)
+  }
+  // El jugador da por terminado el periodo de gracia de un estado
+  const quitarGracia = (destino, clave) => {
+    const esTrainer = destino === 'trainer'
+    const claves = clavesEstados(esTrainer ? charEstados : pokeEstados)
+    return persistEstados(esTrainer, {
+      claves, texto: claves.join(',') || null, meta: sinGracia(esTrainer ? charEstadosMeta : pokeEstadosMeta, clave),
+    })
+  }
+  const persistEstados = async (esTrainer, r) => {
     if (esTrainer) { setCharEstados(r.texto); setCharEstadosMeta(r.meta) } else { setPokeEstados(r.texto); setPokeEstadosMeta(r.meta) }
     const url = esTrainer
       ? `/personaje/${personajeId}/estados`
@@ -145,6 +156,6 @@ export function useRecursosPersonaje({
 
   return {
     abrirLapizBond, abrirLapizDados, gastarBond, gastarRecurso, guardarEstados, guardarRecurso,
-    persistEnJuego, usarDadoBatalla,
+    persistEnJuego, quitarGracia, usarDadoBatalla,
   }
 }
