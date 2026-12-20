@@ -159,7 +159,7 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
 
         {/* El nombre del power abre la fila; sin power no hay etiqueta */}
         {f.nombre && (
-          <span className="shrink-0 w-8 text-[10px] font-black text-texto-2 uppercase tracking-wide">
+          <span className="shrink-0 w-8 text-[12px] font-black text-texto-2 uppercase tracking-wide">
             {f.nombre}
           </span>
         )}
@@ -230,7 +230,7 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
                   if (varias) setFilaSel(f.clave)
                 }}
                 title={i18next.t('sala:FormulaAtaqueModal.eligeLaCaracteristicaDel')}
-                className={`shrink-0 h-9 px-0.5 rounded-xl border-2 bg-superficie text-[10px] font-black
+                className={`shrink-0 h-9 px-0.5 rounded-xl border-2 bg-superficie text-[12px] font-black
                             focus:outline-none focus:ring-2 focus:ring-sky-400/50 transition-colors ${
                   elegidas[f.clave] ? 'border-sky-500/60 text-sky-200' : 'border-dashed border-separador text-texto'}`}>
                 <option value="">{i18next.t('sala:FormulaAtaqueModal.elegir')}</option>
@@ -281,7 +281,7 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
           <h4 className="font-bold text-white text-sm flex items-center gap-2 min-w-0">
             <Sword size={15} className="text-tinte shrink-0" /> {' '}{i18next.t('sala:FormulaAtaqueModal.formula')}
           </h4>
-          <button onClick={onClose} className="text-texto-2 hover:text-white shrink-0"><X size={16} /></button>
+          <button onClick={onClose} aria-label={i18next.t('sala:CombatePanel.cerrar')} className="toque text-texto-2 hover:text-white shrink-0"><X size={18} /></button>
         </div>
 
         <div className="px-4 py-4">
@@ -326,7 +326,7 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
               </div>
 
               {varias && (
-                <p className="mt-3 text-center text-[10px] font-bold text-texto-2 uppercase tracking-widest">
+                <p className="mt-3 text-center text-[12px] font-bold text-texto-2 uppercase tracking-widest">
                   {i18next.t('sala:FormulaAtaqueModal.eligeConCualAtacas')}
                 </p>
               )}
@@ -339,7 +339,7 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
               </div>
 
               {tiradaPuesta && Number(dados[sel.clave]) === 20 && (
-                <p className="mt-2 text-center text-[10px] font-black uppercase tracking-widest text-tinte">
+                <p className="mt-2 text-center text-[12px] font-black uppercase tracking-widest text-tinte">
                   {i18next.t('sala:FormulaAtaqueModal.golpeCritico')}
                 </p>
               )}
@@ -378,7 +378,7 @@ export default function FormulaAtaqueModal({ move, prof = 0, stats = [], bonoRut
               </div>
 
               {!seleccionEnAtaque && varias && (
-                <p className="mt-3 text-center text-[10px] font-bold text-texto-2 uppercase tracking-widest">
+                <p className="mt-3 text-center text-[12px] font-bold text-texto-2 uppercase tracking-widest">
                   {i18next.t('sala:FormulaAtaqueModal.eligeConCualSe')}
                 </p>
               )}

@@ -1,13 +1,12 @@
 // Cabecera del panel de combate: dados de golpe, fórmula, inspiración, estados y atajos.
 // Salió de CombatePanel.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
-import Sigla from '../../ui/Sigla'
 import i18next from 'i18next'
 import { Backpack, Pencil, Sword } from 'lucide-react'
 import { InspiradoInfoButton } from '../../InspiradoAura'
 import { EstadoTrigger } from '../../EstadosControl'
 import { ICONO_REDONDO } from '../../../lib/trainerCombatShared'
 
-export default function CabeceraPanel({ bonoRuta, estadosTitle, getObjetivos, hitDice, inspirado, onEstados, onHeldItems, onInspiradoInfo, onManageHitDice, onSwitch, panelRef, recursos, setBonus, setDado, setEligiendoStat, setObjetivos, setProfManual, setStatManual, setTabPanel, setVerFormula, skills, switchLabel, switchSprite, v }) {
+export default function CabeceraPanel({ abrirFormula, estadosTitle, hitDice, inspirado, onEstados, onHeldItems, onInspiradoInfo, onManageHitDice, onSwitch, recursos, skills, switchLabel, switchSprite, v }) {
   return (
     <>
       {/* Dados de golpe a la izquierda y el atajo al otro panel a la derecha */}
@@ -16,52 +15,43 @@ export default function CabeceraPanel({ bonoRuta, estadosTitle, getObjetivos, hi
           {/* Dados de golpe: solo se informan (y el lápiz los ajusta). No se
               gastan en combate: por regla se usan en el descanso corto. */}
           {hitDice && (
-            <div className="flex items-center justify-between gap-2 bg-superficie rounded-lg px-2 py-1.5 min-w-0">
-              <div className="flex items-center gap-1 min-w-0">
-                {/* El lápiz solo ajusta lo que queda: el total sale del nivel. */}
-                <button onClick={() => onManageHitDice?.()} title={i18next.t('sala:CabeceraPanel.ajustarDadosDeGolpe')}
-                  className="shrink-0 text-texto-2 hover:text-tinte transition-colors">
-                  <Pencil size={13} />
-                </button>
-                <span className={`text-[10px] font-black tabular-nums truncate ${hitDice.actual <= 0 ? 'text-tinte' : 'text-texto'}`}>
-                  <Sigla de="HIT DICE">HIT DICE</Sigla> {hitDice.actual}/{hitDice.maximo}
-                </span>
-              </div>
-            </div>
+            // Toda la ficha es el botón: el lápiz solo medía 13 px. Ajusta lo
+            // que queda: el total sale del nivel.
+            <button type="button" onClick={() => onManageHitDice?.()} title={i18next.t('sala:CabeceraPanel.ajustarDadosDeGolpe')}
+              aria-label={`${i18next.t('sala:CabeceraPanel.ajustarDadosDeGolpe')}: ${hitDice.actual}/${hitDice.maximo}`}
+              className="toque h-9 flex items-center gap-1.5 bg-superficie hover:bg-relleno-2 rounded-lg px-2 min-w-0 transition-colors">
+              <Pencil size={13} className="shrink-0 text-texto-2" />
+              <span className={`text-[12px] font-black tabular-nums whitespace-nowrap ${hitDice.actual <= 0 ? 'text-tinte' : 'text-texto'}`}>
+                {/* En el celular no cabe el nombre entero junto a los demás botones */}
+                <span className="sm:hidden">HD</span><span className="hidden sm:inline">HIT DICE</span> {hitDice.actual}/{hitDice.maximo}
+              </span>
+            </button>
           )}
 
           {/* Recordatorio de cómo se tira un ataque con stat. Lleva a la
               pestaña Stats porque el modificador que pide la fórmula está
               justo ahí: se abre la pestaña y encima el detalle. */}
           {recursos && (v.stats || []).length > 0 && (
-            <button onClick={() => {
-                setTabPanel('stats')
-                setDado(''); setStatManual(null); setProfManual(null); setEligiendoStat(false)
-                setBonus(String(bonoRuta.total || 0))
-                // El panel está centrado y su altura depende del contenido, así
-                // que el borde solo se sabe midiendo en el momento de abrir.
-                setObjetivos(getObjetivos?.() || [])
-                setVerFormula(Math.max(0, Math.round(panelRef.current?.getBoundingClientRect().top ?? 0)))
-              }}
+            <button onClick={abrirFormula}
               title={i18next.t('sala:CabeceraPanel.formulaDeAtaque')}
-              className="shrink-0 flex items-center gap-1 bg-superficie hover:bg-relleno-2
-                         text-texto hover:text-white rounded-lg px-2 py-1.5 transition-colors">
+              className="toque h-9 shrink-0 flex items-center gap-1 bg-superficie hover:bg-relleno-2
+                         text-texto hover:text-white rounded-lg px-2 transition-colors">
               <Sword size={13} />
               {/* Medido en Chromium: por debajo de 360px la fila queda justa y
                   el botón le come 21px al contador de dados, que perdería el
                   último dígito de "12/12". Ahí se queda solo la espada. */}
-              <span className="text-[10px] font-black tracking-wide max-[359px]:hidden">F(x)</span>
+              <span className="text-[12px] font-black tracking-wide max-[359px]:hidden">F(x)</span>
             </button>
           )}
 
           {/* Punto de inspiración: junto al botón de fórmula, no flotando
               sobre el avatar -de ahí solo queda el aura-. */}
           {inspirado && onInspiradoInfo && (
-            <InspiradoInfoButton size={26} overlay={false} onClick={onInspiradoInfo} />
+            <InspiradoInfoButton size={30} overlay={false} onClick={onInspiradoInfo} />
           )}
 
           {/* Estados alterados: a la derecha del botón de fórmula */}
-          {onEstados && <EstadoTrigger size={26} onClick={onEstados} title={estadosTitle} />}
+          {onEstados && <EstadoTrigger size={30} onClick={onEstados} title={estadosTitle} />}
 
           {/* Grupo pegado al borde derecho, bajo la X de cerrar: los objetos
               equipados y, a su derecha, el salto al otro panel. ml-auto va en

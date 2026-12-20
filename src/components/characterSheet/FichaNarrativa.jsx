@@ -23,7 +23,7 @@ function SeccionNarrativa({ titulo, children }) {
 function Parrafo({ label, children }) {
   return (
     <div>
-      <p className="text-[10px] font-black uppercase tracking-wide text-tinte mb-0.5">{label}</p>
+      <p className="text-[12px] font-black uppercase tracking-wide text-tinte mb-0.5">{label}</p>
       <p className="text-sm text-texto leading-relaxed whitespace-pre-line break-words">{children}</p>
     </div>
   )
@@ -43,7 +43,7 @@ function Enlace({ children, onClick, title }) {
 function Tarjeta({ etiqueta, children }) {
   return (
     <div className="rounded-xl border border-separador bg-fondo px-3 py-2.5">
-      <p className="text-[10px] font-black uppercase tracking-widest text-texto-2 mb-0.5">{etiqueta}</p>
+      <p className="text-[12px] font-black uppercase tracking-widest text-texto-2 mb-0.5">{etiqueta}</p>
       {children}
     </div>
   )
@@ -141,7 +141,7 @@ export function FichaNarrativa({ data, profs, feats, featMet, onFeat, onPath, on
                     {s.specialization_name}
                   </Enlace>
                   {s.specialization_pokemon_type_name && (
-                    <span className="text-[10px] font-bold uppercase tracking-wide text-texto-2 shrink-0">
+                    <span className="text-[12px] font-bold uppercase tracking-wide text-texto-2 shrink-0">
                       {s.specialization_pokemon_type_name}
                     </span>
                   )}

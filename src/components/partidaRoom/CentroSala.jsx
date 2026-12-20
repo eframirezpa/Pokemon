@@ -22,9 +22,11 @@ import { siluetaDe } from '../../lib/siluetas'
 import { ladoTalla } from '../../lib/tallas'
 import Escenario from '../partida/Escenario'
 import TarjetasDm from './TarjetasDm'
+import { escenaDeCampo } from '../../lib/fondoCampo'
+import TurnoPanelDm from '../partida/TurnoPanelDm'
 
-export default function CentroSala({ setFichaNpc, actor, abrirTransferencia, aliados, attackFx, ballIcon, cambiarCapturaAuto, cambiarDanoAuto, children, counterCfg, danoAuto, efectosPorClave, golpeados, guardarPlegadas, handleCast, handleHpChange, handleNpcAttack, handleNpcHp, handleNpcRemove, handleNpcToggleHidden, handleRemove, handleToggleBall, handleToggleHidden, handleToggleSalvaje, hasPokeballs, isPhone, liveThrowTarget, onHeal, onHit, openThrowPanel, partyOculta, partyVista, plegadas, pokeballs, rondaActual, sacarEfecto, setEstadosCampo, setInspectMasterPoke, setMasterMoveInfo, setPokedexInspectId, setPokedexInspectLevel, setPokedexInspectListo, setShowNpcPicker, setShowPokedex, setTerrenoTick, setThrowTarget, startEvent, terrenoTick, throwBall, throwFx, throwing, turnoActual }) {
-  const { activeNpcs, activePokemons, background, capturaAuto, capturaFx, changeCounter, clearFight, clima, climaMeta, counters, fight, id, invocados, isMaster, personajeId, presentes, sendActivity, sendBackground, sendClima, sendFight, sendPartyUpdate, sendPrize } = useSala()
+export default function CentroSala({ setFichaNpc, actor, abrirTransferencia, aliados, attackFx, ballIcon, cambiarCapturaAuto, cambiarDanoAuto, children, counterCfg, danoAuto, efectosPorClave, golpeados, guardarPlegadas, handleCast, handleHpChange, handleNpcAttack, handleNpcHp, handleNpcRemove, handleNpcToggleHidden, handleRemove, handleToggleBall, handleToggleHidden, handleToggleSalvaje, hasPokeballs, isPhone, liveThrowTarget, onHeal, onHit, openThrowPanel, partyOculta, partyVista, plegadas, pokeballs, rondaActual, sacarEfecto, setEstadosCampo, setInspectMasterPoke, setMasterMoveInfo, setPokedexInspectId, setPokedexInspectLevel, setPokedexInspectListo, setShowIniciativa, setShowNpcPicker, setShowPokedex, setTerrenoTick, setThrowTarget, startEvent, terrenoEscena, terrenoTick, throwBall, throwFx, throwing, turnoActual }) {
+  const { activeNpcs, activePokemons, background, capturaAuto, capturaFx, changeCounter, clearFight, clima, climaMeta, counters, fight, id, iniciativa, invocados, isMaster, personajeId, presentes, sendActivity, sendBackground, sendClima, sendFight, sendPartyUpdate, sendPrize } = useSala()
   return (
     <>
       {/* Center — master panel + content + activity log */}
@@ -34,7 +36,10 @@ export default function CentroSala({ setFichaNpc, actor, abrirTransferencia, ali
             convivía con la zona de contenido de abajo, que para el master queda
             vacía (todo lo suyo es !isMaster) y aun así se llevaba el alto sobrante. */}
         {isMaster && (
-          <div className="flex-1 overflow-y-auto pb-3 pl-14">
+          // En pantalla ancha, dos columnas con su propio scroll: las criaturas
+          // a la izquierda y lo de la mesa a la derecha, siempre a la vista.
+          <div className="flex-1 min-h-0 overflow-y-auto pb-3 pl-14 lg:pb-0 lg:overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[minmax(0,1fr)]">
+          <div className="lg:overflow-y-auto lg:pb-4">
             <MasterPokemonFieldPanel
               pokemons={activePokemons}
               max={MAX_POKEMON}
@@ -67,6 +72,9 @@ export default function CentroSala({ setFichaNpc, actor, abrirTransferencia, ali
               onFicha={n => setFichaNpc({ uid: n.uid })}
               onEstados={n => setEstadosCampo({ tipo: 'npc', uid: n.uid })}
             />
+          </div>
+          <div className="lg:overflow-y-auto lg:pb-20 lg:border-l border-separador">
+            <TurnoPanelDm iniciativa={iniciativa} onAbrir={() => setShowIniciativa(true)} />
             <TerrenosMasivoPanel partidaId={id} onAfterChange={() => { sendPartyUpdate(); setTerrenoTick(t => t + 1) }} />
             <ClimaPanel partidaId={id} clima={clima} meta={climaMeta} pokemons={activePokemons} onCambio={(c, m, soloMeta) => {
               sendClima(c, m)
@@ -92,6 +100,7 @@ export default function CentroSala({ setFichaNpc, actor, abrirTransferencia, ali
               }}
               onHit={onHit} onHeal={onHeal} />
           </div>
+          </div>
         )}
 
         {/* Zona de contenido por rol — el master no la usa */}
@@ -116,7 +125,7 @@ export default function CentroSala({ setFichaNpc, actor, abrirTransferencia, ali
               turno un paso al frente. Lo del DM vuelve a ser las tarjetas de
               arriba (Escenario sabe pintarlo de pie si se le pasan enemigos/npcs). */}
           {!isMaster && (
-            <Escenario actor={fight.active ? null : actor} enemigos={[]} npcs={[]} aliados={fight.active || partyOculta ? [] : aliados} clima={clima}
+            <Escenario conFondo={!background && !escenaDeCampo({ terreno: terrenoEscena })} actor={fight.active ? null : actor} enemigos={[]} npcs={[]} aliados={fight.active || partyOculta ? [] : aliados} clima={clima}
               turnoUserId={turnoActual && !turnoActual.es_master ? turnoActual.user_id : null}
               turnoPokemonId={turnoActual?.personaje_pokemon_id ?? null}
               turnoDelDm={!!turnoActual?.es_master}

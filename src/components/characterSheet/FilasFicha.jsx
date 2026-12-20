@@ -10,7 +10,7 @@ export function InfoBox({ label, value, danger = false, green = false, red = fal
   const val = danger ? 'text-peligro' : green ? 'text-ok' : red ? 'text-peligro' : 'text-texto'
   return (
     <div className={`rounded-xl px-2 py-1.5 text-center min-w-[52px] ${box}`}>
-      <p className={`text-[10px] font-semibold uppercase leading-tight truncate ${lbl}`}>{label}</p>
+      <p className={`text-[12px] font-semibold uppercase leading-tight truncate ${lbl}`}>{label}</p>
       <p className={`text-lg font-bold tracking-[-.02em] tabular-nums leading-tight ${val}`}>{(value ?? '') === '' ? '—' : value}</p>
     </div>
   )

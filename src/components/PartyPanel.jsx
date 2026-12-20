@@ -119,7 +119,7 @@ export function PlayerCard({ char: c, pres, invId, hideHp, onCharClick, onPokemo
             <div className="relative w-[31px] h-[31px] rounded-full overflow-hidden border border-separador bg-relleno-2 flex items-center justify-center">
               {pres?.avatar_face_url
                 ? <img src={pres.avatar_face_url} alt="" className="w-full h-full object-cover" onError={e => { e.target.style.display = 'none' }} />
-                : <span className="text-[10px] font-black text-texto-2">{initials}</span>}
+                : <span className="text-[12px] font-black text-texto-2">{initials}</span>}
             </div>
           </div>
           <TerrenoPiso terreno={c.personaje_terreno} width={31} />

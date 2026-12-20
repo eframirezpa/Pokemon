@@ -255,13 +255,13 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
                     <div key={p.id_personaje_pokemon} onClick={() => setSelected(p.id_personaje_pokemon)}
                       className="relative flex flex-col items-center gap-1 p-3 rounded-xl border border-separador hover:border-tinte/60 hover:shadow transition-all bg-superficie cursor-pointer">
                       {p.pokemon_is_shiny && (
-                        <span title={i18next.t('ficha:PokemonBox.shiny')} className="absolute top-1.5 left-1/2 -translate-x-1/2 flex items-center gap-0.5 text-[10px] font-black text-aviso bg-aviso/10 border border-aviso/40 rounded-md px-1 py-0.5">
+                        <span title={i18next.t('ficha:PokemonBox.shiny')} className="absolute top-1.5 left-1/2 -translate-x-1/2 flex items-center gap-0.5 text-[11px] font-black text-aviso bg-aviso/10 border border-aviso/40 rounded-md px-1 py-0.5">
                           <Sparkles size={10} strokeWidth={2.5} /> {' '}{i18next.t('ficha:PokemonBox.shiny')}
                         </span>
                       )}
                       {editable && Number(p.pokemon_level) < 20 && (
                         <button onClick={e => { e.stopPropagation(); setExpFor(p) }} title={i18next.t('ficha:PokemonBox.subirExperiencia')}
-                          className="absolute top-1.5 right-1.5 flex items-center gap-0.5 text-[10px] font-black text-white bg-acento hover:bg-acento-hover rounded-md px-1.5 py-0.5 shadow transition-colors">
+                          className="absolute top-1.5 right-1.5 flex items-center gap-0.5 text-[11px] font-black text-white bg-acento hover:bg-acento-hover rounded-md px-1.5 py-0.5 shadow transition-colors">
                           EXP <ArrowUp size={11} strokeWidth={3} />
                         </button>
                       )}
@@ -275,7 +275,7 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
                               .catch(() => setBondOpts({ opciones: [], actual: null }))
                           }}
                           title={i18next.t('ficha:PokemonBox.editarBond')}
-                          className="absolute top-1.5 left-1.5 flex items-center gap-0.5 text-[10px] font-black text-white bg-blue-600 hover:bg-blue-700 rounded-md px-1.5 py-0.5 shadow transition-colors">
+                          className="absolute top-1.5 left-1.5 flex items-center gap-0.5 text-[11px] font-black text-white bg-blue-600 hover:bg-blue-700 rounded-md px-1.5 py-0.5 shadow transition-colors">
                           BOND <ArrowUp size={11} strokeWidth={3} />
                         </button>
                       )}
@@ -359,7 +359,7 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
                       </span>
                       {/* Procedencia: va bajo el nombre de especie, no bajo el apodo */}
                       {p.pokemon_tag && (
-                        <span className="text-[10px] font-bold uppercase tracking-wide text-texto-2 bg-relleno border border-separador rounded px-1.5 py-0.5 truncate max-w-full">
+                        <span className="text-[11px] font-bold uppercase tracking-wide text-texto-2 bg-relleno border border-separador rounded px-1.5 py-0.5 truncate max-w-full">
                           {p.pokemon_tag}
                         </span>
                       )}
@@ -369,7 +369,7 @@ export default function PokemonBox({ personajeId, partidaId = null, getConectado
                       {p.tiene_evolucion && (
                         <button type="button" onClick={e => { e.stopPropagation(); setEvoFor(p) }}
                           title={p.evolucion_lista ? i18next.t('ficha:PokemonBox.puedeEvolucionar') : i18next.t('ficha:PokemonBox.verEvoluciones')}
-                          className={`mt-1 max-w-full text-[10px] font-black uppercase tracking-wide text-white rounded px-1.5 py-1
+                          className={`mt-1 max-w-full text-[11px] font-black uppercase tracking-wide text-white rounded px-1.5 py-1
                                      bg-gradient-to-r from-red-600 to-blue-600 hover:brightness-110 transition
                                      ${p.evolucion_lista ? 'animate-evo-lista' : 'opacity-70'}`}>
                           {i18next.t('ficha:PokemonBox.evolucionar')}

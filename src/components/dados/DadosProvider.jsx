@@ -198,13 +198,13 @@ function BandejaDados({ puedeOcultar, tirando, onCerrar, onTirar }) {
           </div>
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-black uppercase text-texto-2 w-16">{i18next.t('sala:DadosProvider.cantidad')}</span>
+              <span className="text-[12px] font-black uppercase text-texto-2 w-16">{i18next.t('sala:DadosProvider.cantidad')}</span>
               <button className={btn} onClick={() => paso(setCantidad, -1, 1, 10)}>−</button>
               <span className="w-6 text-center text-white font-bold tabular-nums">{cantidad}</span>
               <button className={btn} onClick={() => paso(setCantidad, 1, 1, 10)}>+</button>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-black uppercase text-texto-2">{i18next.t('sala:DadosProvider.mod')}</span>
+              <span className="text-[12px] font-black uppercase text-texto-2">{i18next.t('sala:DadosProvider.mod')}</span>
               <button className={btn} onClick={() => paso(setMod, -1, -20, 30)}>−</button>
               <span className="w-8 text-center text-white font-bold tabular-nums">{mod > 0 ? `+${mod}` : mod}</span>
               <button className={btn} onClick={() => paso(setMod, 1, -20, 30)}>+</button>

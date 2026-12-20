@@ -236,7 +236,7 @@ export default function Equipamiento({ personajeId, onClose }) {
                           <span className="font-bold text-texto text-sm truncate">{w.weapon_type_name}</span>
                           <ProfTag prof={profs.isWeaponProf(w)} />
                         </div>
-                        <span className="text-[10px] font-bold text-texto-2 uppercase shrink-0">{w.weapon_type_dnd_category}</span>
+                        <span className="text-[12px] font-bold text-texto-2 uppercase shrink-0">{w.weapon_type_dnd_category}</span>
                       </div>
                       {w.weapon_type_description && (
                         <p className="text-xs text-texto-2 leading-relaxed mt-1">{txt(w, 'weapon_type_description')}</p>
@@ -276,7 +276,7 @@ export default function Equipamiento({ personajeId, onClose }) {
                           <span className="font-bold text-texto text-sm truncate">{a.armor_type_name}</span>
                           <ProfTag prof={profs.isArmorProf(a.armor_type_category)} />
                         </div>
-                        <span className="text-[10px] font-bold text-texto-2 uppercase shrink-0">{a.armor_type_category}</span>
+                        <span className="text-[12px] font-bold text-texto-2 uppercase shrink-0">{a.armor_type_category}</span>
                       </div>
                       {a.armor_type_description && (
                         <p className="text-xs text-texto-2 leading-relaxed mt-1">{txt(a, 'armor_type_description')}</p>
@@ -341,7 +341,7 @@ export default function Equipamiento({ personajeId, onClose }) {
               </div>
               {weaponProps(weaponInfo).length > 0 && (
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-texto-2 mb-1">{i18next.t('ficha:Equipamiento.propiedades')}</p>
+                  <p className="text-[12px] font-black uppercase tracking-widest text-texto-2 mb-1">{i18next.t('ficha:Equipamiento.propiedades')}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {weaponProps(weaponInfo).map((p, i) => (
                       <span key={i} className="text-[12px] font-bold text-texto bg-relleno border border-separador rounded px-1.5 py-0.5">{p.name}</span>

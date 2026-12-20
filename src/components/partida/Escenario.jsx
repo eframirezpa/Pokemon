@@ -4,7 +4,8 @@ import i18next from 'i18next'
 import { Smartphone, Minimize2, Maximize2 } from 'lucide-react'
 import { PokemonHpCard, NpcHpCard } from './PokemonHpCard'
 import { POKEBALL_SPRITE, hpPct, hpColor } from '../../lib/partidaShared'
-import { TypeBadge, MysteryMark } from './TypeBadge'
+import { TypeBadge } from './TypeBadge'
+import Silueta from './Silueta'
 import NumerosFlotantes from '../NumerosFlotantes'
 import { EstadosChips, EstadosAro } from '../EstadosControl'
 import FlechaTurno from './FlechaTurno'
@@ -37,7 +38,7 @@ function Placa({ nombre, nivel = null, pct = null, oculto = false, ancho, childr
       </div>
       {pct != null && (
         <div className="flex items-center gap-1 mt-0.5">
-          <span className="text-[10px] font-extrabold tracking-[.04em] text-[#FFD60A]">HP</span>
+          <span className="text-[12px] font-extrabold tracking-[.04em] text-[#FFD60A]">HP</span>
           {oculto ? <span className="text-[12px] font-bold text-texto-2">???</span> : (
             <div className="flex-1 h-1.5 bg-pista rounded-full overflow-hidden">
               <div className="h-full transition-all duration-500" style={{ width: `${pct}%`, backgroundColor: hpColor(pct) }} />
@@ -74,7 +75,7 @@ function Enemigo({ p, lado, efectos, ronda, golpeado, onPokeball, ballSprite, on
         <span className="fig-plataforma" aria-hidden />
         {oculto ? (
           <div className="fig-sprite rounded-full bg-relleno grid place-items-center" style={{ width: px * 0.8, height: px * 0.8 }}>
-            <MysteryMark />
+            <Silueta uid={p.uid} />
           </div>
         ) : (
           <img src={p.sprite} alt={p.name} draggable={false} width={px} height={px}
@@ -125,7 +126,7 @@ function Npc({ n, lado, efectos, ronda, golpeado }) {
       <div className="relative grid place-items-center" style={{ width: px, height: px }}>
         <span className="fig-plataforma" aria-hidden />
         {oculto ? (
-          <div className="fig-sprite rounded-full bg-relleno grid place-items-center" style={{ width: px * 0.85, height: px * 0.85 }}><MysteryMark /></div>
+          <div className="fig-sprite rounded-full bg-relleno grid place-items-center" style={{ width: px * 0.85, height: px * 0.85 }}><Silueta uid={n.uid} /></div>
         ) : (
           <img src={`/avatars/${n.avatar}`} alt={n.name} draggable={false} width={px} height={px}
             className="fig-sprite object-cover rounded-full bg-relleno" onError={e => { e.currentTarget.style.opacity = '0.2' }} />
@@ -253,12 +254,13 @@ function ParejaCelular({ a, enTurno, efectosPorClave, ronda, golpeados }) {
  * abajo (son los que se pueden controlar): aquí se les deja el hueco.
  *
  *   actor              — quién sale al óvalo en este turno (lib/actorTurno.js)
- *   enemigos / npcs    — el campo del DM (lo oculto sale como "?", sin delatar la forma)
+ *   enemigos / npcs    — el campo del DM (lo oculto sale como una silueta genérica)
  *   aliados            — [{ id, userId, nombre, avatar, hp, hpMax, estados, pokemon: { id, nombre, sprite, talla, hp, hpMax, estados } }]
  *   turnoUserId        — de quién es el turno (null sin combate)
  *   turnoPokemonId     — si en ese turno juega su Pokémon, cuál
  *   efectosPorClave    — efectos con duración por objetivo
  *   golpeados          — Set de claves que acaban de recibir un golpe
+ *   conFondo           — false si detrás ya hay un terreno o la imagen de un evento
  *   resumido / onResumido — el campo del DM como iconos apilados a la derecha
  *                        (para cuando hay muchos, sobre todo en el celular);
  *                        tocar un icono abre su tarjeta
@@ -266,7 +268,7 @@ function ParejaCelular({ a, enTurno, efectosPorClave, ronda, golpeados }) {
 export default function Escenario({ actor = null, enemigos = [], npcs = [], aliados = [], clima = null, turnoUserId = null, turnoPokemonId = null, turnoDelDm = false,
                                     efectosPorClave = {}, ronda = null, golpeados = new Set(), huecoPropio = true,
                                     esCelular = false, onPokeball = null, ballSprite = null, onPokedex = null, capturaUid = null,
-                                    resumido = false, onResumido = null }) {
+                                    resumido = false, onResumido = null, conFondo = true }) {
   // Resumido: qué tarjetas están abiertas (el resto, solo el icono)
   const [abiertas, setAbiertas] = useState(() => new Set())
   const abrir = (k) => (plegar) => setAbiertas(s => {
@@ -301,7 +303,7 @@ export default function Escenario({ actor = null, enemigos = [], npcs = [], alia
 
   return (
     <>
-      <div className="escenario-fondo" data-clima={clima || undefined} aria-hidden />
+      {conFondo && <div className="escenario-fondo" data-clima={clima || undefined} aria-hidden />}
       <EntradaTurno actor={actor} lugar={{ ...l, arriba: l.arriba - 56 }} />
       {/* Resumir o desplegar el campo del DM */}
       {totalEnemigos > 0 && onResumido && (

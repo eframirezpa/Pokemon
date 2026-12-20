@@ -7,7 +7,9 @@
     "noProf": "not prof",
     "dano": "Damage",
     "rango": "Range",
-    "manos": "Hands"
+    "manos": "Hands",
+    "atacar": "Attack",
+    "atacarCon": "Attack with {{arma}}"
   },
   "EditarPersonajeModal": {
     "noSePudoAgregar": "Could not add the feat",

@@ -54,8 +54,8 @@ export function EstadosChips({ estados, size = 'normal', iconPx }) {
 /** El botón que abre el selector: una carita, del tamaño exacto que se le pida. */
 export function EstadoTrigger({ size = 22, onClick, title = 'Estados' }) {
   return (
-    <button onClick={onClick} title={title}
-      className="flex items-center justify-center rounded-full bg-relleno border border-separador
+    <button onClick={onClick} title={title} aria-label={title}
+      className="toque flex items-center justify-center rounded-full bg-relleno border border-separador
                  hover:border-tinte hover:bg-relleno-2 transition-colors shrink-0 text-amber-400"
       style={{ width: size, height: size, fontSize: Math.round(size * 0.62), lineHeight: 1 }}>
       ☣

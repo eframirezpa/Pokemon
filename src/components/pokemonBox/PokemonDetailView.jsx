@@ -176,7 +176,7 @@ export function PokemonDetailView({ personajeId, idpp, endpoint, master = false,
               {genero === 'Female' && <Venus size={18} className="text-pink-500" strokeWidth={2.5} />}
               {genero === 'Male' && <Mars size={18} className="text-blue-500" strokeWidth={2.5} />}
               {d.pokemon_is_shiny && (
-                <span title={i18next.t('ficha:PokemonDetailView.shiny')} className="flex items-center gap-0.5 text-[10px] font-black text-aviso bg-aviso/10 border border-aviso/40 rounded-md px-1.5 py-0.5">
+                <span title={i18next.t('ficha:PokemonDetailView.shiny')} className="flex items-center gap-0.5 text-[12px] font-black text-aviso bg-aviso/10 border border-aviso/40 rounded-md px-1.5 py-0.5">
                   <Sparkles size={11} strokeWidth={2.5} /> {' '}{i18next.t('ficha:PokemonDetailView.shiny')}
                 </span>
               )}
@@ -250,7 +250,7 @@ export function PokemonDetailView({ personajeId, idpp, endpoint, master = false,
                   <div key={k} title={esProf ? i18next.t('ficha:PokemonDetailView.proficienteEnSuTirada') : undefined}
                     className={`flex flex-col items-center px-2 py-0.5 rounded-lg border ${
                       esProf ? 'bg-ok/15 border-ok/70' : 'border-transparent'}`}>
-                    <span className={`text-[10px] font-black ${esProf ? 'text-ok' : 'text-tinte'}`}>{lbl}</span>
+                    <span className={`text-[12px] font-black ${esProf ? 'text-ok' : 'text-tinte'}`}>{lbl}</span>
                     <span className="text-base font-bold text-texto leading-tight">{statVal(k)}</span>
                     <span className="text-xs text-texto-2">{fmtSign(modOf(k))}</span>
                   </div>
@@ -259,33 +259,33 @@ export function PokemonDetailView({ personajeId, idpp, endpoint, master = false,
             </div>
             <div className="px-4 py-2 flex justify-around items-stretch">
               <div className="flex flex-col items-center">
-                <span className="text-[10px] font-black text-tinte">EXH</span>
+                <span className="text-[12px] font-black text-tinte">EXH</span>
                 <span className="text-base font-bold text-texto leading-tight">{d.personaje_pokemon_exahust_lvl}</span>
               </div>
               <div className="flex flex-col items-center justify-center rounded-lg px-2 bg-ok/15">
-                <span className="text-[10px] font-black text-ok">DSTS</span>
+                <span className="text-[12px] font-black text-ok">DSTS</span>
                 <span className="text-base font-bold text-ok leading-tight">{d.personaje_pokemon_dsts}</span>
               </div>
               <div className="flex flex-col items-center justify-center rounded-lg px-2 bg-tinte/15">
-                <span className="text-[10px] font-black text-peligro">DSTF</span>
+                <span className="text-[12px] font-black text-peligro">DSTF</span>
                 <span className="text-base font-bold text-peligro leading-tight">{d.personaje_pokemon_dstf}</span>
               </div>
               <div className="flex flex-col items-center">
-                <span className="text-[10px] font-black text-tinte">STAB</span>
+                <span className="text-[12px] font-black text-tinte">STAB</span>
                 <span className="text-base font-bold text-texto leading-tight">{fmtSign(stab)}</span>
               </div>
               <div className="flex flex-col items-center">
-                <span className="text-[10px] font-black text-tinte">PROF</span>
+                <span className="text-[12px] font-black text-tinte">PROF</span>
                 <span className="text-base font-bold text-texto leading-tight">{fmtSign(prof)}</span>
               </div>
               <div className="flex flex-col items-center">
-                <span className="text-[10px] font-black text-tinte">AC</span>
+                <span className="text-[12px] font-black text-tinte">AC</span>
                 <span className="text-base font-bold text-texto leading-tight">{d.personaje_pokemon_ac}</span>
               </div>
               {/* SR: el rango de la especie. Sin signo, que no es un bono: llega
                   como "13" o como fracción ("1/2"). */}
               <div className="flex flex-col items-center">
-                <span className="text-[10px] font-black text-tinte">SR</span>
+                <span className="text-[12px] font-black text-tinte">SR</span>
                 <span className="text-base font-bold text-texto leading-tight">{d.pokemon_sr ?? '—'}</span>
               </div>
             </div>
@@ -308,7 +308,7 @@ export function PokemonDetailView({ personajeId, idpp, endpoint, master = false,
                     <p className={ruta ? 'bg-blue-100 border border-blue-300 rounded px-1.5 py-0.5 inline-flex items-center gap-1.5' : ''}>
                       <span className="font-bold text-tinte">{i18next.t('ficha:PokemonDetailView.vinculo')}</span> {d.bond_name}
                       {ruta && (
-                        <span className="text-[10px] font-black text-blue-700 uppercase tracking-wide"
+                        <span className="text-[12px] font-black text-blue-700 uppercase tracking-wide"
                           title={i18next.t('ficha:PokemonDetailView.vinculoMejoradoPorTu', { ruta })}>
                           {i18next.t('ficha:PokemonDetailView.porPath', { ruta })}
                         </span>

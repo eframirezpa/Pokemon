@@ -42,7 +42,7 @@ export function AuraInspirado({ size }) {
 export function InspiradoInfoButton({ size, onClick, overlay = true }) {
   return (
     <button onClick={onClick} title={i18next.t('sala:InspiradoAura.estasInspirado')}
-      className={`${overlay ? 'absolute bottom-full mb-1 left-1/2 -translate-x-1/2 z-10' : 'shrink-0'}
+      className={`${overlay ? 'absolute bottom-full mb-1 left-1/2 -translate-x-1/2 z-10' : 'toque shrink-0'}
                  flex items-center justify-center rounded-full bg-amber-500 text-gray-900
                  border border-amber-300 shadow hover:bg-amber-400 transition-colors`}
       style={{ width: size, height: size }}>

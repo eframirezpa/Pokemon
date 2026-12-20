@@ -17,10 +17,11 @@ export default function ListaMovimientos({ attackBonos, bloqueo, castDisabled, m
           const pp = Number(m.personaje_pokemon_moves_current_pp) || 0
           const disabled = !unlimited && pp <= 0
           return (
-            <div key={i} className="flex items-center justify-between gap-2 bg-superficie rounded-lg px-2 py-1.5">
+            <div key={i} className="flex items-center justify-between gap-2 bg-superficie rounded-lg pl-2.5 pr-1.5 py-1.5">
+              <div className="min-w-0">
               <div className="flex items-center gap-2 min-w-0">
                 <button onClick={() => setMoveInfo(m)} title={i18next.t('sala:ListaMovimientos.verDetalleDelMovimiento')}
-                  className="text-white text-xs font-medium truncate underline decoration-dotted decoration-gray-400 underline-offset-2 hover:text-tinte transition-colors">
+                  className="toque text-white text-[13px] font-medium underline decoration-dotted decoration-gray-400 underline-offset-2 hover:text-tinte transition-colors">
                   {m.move_name}
                 </button>
                 {/* Recordatorio de que este movimiento tiene un bono
@@ -34,28 +35,26 @@ export default function ListaMovimientos({ attackBonos, bloqueo, castDisabled, m
                 <span className="text-[12px] font-bold text-white rounded px-1.5 py-0.5 shrink-0"
                   style={{ backgroundColor: MOVE_TYPE_COLORS[m.move_type] || '#9CA3AF' }}>{m.move_type}</span>
               </div>
+              {/* Rango y duración, debajo del nombre: así el nombre se lee entero */}
+              <p className="mt-0.5 text-[12px] text-texto-2 truncate">{[m.move_range, m.move_duration].filter(Boolean).join(' · ') || '—'}</p>
+              </div>
               <div className="flex items-center gap-2 shrink-0">
                 {/* Lápiz pegado a los PP. Struggle no lo lleva: sus PP son ilimitados */}
                 <div className="flex items-center gap-1 shrink-0">
                   {!unlimited && (
-                    <button onClick={() => onManagePP?.(m)} title={i18next.t('sala:ListaMovimientos.gestionDePp')}
-                      className="shrink-0 text-texto-2 hover:text-tinte transition-colors">
+                    <button onClick={() => onManagePP?.(m)} title={i18next.t('sala:ListaMovimientos.gestionDePp')} aria-label={i18next.t('sala:ListaMovimientos.gestionDePp')}
+                      className="toque shrink-0 text-texto-2 hover:text-tinte transition-colors">
                       <Pencil size={13} />
                     </button>
                   )}
-                  <span className={`text-[10px] font-black tabular-nums ${disabled ? 'text-tinte' : 'text-texto'}`}>
+                  <span className={`text-[12px] font-black tabular-nums ${disabled ? 'text-tinte' : 'text-texto'}`}>
                     <Sigla>PP</Sigla> {unlimited ? '∞' : `${pp}/${maxPP}`}
                   </span>
                 </div>
                 <button onClick={() => onCastRequest?.(m)} disabled={disabled || castDisabled || !!bloqueo} title={bloqueo || i18next.t('sala:ListaMovimientos.lanzar')}
-                  className="shrink-0 flex items-center justify-center text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed h-7 px-2.5 rounded-full text-[12px] font-semibold transition-colors">
+                  className="shrink-0 flex items-center justify-center text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed toque h-9 px-3.5 rounded-full text-[13px] font-semibold transition-colors">
                   {i18next.t('sala:ListaMovimientos.lanzar')}
                 </button>
-                {/* Rango y duración del movimiento */}
-                <div className="w-[5.25rem] text-left leading-tight">
-                  <p className="text-[11px] text-texto-2 truncate" title={m.move_range || ''}>{m.move_range || '—'}</p>
-                  <p className="text-[11px] text-texto-2 truncate" title={m.move_duration || ''}>{m.move_duration || '—'}</p>
-                </div>
               </div>
             </div>
           )
@@ -66,7 +65,7 @@ export default function ListaMovimientos({ attackBonos, bloqueo, castDisabled, m
           <div key={`pasiva-${p.ability_id}`} className="flex items-center justify-between gap-2 bg-purple-900/30 border border-purple-700/40 rounded-lg px-2 py-1.5">
             <div className="flex items-center gap-2 min-w-0">
               <button onClick={() => setAbilityInfo(p)} title={i18next.t('sala:ListaMovimientos.verDetalleDeLa')}
-                className="text-white text-xs font-medium truncate underline decoration-dotted decoration-gray-400 underline-offset-2 hover:text-tinte transition-colors">
+                className="toque text-white text-[13px] font-medium underline decoration-dotted decoration-gray-400 underline-offset-2 hover:text-tinte transition-colors">
                 {p.ability_name}
               </button>
               <span className="text-[12px] font-bold text-white rounded px-1.5 py-0.5 shrink-0"

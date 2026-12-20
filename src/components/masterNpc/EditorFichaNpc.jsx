@@ -95,7 +95,7 @@ export default function EditorFichaNpc({ ficha, setFicha, skillsList, hpRango = 
             return (
               <div key={k} className="border border-separador rounded-xl px-2.5 py-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black text-texto">{k.toUpperCase()}</span>
+                  <span className="text-[12px] font-black text-texto">{k.toUpperCase()}</span>
                   <span className={`text-[12px] font-bold ${e.mod < 0 ? 'text-tinte' : 'text-ok'}`}>{signo(e.mod)}</span>
                 </div>
                 <input inputMode="numeric" value={ficha.stats[k]} onChange={ev => setStat(k, soloNumero(ev.target.value))}

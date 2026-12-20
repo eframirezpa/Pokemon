@@ -19,7 +19,7 @@ export default function FilaObjetivo({ nombre, sub, cur, max, deshabilitado, mot
         </div>
       </div>
       {extra}
-      {Number(cur) <= 0 && cur != null && <span className="text-[10px] font-black uppercase text-tinte shrink-0">{i18next.t('ficha:FilaObjetivo.debilitado')}</span>}
+      {Number(cur) <= 0 && cur != null && <span className="text-[12px] font-black uppercase text-tinte shrink-0">{i18next.t('ficha:FilaObjetivo.debilitado')}</span>}
     </button>
   )
 }

@@ -998,3 +998,12 @@ body {
   100% { transform: translateX(60vw) skewX(-8deg); opacity: 0; }
 }
 .animate-rotulo-largo { animation: rotulo-cruza-largo 5s cubic-bezier(.2, .8, .2, 1) forwards; }
+
+/* ── Zona táctil ─────────────────────────────────────────────────────────────
+   Agranda a 40 px lo que responde al dedo sin cambiar cómo se ve el control.
+   No usar en elementos con position absolute/fixed: los volvería relative. */
+.toque { position: relative; }
+.toque::after {
+  content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: max(100%, 40px); height: max(100%, 40px);
+}

@@ -48,7 +48,7 @@ export function ClimaPanel({ partidaId, clima, meta = null, pokemons = [], onCam
             return (
               <button key={c.clave} onClick={() => poner(c.clave)} disabled={busy}
                 title={activo ? i18next.t('sala:ClimaPanel.quitarElClima') : c.reglas.join(' ')}
-                className={`flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-lg border transition-colors disabled:opacity-40 ${
+                className={`flex items-center gap-1 text-xs font-bold px-2.5 h-9 rounded-lg border transition-colors disabled:opacity-40 ${
                   activo ? 'text-texto border-transparent' : 'text-texto border-separador bg-elevada hover:bg-relleno-2'}`}
                 style={activo ? { backgroundColor: c.color } : undefined}>
                 <span aria-hidden>{c.icono}</span> {c.nombre}

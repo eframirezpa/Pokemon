@@ -11,7 +11,7 @@ export default function BarraHP({ valor, max, numeros = false, delgada = false, 
   const color = pct <= 20 ? 'bg-peligro' : pct <= 50 ? 'bg-[#FFCC00]' : 'bg-ok'
   return (
     <div className={`flex items-center gap-1.5 ${className}`}>
-      {etiqueta && <small className="text-[10px] font-extrabold tracking-[.04em] text-[#8A6100] [.modo-oscuro_&]:text-[#FFD60A]">HP</small>}
+      {etiqueta && <small className="text-[12px] font-extrabold tracking-[.04em] text-[#8A6100] [.modo-oscuro_&]:text-[#FFD60A]">HP</small>}
       <div className={`flex-1 rounded-full bg-pista overflow-hidden ${delgada ? 'h-[5px]' : 'h-2'}`}
         role="meter" aria-label={t('ui.puntosGolpe')} aria-valuemin={0} aria-valuemax={max} aria-valuenow={valor}>
         <div className={`h-full rounded-full transition-[width] duration-500 ${color}`} style={{ width: `${pct}%` }} />

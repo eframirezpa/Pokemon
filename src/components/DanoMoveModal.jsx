@@ -205,7 +205,7 @@ export default function DanoMoveModal({ move, nivel, stats = [], critico = false
           {/* Power para el modificador, si no vino de la fórmula */}
           {hayQueElegir && (
             <div className="flex flex-wrap items-center justify-center gap-1.5">
-              <span className="text-[10px] font-black uppercase tracking-widest text-texto-2">{i18next.t('sala:DanoMoveModal.move')}</span>
+              <span className="text-[12px] font-black uppercase tracking-widest text-texto-2">{i18next.t('sala:DanoMoveModal.move')}</span>
               {powers.map(p => (
                 <button key={p} onClick={() => setPowerSel(p)}
                   className={`rounded-lg px-2 py-1 text-[12px] font-bold transition-colors ${
@@ -262,7 +262,7 @@ export default function DanoMoveModal({ move, nivel, stats = [], critico = false
                 <span className="text-texto-2 text-sm">+</span>
                 <span title={i18next.t('sala:DanoMoveModal.stabElMovimientoEs')}
                   className="h-10 px-2 rounded-xl border-2 border-emerald-500/60 text-emerald-200 flex flex-col items-center justify-center leading-none">
-                  <span className="text-[10px] font-black tracking-widest">STAB</span>
+                  <span className="text-[12px] font-black tracking-widest">STAB</span>
                   <span className="text-sm tabular-nums">{signo(stabN)}</span>
                 </span>
               </>
@@ -272,7 +272,7 @@ export default function DanoMoveModal({ move, nivel, stats = [], critico = false
                 <span className="text-texto-2 text-sm">+</span>
                 <span title={rutaTitulo}
                   className="h-10 px-2 rounded-xl border-2 border-violet-500/60 text-violet-200 flex flex-col items-center justify-center leading-none">
-                  <span className="text-[10px] font-black tracking-widest">RUTA</span>
+                  <span className="text-[12px] font-black tracking-widest">RUTA</span>
                   <span className="text-sm tabular-nums">{signo(rutaN)}</span>
                 </span>
               </>

@@ -1,12 +1,18 @@
 import { useState } from 'react'
 import i18next from 'i18next'
-import { SkipForward, ChevronRight } from 'lucide-react'
+import { SkipForward, ChevronRight, RotateCcw } from 'lucide-react'
 import { API_BASE_URL } from '../api'
 
 function spriteUrl(src) {
   if (!src) return null
   return src.startsWith('http') ? src : `${API_BASE_URL}${src}`
 }
+
+// El video se ve entero una vez por dispositivo; después hay un botón para
+// repetirlo. Cambiar la clave hace que un video nuevo vuelva a salir.
+const INTRO_VISTO = 'intro_visto.vastara'
+const introVisto = () => { try { return localStorage.getItem(INTRO_VISTO) === '1' } catch { return false } }
+const marcarIntro = () => { try { localStorage.setItem(INTRO_VISTO, '1') } catch { /* sin almacenamiento */ } }
 
 export default function PartidaPresentacion({ partida, onFinish }) {
   const slides = [
@@ -22,13 +28,19 @@ export default function PartidaPresentacion({ partida, onFinish }) {
   // reproductor quede en su propio chunk y no pese en la carga de la partida.
   const [Intro, setIntro] = useState(null)
 
+  const [visto] = useState(introVisto)
+
+  const abrirIntro = () => import('./IntroVideos')
+    .then(m => setIntro(() => m.default))
+    .catch(() => onFinish())   // sin reproductor, se entra igual
+  // Si el video no cargó no cuenta como visto: la próxima vez se intenta de nuevo
+  const alTerminarIntro = ({ fallo = false } = {}) => { if (!fallo) marcarIntro(); onFinish() }
+
   const goTo = (next) => {
     setVisible(false)
     setTimeout(() => {
       if (next >= slides.length) {
-        import('./IntroVideos')
-          .then(m => setIntro(() => m.default))
-          .catch(() => onFinish())   // sin reproductor, se entra igual
+        if (visto) onFinish(); else abrirIntro()
         return
       }
       setCurrent(next)
@@ -36,7 +48,7 @@ export default function PartidaPresentacion({ partida, onFinish }) {
     }, 400)
   }
 
-  if (Intro) return <Intro onFinish={onFinish} />
+  if (Intro) return <Intro onFinish={alTerminarIntro} />
 
   const slide = slides[current]
   const url   = spriteUrl(slide.sprite)
@@ -96,6 +108,12 @@ export default function PartidaPresentacion({ partida, onFinish }) {
             : <>{i18next.t('sala:PartidaPresentacion.entrarALaPartida')}</>
           }
         </button>
+        {visto && (
+          <button onClick={abrirIntro}
+            className="-mt-1 h-10 px-4 rounded-full flex items-center gap-1.5 text-sm font-semibold text-white/85 hover:text-white hover:bg-white/10 transition-colors">
+            <RotateCcw size={15} /> {i18next.t('sala:PartidaPresentacion.verDeNuevo')}
+          </button>
+        )}
       </div>
     </div>
   )

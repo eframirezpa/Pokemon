@@ -149,9 +149,9 @@ export default function EdicionJugadoresPanel({ partidaId, presentes = [], party
   return (
     <div className="shrink-0 px-4 pt-3">
       <button onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between gap-1.5 py-2 bg-superficie hover:bg-relleno-2
+        className="w-full min-h-10 flex items-center justify-between gap-1.5 px-3 py-2 bg-superficie hover:bg-relleno-2
                    border border-separador text-texto text-xs font-semibold rounded-xl transition-colors">
-        <span>{i18next.t('sala:EdicionJugadoresPanel.edicionDeJugadoresStats')}</span>
+        <span className="text-left">{i18next.t('sala:EdicionJugadoresPanel.edicionDeJugadoresStats')}</span>
         <ChevronDown size={15} className={`transition-transform shrink-0 ${open ? 'rotate-180' : ''}`} />
       </button>
 
@@ -179,8 +179,8 @@ export default function EdicionJugadoresPanel({ partidaId, presentes = [], party
                 <div className="flex items-center gap-3 flex-wrap justify-end">
                   <SelectTerreno value={datos?.terreno} terrenos={terrenos} disabled={!datos}
                     onChange={t => ponerTerreno('personaje', p.personaje_id, null, t)} />
-                  <label className="flex items-center gap-1.5 cursor-pointer select-none">
-                    <span className="text-[10px] font-bold text-texto-2 uppercase">{i18next.t('sala:EdicionJugadoresPanel.editable')}</span>
+                  <label className="flex items-center gap-1.5 min-h-9 cursor-pointer select-none">
+                    <span className="text-[12px] font-bold text-texto-2 uppercase">{i18next.t('sala:EdicionJugadoresPanel.editable')}</span>
                     <button onClick={() => toggle(p.personaje_id)} disabled={saving === `${p.personaje_id}-editable`}
                       className={`w-5 h-5 rounded-[5px] border-2 flex items-center justify-center transition-colors disabled:opacity-50 ${
                         on ? 'bg-ok border-ok' : 'border-separador bg-elevada'}`}
@@ -188,8 +188,8 @@ export default function EdicionJugadoresPanel({ partidaId, presentes = [], party
                       {on && <Check size={13} className="text-white" strokeWidth={3} />}
                     </button>
                   </label>
-                  <label className="flex items-center gap-1.5 cursor-pointer select-none">
-                    <span className="text-[10px] font-bold text-texto-2 uppercase">{i18next.t('sala:EdicionJugadoresPanel.centroPokemon')}</span>
+                  <label className="flex items-center gap-1.5 min-h-9 cursor-pointer select-none">
+                    <span className="text-[12px] font-bold text-texto-2 uppercase">{i18next.t('sala:EdicionJugadoresPanel.centroPokemon')}</span>
                     <button onClick={() => toggleCentro(p.personaje_id)} disabled={saving === `${p.personaje_id}-centro`}
                       className={`w-5 h-5 rounded-[5px] border-2 flex items-center justify-center transition-colors disabled:opacity-50 ${
                         cen ? 'bg-ok border-ok' : 'border-separador bg-elevada'}`}
@@ -197,8 +197,8 @@ export default function EdicionJugadoresPanel({ partidaId, presentes = [], party
                       {cen && <Check size={13} className="text-white" strokeWidth={3} />}
                     </button>
                   </label>
-                  <label className="flex items-center gap-1.5 cursor-pointer select-none">
-                    <span className="text-[10px] font-bold text-texto-2 uppercase">{i18next.t('sala:EdicionJugadoresPanel.inspirado')}</span>
+                  <label className="flex items-center gap-1.5 min-h-9 cursor-pointer select-none">
+                    <span className="text-[12px] font-bold text-texto-2 uppercase">{i18next.t('sala:EdicionJugadoresPanel.inspirado')}</span>
                     <button onClick={() => toggleInspirado(p.personaje_id)} disabled={saving === `${p.personaje_id}-inspirado`}
                       className={`w-5 h-5 rounded-[5px] border-2 flex items-center justify-center transition-colors disabled:opacity-50 ${
                         insp ? 'bg-acento border-tinte' : 'border-separador bg-elevada'}`}

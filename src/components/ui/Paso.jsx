@@ -8,12 +8,12 @@ export default function Paso({ onMenos, onMas, puedeMenos = true, puedeMas = tru
   return (
     <div className={`inline-flex rounded-lg bg-relleno overflow-hidden divide-x divide-separador ${className}`}>
       <button type="button" onClick={onMenos} disabled={!puedeMenos} aria-label={etiquetaMenos}
-        className={`w-10 h-[30px] grid place-items-center transition-colors hover:bg-relleno disabled:opacity-35
+        className={`w-11 h-10 grid place-items-center transition-colors hover:bg-relleno disabled:opacity-35
                     ${neutro ? 'text-texto' : 'text-peligro'}`}>
         <Minus size={16} strokeWidth={2.4} />
       </button>
       <button type="button" onClick={onMas} disabled={!puedeMas} aria-label={etiquetaMas}
-        className={`w-10 h-[30px] grid place-items-center transition-colors hover:bg-relleno disabled:opacity-35
+        className={`w-11 h-10 grid place-items-center transition-colors hover:bg-relleno disabled:opacity-35
                     ${neutro ? 'text-texto' : 'text-ok'}`}>
         <Plus size={16} strokeWidth={2.4} />
       </button>

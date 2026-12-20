@@ -42,7 +42,7 @@ export default function VentanasAtaque({ ataque }) {
                 <p className="text-[12px] text-texto-2 truncate">{gpMove.move_name}</p>
               </div>
               <button onClick={() => setGpMove(null)} disabled={gpBusy}
-                className="text-texto-2 hover:text-white shrink-0 disabled:opacity-40"><X size={16} /></button>
+                aria-label={i18next.t('sala:CombatePanel.cerrar')} className="toque text-texto-2 hover:text-white shrink-0 disabled:opacity-40"><X size={18} /></button>
             </div>
             <div className="px-4 py-3 space-y-3">
               {[
@@ -50,7 +50,7 @@ export default function VentanasAtaque({ ataque }) {
                 ['PP actuales', gpCur, (n) => setGpCur(Math.max(0, Math.min(gpMax, n)))],
               ].map(([label, valor, set]) => (
                 <div key={label} className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-black text-texto-2 uppercase">{label}</span>
+                  <span className="text-[12px] font-black text-texto-2 uppercase">{label}</span>
                   <div className="flex items-center gap-2 shrink-0">
                     <button onClick={() => set(valor - 1)} disabled={gpBusy || valor <= 0}
                       className="w-7 h-7 rounded-lg bg-elevada hover:bg-acento-hover disabled:opacity-30 flex items-center justify-center text-white transition-colors">
@@ -147,7 +147,7 @@ export default function VentanasAtaque({ ataque }) {
                   <p className="text-[12px] text-texto-2 truncate">{ppMove.move_name}</p>
                 </div>
                 <button onClick={() => { setPpMove(null); setObjetivosLanzamiento(null); setObjetivoLanzado(null) }}
-                  className="text-texto-2 hover:text-white shrink-0 disabled:opacity-40"><X size={16} /></button>
+                  aria-label={i18next.t('sala:CombatePanel.cerrar')} className="toque text-texto-2 hover:text-white shrink-0 disabled:opacity-40"><X size={18} /></button>
               </div>
               <div className="px-4 py-4">
                 <div className="flex items-center justify-center gap-3">

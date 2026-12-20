@@ -142,7 +142,7 @@ export default [
     bloques: [
       { lista: [
         '**Campana**: reúne lo que espera tu decisión —ataques de jugadores por resolver y experiencia por repartir— con un contador.',
-        '**Deshacer**: revierte tu último cambio de vida o de estado (hasta 10). Varios toques seguidos sobre el mismo objetivo cuentan como uno.',
+        '**Deshacer**: revierte tu último cambio de vida o de estado, y devuelve a quien quitaste del campo (hasta 10). Varios toques seguidos sobre el mismo objetivo cuentan como uno.',
       ] },
     ],
     ver: ['dm-captura'],

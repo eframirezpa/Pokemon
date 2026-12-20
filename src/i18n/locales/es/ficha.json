@@ -7,7 +7,9 @@
     "noProf": "no prof",
     "dano": "Daño",
     "rango": "Rango",
-    "manos": "Manos"
+    "manos": "Manos",
+    "atacar": "Atacar",
+    "atacarCon": "Atacar con {{arma}}"
   },
   "EditarPersonajeModal": {
     "noSePudoAgregar": "No se pudo agregar el rasgo",

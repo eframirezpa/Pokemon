@@ -7,7 +7,7 @@ import { claveCampo } from '../lib/efectos'
 
 export function useEstadosCampo({
   anotarDeshacer, id, npcsVivos, pokemonsVivos, sendActivity, sendFxMesa, updateNpc,
-  updatePokemon, combate,
+  updatePokemon, combate, uidActual,
 }) {
   const [estadosCampo, setEstadosCampo] = useState(null) // { tipo: 'pokemon'|'npc', uid }
   const entidadCampo = (tipo, uid) => (tipo === 'pokemon' ? pokemonsVivos.current : npcsVivos.current).find(x => x.uid === uid)
@@ -31,7 +31,7 @@ export function useEstadosCampo({
     if ((r.texto || null) !== previo.texto) {
       anotarDeshacer({
         clave: `estado-${tipo}-${uid}`, texto: `el cambio de estado de ${ent.hidden ? 'un objetivo oculto' : ent.name}`,
-        revertir: () => guardarEstadoCampo(tipo, uid, previo),
+        revertir: () => guardarEstadoCampo(tipo, uidActual(uid), previo),
       })
     }
     if (!ent.hidden) {

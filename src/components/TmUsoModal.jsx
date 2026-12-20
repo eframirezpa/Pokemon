@@ -120,7 +120,7 @@ export default function TmUsoModal({ personajeId, item, onAprendido, onClose }) 
                           </span>
                           {p.debe_olvidar && (
                             <span title={i18next.t('ficha:TmUsoModal.yaTiene4Movimientos')}
-                              className="shrink-0 text-[10px] font-black uppercase text-tinte bg-tinte/10 border border-tinte/40 rounded px-1.5 py-0.5">
+                              className="shrink-0 text-[12px] font-black uppercase text-tinte bg-tinte/10 border border-tinte/40 rounded px-1.5 py-0.5">
                               4/4
                             </span>
                           )}
@@ -149,7 +149,7 @@ export default function TmUsoModal({ personajeId, item, onAprendido, onClose }) 
                       <span className="text-sm font-bold text-white truncate">{m.move_name}</span>
                       <span className="flex items-center gap-2 shrink-0">
                         {m.move_type && <span className="text-[12px] text-texto-2">{m.move_type}</span>}
-                        {activo && <span className="text-[10px] font-black uppercase text-tinte">{i18next.t('ficha:TmUsoModal.olvidar')}</span>}
+                        {activo && <span className="text-[12px] font-black uppercase text-tinte">{i18next.t('ficha:TmUsoModal.olvidar')}</span>}
                       </span>
                     </button>
                   )

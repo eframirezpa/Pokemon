@@ -17,7 +17,7 @@ export default function StatsYSkills({ featFx, setStat, skillFlagsEff, skillMod,
             return (
               <div key={k} className="border border-separador rounded-xl px-2.5 py-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black text-texto">{lbl}</span>
+                  <span className="text-[12px] font-black text-texto">{lbl}</span>
                   <span className={`text-[12px] font-bold ${mod < 0 ? 'text-tinte' : 'text-ok'}`}>{fmtMod(mod)}</span>
                 </div>
                 <input type="number" min={0} value={statShown(k)}

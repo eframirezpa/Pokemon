@@ -41,7 +41,7 @@ export function MasterSendMessage({ onSend, compact = false }) {
   return (
     <div className="shrink-0 px-4 pt-4">
       <div className="bg-superficie border border-separador rounded-2xl p-3 shadow-lg">
-        <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest mb-2">{i18next.t('sala:MasterSendMessage.enviarMensaje')}</p>
+        <p className="text-[12px] font-bold text-texto-2 uppercase tracking-widest mb-2">{i18next.t('sala:MasterSendMessage.enviarMensaje')}</p>
         <div className="flex items-center gap-2">
           <input
             value={text}

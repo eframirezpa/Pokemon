@@ -41,12 +41,12 @@ export default function TabRutaPokemon({ attackBonos, bloqueo, elementos, onMana
               </button>
               <div className="flex items-center gap-1.5 shrink-0">
                 {a.terreno && (
-                  <span className="text-[10px] font-black uppercase tracking-wide text-texto
+                  <span className="text-[12px] font-black uppercase tracking-wide text-texto
                                    bg-superficie border border-separador rounded-md px-1.5 py-1">
                     {a.terreno}
                   </span>
                 )}
-                <span className="text-[10px] font-black tabular-nums text-emerald-300
+                <span className="text-[12px] font-black tabular-nums text-emerald-300
                                  bg-emerald-500/10 border border-emerald-500/40 rounded-md px-1.5 py-1">
                   {i18next.t('sala:TabRutaPokemon.atk', { valor: a.valor })}
                 </span>
@@ -63,7 +63,7 @@ export default function TabRutaPokemon({ attackBonos, bloqueo, elementos, onMana
                 className="min-w-0 text-left text-white text-xs font-medium truncate hover:text-tinte transition-colors">
                 {el.nombre}
               </button>
-              <span className={`shrink-0 text-[10px] font-black uppercase tracking-wide rounded-md px-1.5 py-1
+              <span className={`shrink-0 text-[12px] font-black uppercase tracking-wide rounded-md px-1.5 py-1
                                 bg-superficie border ${
                 el.valor ? 'border-separador text-texto' : 'border-dashed border-red-500/60 text-tinte'}`}>
                 {el.valor || i18next.t('sala:TabRutaPokemon.sinElegir')}

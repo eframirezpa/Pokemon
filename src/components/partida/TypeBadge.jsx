@@ -21,13 +21,3 @@ export function TypeBadge({ type, tamano = 'xs' }) {
     </span>
   )
 }
-
-/* Signo de interrogación estilo Pokémon (amarillo con contorno azul) */
-export function MysteryMark({ size = 'text-4xl' }) {
-  return (
-    <span className={`${size} font-black text-yellow-400 leading-none`}
-      style={{ WebkitTextStroke: '1.5px #1e3a5f', textShadow: '0 1px 0 #1e3a5f' }}>
-      ?
-    </span>
-  )
-}

@@ -80,10 +80,10 @@ export default function CuracionRuta({ personajeId, partidaId, getPresentes, blo
   const fila = (icono, nombre, sub, onUsar, deshabilitado) => (
     <div className="bg-superficie rounded-lg px-2 py-1.5 flex items-center justify-between gap-2">
       <span className="min-w-0 flex-1 text-white text-xs font-medium truncate flex items-center gap-1.5">{icono} {nombre}</span>
-      <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-violet-200 border border-violet-500/40 rounded px-1.5 py-0.5">{i18next.t('ficha:CuracionRuta.ruta')}</span>
-      {sub && <span className="text-[10px] font-black tabular-nums text-texto shrink-0">{sub}</span>}
+      <span className="shrink-0 text-[12px] font-bold uppercase tracking-wide text-violet-200 border border-violet-500/40 rounded px-1.5 py-0.5">{i18next.t('ficha:CuracionRuta.ruta')}</span>
+      {sub && <span className="text-[12px] font-black tabular-nums text-texto shrink-0">{sub}</span>}
       <button onClick={onUsar} disabled={!!bloqueado || deshabilitado} title={bloqueado || undefined}
-        className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-2 py-1 rounded-md transition-colors">
+        className="shrink-0 text-[12px] font-bold uppercase tracking-wide text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-2 py-1 rounded-md transition-colors">
         {i18next.t('ficha:CuracionRuta.usar')}
       </button>
     </div>

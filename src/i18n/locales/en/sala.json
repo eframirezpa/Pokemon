@@ -93,7 +93,8 @@
   "PartidaPresentacion": {
     "saltar": "Skip",
     "siguiente": "Next",
-    "entrarALaPartida": "Enter the game"
+    "entrarALaPartida": "Enter the game",
+    "verDeNuevo": "Watch the video again"
   },
   "DanoMoveModal": {
     "bonoDeRuta": "Path bonus",
@@ -652,7 +653,7 @@
         },
         "deshacer": {
           "titulo": "Undo",
-          "p1": "The undo arrow reverts your last HP or condition change (up to 10). Several taps in a row on the same target count as one."
+          "p1": "The undo arrow reverts your last HP or condition change, and brings back whoever you removed from the field (up to 10). Several taps in a row on the same target count as one."
         },
         "climaDm": {
           "titulo": "Weather",
@@ -791,9 +792,6 @@
   },
   "MasterNpcFieldPanel": {
     "estadosDelNpc": "NPC conditions",
-    "revelarALosJugadores": "Reveal to players",
-    "ocultarALosJugadores": "Hide from players",
-    "quitar": "Remove",
     "ficha": "Sheet",
     "verSuFicha": "View its sheet",
     "atacar": "Attack",
@@ -807,11 +805,8 @@
     "estadosDelPokemon": "Pokémon conditions",
     "alDerrotarlo200X": "On defeat · 200 x Lv.{{level}} x SR {{sr}}. On capture: {{v}} (1/5)",
     "verInformacionDelPokemon": "View Pokémon information",
-    "revelarALosJugadores": "Reveal to players",
-    "ocultarALosJugadores": "Hide from players",
     "salvaje": "Wild (Partners adds WIS when attacking it). Tap: trainer-owned",
     "deUnEntrenador": "Trainer-owned. Tap: wild",
-    "quitar": "Remove",
     "movimientos": "Moves",
     "verDetalleDelMovimiento": "View move details",
     "lanzar": "Use",
@@ -1290,5 +1285,34 @@
     "linea2": "It asks who you will be.",
     "seaVeloz": "Be swift",
     "seaAudaz": "Be bold"
+  },
+  "TecladoVida": {
+    "alMaximo": "To max",
+    "borrar": "Delete",
+    "quitar": "Damage",
+    "curar": "Heal"
+  },
+  "ControlesDm": {
+    "oculto": "Hidden",
+    "ocultoTocarParaRevelar": "Hidden: players cannot see it. Tap to reveal it",
+    "visibleTocarParaOcultar": "Visible to the players. Tap to hide it",
+    "quitarDelCampo": "Remove {{nombre}} from the field",
+    "quitar1": "Take 1 HP from {{nombre}}",
+    "sumar1": "Give 1 HP to {{nombre}}",
+    "cambiarVida": "Change HP",
+    "cambiarVidaDe": "Change HP of {{nombre}}: {{valor}} of {{max}}"
+  },
+  "ValoresPanel": {
+    "bajar": "Lower {{nombre}}",
+    "subir": "Raise {{nombre}}",
+    "agotamiento": "exhaustion",
+    "muerteLogradas": "death save successes",
+    "muerteFalladas": "death save failures"
+  },
+  "TurnoPanelDm": {
+    "turno": "Turn",
+    "ronda": "Round {{n}}",
+    "pidiendo": "Waiting for rolls",
+    "pedir": "Ask for initiative"
   }
 }

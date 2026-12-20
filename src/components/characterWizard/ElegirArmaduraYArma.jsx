@@ -24,7 +24,7 @@ export default function ElegirArmaduraYArma({ armorOptions, background, handleSe
                   className="w-full text-left border border-separador rounded-xl px-4 py-2.5 hover:border-tinte/40 hover:bg-tinte/10 transition-colors">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-texto text-sm">{a.armor_type_name}</span>
-                    <span className="text-[10px] font-bold text-texto-2 uppercase">{a.armor_type_category}</span>
+                    <span className="text-[12px] font-bold text-texto-2 uppercase">{a.armor_type_category}</span>
                   </div>
                   <p className="text-[12px] text-texto-2 mt-0.5">
                     {t('personaje.equipar.acBase', { ac: a.armor_type_base_ac })}
@@ -62,7 +62,7 @@ export default function ElegirArmaduraYArma({ armorOptions, background, handleSe
                     className="w-full text-left border border-separador rounded-xl px-4 py-2.5 hover:border-tinte/40 hover:bg-tinte/10 transition-colors">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-texto text-sm">{w.weapon_type_name}</span>
-                      <span className="text-[10px] font-bold text-texto-2 uppercase">{w.weapon_type_dnd_category}</span>
+                      <span className="text-[12px] font-bold text-texto-2 uppercase">{w.weapon_type_dnd_category}</span>
                     </div>
                     <p className="text-[12px] text-texto-2 mt-0.5">
                       {w.weapon_type_damage_dice} {w.weapon_type_damage_type}

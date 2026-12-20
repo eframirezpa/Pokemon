@@ -2,7 +2,8 @@ import { useRef, useState } from 'react'
 import i18next from 'i18next'
 import { Smartphone } from 'lucide-react'
 import { POKEBALL_SPRITE, hpPct, hpColor, TYPE_COLORS } from '../../lib/partidaShared'
-import { TypeBadge, MysteryMark } from './TypeBadge'
+import { TypeBadge } from './TypeBadge'
+import Silueta from './Silueta'
 import NumerosFlotantes from '../NumerosFlotantes'
 import { ICONO_REDONDO } from '../../lib/trainerCombatShared'
 import { ICONO_TIPO } from '../../lib/iconoTipo'
@@ -163,7 +164,7 @@ export function PokemonHpCard({ p, onPokeball = null, ballSprite = null, onPoked
         <span className="tarjeta-sprite block">
         {hidden ? (
           <div className="w-16 h-16 rounded-full shrink-0 bg-relleno flex items-center justify-center">
-            <MysteryMark />
+            <Silueta uid={p.uid} />
           </div>
         ) : (
           <AuraTipo tipo={p.type1}>
@@ -187,7 +188,7 @@ export function PokemonHpCard({ p, onPokeball = null, ballSprite = null, onPoked
           {!hidden && <><TypeBadge type={p.type1} /><TypeBadge type={p.type2} /><EstadosChips estados={p.estados} size="chico" /></>}
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="text-[10px] font-extrabold tracking-[.04em] text-[#FFD60A]">HP</span>
+          <span className="text-[12px] font-extrabold tracking-[.04em] text-[#FFD60A]">HP</span>
           {hidden ? (
             <span className="text-[12px] font-bold text-texto">???</span>
           ) : (
@@ -220,7 +221,7 @@ export function NpcHpCard({ n, plegada = false, onPlegar = null }) {
       <span className="relative shrink-0">
         {hidden ? (
           <div className="w-16 h-16 rounded-full shrink-0 bg-relleno flex items-center justify-center">
-            <MysteryMark />
+            <Silueta uid={n.uid} />
           </div>
         ) : (
           <img src={`/avatars/${n.avatar}`} alt={n.name} draggable={false}
@@ -237,7 +238,7 @@ export function NpcHpCard({ n, plegada = false, onPlegar = null }) {
         </div>
         {!hidden && n.estados && <div className="mt-0.5"><EstadosChips estados={n.estados} size="chico" /></div>}
         <div className="flex items-center gap-1.5 mt-2">
-          <span className="text-[10px] font-extrabold tracking-[.04em] text-[#FFD60A]">HP</span>
+          <span className="text-[12px] font-extrabold tracking-[.04em] text-[#FFD60A]">HP</span>
           {hidden ? (
             <span className="text-[12px] font-bold text-texto">???</span>
           ) : (

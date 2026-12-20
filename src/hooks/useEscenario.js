@@ -5,6 +5,7 @@ import { apiFetch } from '../api'
 import { participanteEnTurno } from '../lib/turno'
 import { actorDeTurno } from '../lib/actorTurno'
 import { porObjetivo } from '../lib/efectos'
+import { terrenoDeEscena } from '../lib/fondoCampo'
 
 export function useEscenario({
   activeNpcs, activePokemons, efectos, id, iniciativa, invocados, isMaster, partyVista, personajeId, pokemonInvocado, presentes, resync,
@@ -65,7 +66,9 @@ export function useEscenario({
     ids: partyMesa.map(c => c.id_personaje), npcs: activeNpcs, pokemons: activePokemons,
   })
 
+  const terrenoEscena = terrenoDeEscena({ party: partyMesa, personajeId, pokemonInvocado })
+
   return {
-    actor, aliados, efectosPorClave, rondaActual, turnoActual,
+    actor, aliados, efectosPorClave, rondaActual, terrenoEscena, turnoActual,
   }
 }

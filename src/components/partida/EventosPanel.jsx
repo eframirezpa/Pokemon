@@ -74,7 +74,7 @@ export function EventosPanel({ onBackground, partidaId, onUnlock, counterCfg, co
   return (
     <div className="shrink-0 px-4 pt-3">
       <button onClick={toggle}
-        className="w-full flex items-center justify-between gap-1.5 py-2 bg-superficie hover:bg-relleno-2
+        className="w-full min-h-10 flex items-center justify-between gap-1.5 px-3 py-2 bg-superficie hover:bg-relleno-2
                    border border-separador text-texto text-xs font-semibold rounded-xl transition-colors">
         <span>{i18next.t('sala:EventosPanel.eventos')}</span>
         <ChevronDown size={15} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -82,7 +82,7 @@ export function EventosPanel({ onBackground, partidaId, onUnlock, counterCfg, co
 
       {asking && !unlocked && (
         <div className="mt-2 bg-superficie border border-separador rounded-xl p-3">
-          <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest mb-2">{i18next.t('sala:EventosPanel.contrasena')}</p>
+          <p className="text-[12px] font-bold text-texto-2 uppercase tracking-widest mb-2">{i18next.t('sala:EventosPanel.contrasena')}</p>
           <div className="flex items-center gap-2">
             <input type="password" value={pwd} autoFocus
               onChange={e => { setPwd(e.target.value); setErr(false) }}
@@ -115,7 +115,7 @@ export function EventosPanel({ onBackground, partidaId, onUnlock, counterCfg, co
                   <div key={k} className={`flex items-center justify-between gap-1 border rounded-xl px-2 py-1.5 ${t.box}`}>
                     <button onClick={() => onCounter(k, -1)} className={`w-7 h-7 shrink-0 rounded-lg text-white flex items-center justify-center ${t.btn}`}><Minus size={14} /></button>
                     <div className="text-center leading-none min-w-0">
-                      <p className={`text-[10px] font-black uppercase whitespace-nowrap ${t.text}`}>{cfg.label}</p>
+                      <p className={`text-[12px] font-black uppercase whitespace-nowrap ${t.text}`}>{cfg.label}</p>
                       <p className={`text-lg font-black ${t.text}`}>{counters[k]}</p>
                     </div>
                     <button onClick={() => onCounter(k, 1)} className={`w-7 h-7 shrink-0 rounded-lg text-white flex items-center justify-center ${t.btn}`}><Plus size={14} /></button>
@@ -127,7 +127,7 @@ export function EventosPanel({ onBackground, partidaId, onUnlock, counterCfg, co
 
           {/* Personajes para luchar (máx. 2) */}
           <div className="mt-3">
-            <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest mb-1.5">{i18next.t('sala:EventosPanel.personajes')}</p>
+            <p className="text-[12px] font-bold text-texto-2 uppercase tracking-widest mb-1.5">{i18next.t('sala:EventosPanel.personajes')}</p>
             <div className="flex items-center gap-2 flex-wrap">
               {selected.map(c => (
                 <span key={c.id_personaje} className="flex items-center gap-1 bg-elevada border border-separador rounded-lg px-2 py-1 text-xs text-texto">
@@ -189,7 +189,7 @@ export function EventosPanel({ onBackground, partidaId, onUnlock, counterCfg, co
 
           {/* Premios — entregar item a un personaje (uno) */}
           <div className="mt-3 border-t border-separador pt-3">
-            <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest mb-1.5">{i18next.t('sala:EventosPanel.premios')}</p>
+            <p className="text-[12px] font-bold text-texto-2 uppercase tracking-widest mb-1.5">{i18next.t('sala:EventosPanel.premios')}</p>
             <div className="flex items-center gap-2 flex-wrap">
               {prizeChar ? (
                 <span className="flex items-center gap-1 bg-elevada border border-separador rounded-lg px-2 py-1 text-xs text-texto">

@@ -128,7 +128,7 @@ export default function VentanasMochila({ addArmor, addWeapon, armorSearch, buyA
                   className="w-full text-left border border-separador rounded-xl px-4 py-2.5 hover:border-tinte/40 hover:bg-tinte/10 transition-colors">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-texto text-sm">{a.armor_type_name}</span>
-                    <span className="text-[10px] font-bold text-texto-2 uppercase">{a.armor_type_category}</span>
+                    <span className="text-[12px] font-bold text-texto-2 uppercase">{a.armor_type_category}</span>
                   </div>
                   <p className="text-[12px] text-texto-2 mt-0.5">
                     {i18next.t('ficha:VentanasMochila.acBase', { armor_type_base_ac: a.armor_type_base_ac })}{a.armor_type_uses_dex_modifier === 1 && ` + DEX${a.armor_type_max_dex_modifier != null ? i18next.t('ficha:VentanasMochila.max', { armor_type_max_dex_modifier: a.armor_type_max_dex_modifier }) : ''}`}{a.armor_type_ac_bonus != null && ` + ${a.armor_type_ac_bonus}`}
@@ -164,7 +164,7 @@ export default function VentanasMochila({ addArmor, addWeapon, armorSearch, buyA
                     className="w-full text-left border border-separador rounded-xl px-4 py-2.5 hover:border-tinte/40 hover:bg-tinte/10 transition-colors">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-texto text-sm">{w.weapon_type_name}</span>
-                      <span className="text-[10px] font-bold text-texto-2 uppercase">{w.weapon_type_dnd_category}</span>
+                      <span className="text-[12px] font-bold text-texto-2 uppercase">{w.weapon_type_dnd_category}</span>
                     </div>
                     <p className="text-[12px] text-texto-2 mt-0.5">
                       {w.weapon_type_damage_dice} {w.weapon_type_damage_type}{w.weapon_type_hand_use && ` · ${w.weapon_type_hand_use}`}

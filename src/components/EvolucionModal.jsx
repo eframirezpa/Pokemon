@@ -256,7 +256,7 @@ export default function EvolucionModal({ personajeId, pokemon, onClose, onEvolve
                       {on && <Check size={11} className="text-white" strokeWidth={3} />}
                     </span>
                     <span className="text-sm font-semibold text-texto truncate">{m.move_name}</span>
-                    {nuevo && <span className="text-[10px] font-black uppercase text-blue-700 bg-blue-50 border border-blue-200 rounded px-1 shrink-0">{i18next.t('ficha:EvolucionModal.nuevo')}</span>}
+                    {nuevo && <span className="text-[12px] font-black uppercase text-blue-700 bg-blue-50 border border-blue-200 rounded px-1 shrink-0">{i18next.t('ficha:EvolucionModal.nuevo')}</span>}
                   </span>
                   <span className="text-[12px] text-texto-2 shrink-0">{m.move_type}{Number(m.move_pp) > 0 ? ` · ${m.move_pp} PP` : ''}</span>
                 </button>

@@ -41,7 +41,7 @@ export default function Hoja({ titulo = null, onClose = null, ancho = 'sm:max-w-
             <h2 className="flex-1 min-w-0 text-[17px] font-bold tracking-[-.02em] truncate">{titulo}</h2>
             {onClose && (
               <button type="button" onClick={onClose} aria-label={t('acciones.cerrar')}
-                className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 shrink-0">
+                className="toque w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 shrink-0">
                 <X size={16} strokeWidth={2.4} />
               </button>
             )}

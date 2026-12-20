@@ -40,6 +40,8 @@ export default function IntroVideos({ onFinish }) {
   // Una misma etapa puede cerrarse por el temporizador y por onEnded a la vez.
   // Va en un ref y no en estado: es un cerrojo, no algo que se pinte.
   const pasando = useRef(false)
+  const fallo = useRef(false)   // algún archivo no cargó
+  const alFallar = () => { fallo.current = true; siguiente() }
 
   // Arranca en silencio porque los navegadores no dejan reproducir solo con
   // sonido; se activa con el botón. La preferencia se guarda para no tener que
@@ -74,7 +76,7 @@ export default function IntroVideos({ onFinish }) {
     setVisible(false)
     setTextoVisible(false)
     setTimeout(() => {
-      if (i + 1 >= ETAPAS.length) { onFinish(); return }
+      if (i + 1 >= ETAPAS.length) { onFinish({ fallo: fallo.current }); return }
       setI(i + 1)
     }, FUNDIDO)
   }
@@ -112,7 +114,7 @@ export default function IntroVideos({ onFinish }) {
             key={etapa.src}
             src={etapa.src}
             alt=""
-            onError={siguiente}
+            onError={alFallar}
             className={`w-full h-full object-contain transition-opacity duration-700 ${
               visible ? 'opacity-100' : 'opacity-0'}`}
           />
@@ -127,7 +129,7 @@ export default function IntroVideos({ onFinish }) {
             onEnded={siguiente}
             /* Si falta el archivo o el códec no va, se pasa a la siguiente en
                vez de dejar la pantalla en negro para siempre */
-            onError={siguiente}
+            onError={alFallar}
             className={`w-full h-full object-contain transition-opacity duration-400 ${
               visible ? 'opacity-100' : 'opacity-0'}`}
           />
@@ -172,7 +174,7 @@ export default function IntroVideos({ onFinish }) {
           <span className="hidden sm:inline">{silencio ? i18next.t('modales:IntroVideos.sonido') : i18next.t('modales:IntroVideos.silencio')}</span>
         </button>
         <button
-          onClick={onFinish}
+          onClick={() => onFinish()}
           className="flex items-center gap-1.5 text-white/70 hover:text-white text-sm
                      px-3 py-1.5 rounded-lg hover:bg-white/10 backdrop-blur-sm transition-all"
         >

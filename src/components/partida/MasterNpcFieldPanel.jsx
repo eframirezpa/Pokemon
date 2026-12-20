@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import i18next from 'i18next'
-import { ChevronDown, Eye, EyeOff, Minus, Plus, ScrollText, Swords, X } from 'lucide-react'
-import { hpPct, hpColor } from '../../lib/partidaShared'
+import { ChevronDown, Plus, ScrollText, Swords } from 'lucide-react'
 import NumerosFlotantes from '../NumerosFlotantes'
 import { EstadoTrigger, EstadosChips } from '../EstadosControl'
 import { incapacitado } from '../../lib/estados'
+import { BotonOjo, BotonQuitar, EtiquetaOculto, VidaDm } from './ControlesDm'
+import { claseTarjetaDm } from '../../lib/tarjetaDm'
 
 /* Tarjeta de un NPC en el panel del master: vida, ojo para revelarlo, ficha y ataque */
 function MasterNpcCard({ npc, onHp, onRemove, onToggleHidden, onAttack, onEstados, onFicha }) {
   return (
-    <div className="relative bg-superficie border border-separador rounded-xl p-3 shadow-lg self-start">
+    <div className={claseTarjetaDm(npc.hidden)}>
       <NumerosFlotantes valor={npc.hp_current} />
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -17,60 +18,42 @@ function MasterNpcCard({ npc, onHp, onRemove, onToggleHidden, onAttack, onEstado
             className="w-9 h-9 rounded-lg object-cover bg-elevada shrink-0"
             onError={e => { e.currentTarget.style.opacity = '0.3' }} />
           <div className="min-w-0">
-            <p className="text-white font-bold text-sm truncate">{npc.name}</p>
+            <p className="flex items-center gap-1.5 min-w-0">
+              <span className={`font-bold text-[15px] truncate ${npc.hidden ? 'text-texto-2' : 'text-white'}`}>{npc.name}</span>
+              {npc.hidden && <EtiquetaOculto />}
+            </p>
             <p className="text-[12px] text-texto-2 flex items-center gap-1 mt-0.5">
               Lv.{npc.level}
-              {/* Estado alterado: como en la tarjeta del Pokémon, junto al nombre */}
-              {onEstados && <EstadoTrigger size={20} title={i18next.t('sala:MasterNpcFieldPanel.estadosDelNpc')} onClick={() => onEstados(npc)} />}
               <EstadosChips estados={npc.estados} size="chico" />
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-1 shrink-0">
-          <button onClick={() => onToggleHidden(npc.uid)}
-            className={`transition-colors ${npc.hidden ? 'text-tinte hover:text-tinte' : 'text-texto-2 hover:text-white'}`}
-            title={npc.hidden ? i18next.t('sala:MasterNpcFieldPanel.revelarALosJugadores') : i18next.t('sala:MasterNpcFieldPanel.ocultarALosJugadores')}>
-            {npc.hidden ? <Eye size={16} /> : <EyeOff size={16} />}
-          </button>
-          <button onClick={() => onRemove(npc.uid)} className="text-texto-2 hover:text-tinte transition-colors" title={i18next.t('sala:MasterNpcFieldPanel.quitar')}>
-            <X size={16} />
-          </button>
-        </div>
+        <BotonQuitar nombre={npc.name} onClick={() => onRemove(npc.uid)} />
       </div>
 
-      <div className="flex items-center gap-2 mt-3">
-        <button onClick={() => onHp(npc.uid, -1)}
-          className="w-8 h-8 shrink-0 rounded-lg bg-elevada hover:bg-acento-hover flex items-center justify-center text-white transition-colors">
-          <Minus size={15} />
-        </button>
-        <div className="flex-1">
-          <div className="w-full h-2.5 rounded-full bg-elevada overflow-hidden">
-            <div className="h-full rounded-full transition-all"
-              style={{ width: `${hpPct(npc)}%`, backgroundColor: hpColor(hpPct(npc)) }} />
-          </div>
-          <p className="text-center text-[12px] font-bold text-white mt-1">HP {npc.hp_current}/{npc.hp_max}</p>
-        </div>
-        <button onClick={() => onHp(npc.uid, 1)}
-          className="w-8 h-8 shrink-0 rounded-lg bg-elevada hover:bg-ok flex items-center justify-center text-white transition-colors">
-          <Plus size={15} />
-        </button>
-      </div>
+      <VidaDm nombre={npc.name} e={npc} onHp={d => onHp(npc.uid, d)} />
 
       {/* Dormido, Congelado o Paralizado con 1: no puede atacar */}
       {incapacitado(npc.estados, npc.estadosMeta) && (
         <p className="mt-2 text-[12px] font-semibold text-aviso">⛔ {incapacitado(npc.estados, npc.estadosMeta)}</p>
       )}
-      <div className="mt-2 flex items-stretch gap-1.5">
+      <div className="mt-2 flex items-center gap-1.5">
+        <BotonOjo hidden={npc.hidden} onClick={() => onToggleHidden(npc.uid)} />
+        {onEstados && (
+          <span className="shrink-0 w-9 h-9 grid place-items-center">
+            <EstadoTrigger size={26} title={i18next.t('sala:MasterNpcFieldPanel.estadosDelNpc')} onClick={() => onEstados(npc)} />
+          </span>
+        )}
         {/* La ficha completa (stats, salvaciones, acciones, rasgos): solo la ve el DM */}
         {onFicha && (
           <button onClick={() => onFicha(npc)} title={i18next.t('sala:MasterNpcFieldPanel.verSuFicha')}
-            className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-elevada hover:bg-relleno-2
+            className="flex-1 flex items-center justify-center gap-1.5 h-9 bg-elevada hover:bg-relleno-2
                        text-texto hover:text-white text-xs font-bold rounded-lg transition-colors">
             <ScrollText size={14} /> {' '}{i18next.t('sala:MasterNpcFieldPanel.ficha')}
           </button>
         )}
         <button onClick={() => onAttack(npc)} disabled={!!incapacitado(npc.estados, npc.estadosMeta)}
-          className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-elevada hover:bg-acento-hover
+          className="flex-1 flex items-center justify-center gap-1.5 h-9 bg-elevada hover:bg-acento-hover
                      disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-elevada
                      text-texto hover:text-white text-xs font-bold rounded-lg transition-colors">
           <Swords size={14} /> {' '}{i18next.t('sala:MasterNpcFieldPanel.atacar')}

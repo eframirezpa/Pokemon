@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { txt } from '../lib/txt'
 import i18next from 'i18next'
+import { Sword } from 'lucide-react'
 import { apiFetch } from '../api'
 import PokeballSpinner from './PokeballSpinner'
 
@@ -16,7 +17,8 @@ import PokeballSpinner from './PokeballSpinner'
 // La proficiencia llega desde arriba y no se consulta aquí: el panel ya pidió
 // /full para armar la ficha del entrenador, y ese es el dato que decide si un
 // arma cuyo prof viene de un feat sigue contando.
-export default function WeaponPanel({ personajeId, profs = null }) {
+// onAtacar(arma): abre la fórmula con esa arma, como "Lanzar" en un movimiento.
+export default function WeaponPanel({ personajeId, profs = null, onAtacar = null, bloqueo = null }) {
   const [armas, setArmas]   = useState(null)
   const [props, setProps]   = useState({})   // weapon_property_id → { name, description }
   const [abierto, setAbierto] = useState(null)
@@ -62,14 +64,22 @@ export default function WeaponPanel({ personajeId, profs = null }) {
           <div key={w.id_personaje_weapon} className="bg-superficie rounded-lg px-2 py-1.5">
             <div className="flex items-center justify-between gap-2">
               <button onClick={() => setAbierto(open ? null : w.id_personaje_weapon)}
-                className="min-w-0 flex-1 text-left text-white text-xs font-medium truncate hover:text-tinte transition-colors">
+                className="toque min-w-0 flex-1 text-left text-white text-[13px] font-semibold hover:text-tinte transition-colors">
                 {w.weapon_type_name}
               </button>
               {/* Igual que en Stats y Saves: el verde marca la proficiencia */}
-              <span className={`shrink-0 text-[10px] font-bold uppercase tracking-wide rounded px-1.5 py-0.5 border ${
+              <span className={`shrink-0 text-[12px] font-bold uppercase tracking-wide rounded px-1.5 py-0.5 border ${
                 prof ? 'text-green-300 bg-green-900/40 border-ok' : 'text-texto-2 bg-superficie border-separador'}`}>
                 {prof ? i18next.t('ficha:WeaponPanel.prof') : i18next.t('ficha:WeaponPanel.noProf')}
               </span>
+              {onAtacar && (
+                <button type="button" onClick={() => onAtacar(w)} disabled={!!bloqueo} title={bloqueo || undefined}
+                  aria-label={i18next.t('ficha:WeaponPanel.atacarCon', { arma: w.weapon_type_name })}
+                  className="toque shrink-0 h-9 px-3.5 rounded-full flex items-center gap-1.5 text-[13px] font-semibold text-white bg-acento hover:bg-acento-hover
+                             disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                  <Sword size={14} /> {i18next.t('ficha:WeaponPanel.atacar')}
+                </button>
+              )}
             </div>
 
             {/* Lo que se consulta al atacar, siempre a la vista */}
@@ -82,7 +92,7 @@ export default function WeaponPanel({ personajeId, profs = null }) {
             {open && (
               <div className="mt-1.5 space-y-1.5">
                 {w.weapon_type_dnd_category && (
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-texto-2">{w.weapon_type_dnd_category}</p>
+                  <p className="text-[12px] font-bold uppercase tracking-wide text-texto-2">{w.weapon_type_dnd_category}</p>
                 )}
                 {propiedadesDe(w).length > 0 && (
                   <div className="flex flex-wrap gap-1">

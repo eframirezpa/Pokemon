@@ -20,7 +20,7 @@ function TypeChip({ type }) {
 function Line({ label, color, types }) {
   return (
     <div className="flex items-start gap-2">
-      <span className={`text-[10px] font-black uppercase tracking-wide shrink-0 w-24 pt-0.5 ${color}`}>{label}</span>
+      <span className={`text-[12px] font-black uppercase tracking-wide shrink-0 w-24 pt-0.5 ${color}`}>{label}</span>
       <div className="flex flex-wrap gap-1">
         {types.length === 0 ? <span className="text-[12px] text-texto-2 italic">—</span>
           : types.map(t => <TypeChip key={t} type={t} />)}

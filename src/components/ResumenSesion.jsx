@@ -58,7 +58,7 @@ export default function ResumenSesion({ partidaId, userId }) {
   return (
     <>
       <button onClick={() => setAbierto(true)} title={i18next.t('sala:ResumenSesion.loQuePasoEn')}
-        className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-texto-2 hover:text-tinte transition-colors">
+        className="flex items-center gap-1 text-[12px] font-bold uppercase tracking-widest text-texto-2 hover:text-tinte transition-colors">
         <History size={12} /> {' '}{i18next.t('sala:ResumenSesion.sesionAnterior')}
       </button>
 

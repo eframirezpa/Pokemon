@@ -39,8 +39,8 @@ export function useApiSala({
           clave: `npc-${n.uid}`, tipo: 'npc', uid: n.uid, hidden: !!n.hidden,
           nombre: n.hidden ? '???' : n.name, nombreChat: n.hidden ? 'alguien' : n.name,
           // Como en su tarjeta del campo: el avatar es un archivo de /avatars, y
-          // oculto no se muestra (el selector pone un signo de pregunta)
-          sprite: n.hidden || !n.avatar ? null : `/avatars/${n.avatar}`,
+          // oculto no se muestra (silueta genérica, la de su tarjeta)
+          sprite: n.hidden ? siluetaDe(n.uid) : n.avatar ? `/avatars/${n.avatar}` : null,
         })),
       ],
       // Etapa 7: el resultado del ataque va a la pantalla del DM, que lo resuelve

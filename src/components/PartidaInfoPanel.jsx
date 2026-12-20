@@ -13,7 +13,7 @@ function Row({ label, value }) {
   if (!has(value)) return null
   return (
     <div className="flex justify-between gap-3 py-1 border-b border-gray-700/60">
-      <span className="text-[10px] font-black text-tinte uppercase tracking-wide shrink-0">{label}</span>
+      <span className="text-[12px] font-black text-tinte uppercase tracking-wide shrink-0">{label}</span>
       <span className="text-xs text-texto text-right whitespace-pre-line">{value}</span>
     </div>
   )
@@ -56,7 +56,7 @@ function OriginCard({ o, feat, onFeatClick }) {
   if (!o) return null
   return (
     <div className="space-y-1.5">
-      <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest">
+      <p className="text-[12px] font-bold text-texto-2 uppercase tracking-widest">
         {i18next.t('sala:PartidaInfoPanel.origen')}{' '} <span className="text-texto">{o.origin_name}</span>
       </p>
       {has(o.origin_description) && <p className="text-[12px] text-texto leading-relaxed">{txt(o, 'origin_description')}</p>}
@@ -79,7 +79,7 @@ function BackgroundCard({ b, feat, onFeatClick }) {
   if (!b) return null
   return (
     <div className="space-y-1.5">
-      <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest">
+      <p className="text-[12px] font-bold text-texto-2 uppercase tracking-widest">
         {i18next.t('sala:PartidaInfoPanel.background')}{' '} <span className="text-texto">{b.background_name}</span>
       </p>
       {has(b.background_description) && <p className="text-[12px] text-texto leading-relaxed">{txt(b, 'background_description')}</p>}
@@ -196,7 +196,7 @@ export default function PartidaInfoPanel({ partidaId, onClose }) {
                         {/* Rasgos extra (clic → detalle con sus bonos) */}
                         {(full.extra_feats || []).length > 0 && (
                           <div>
-                            <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest mb-1.5">{i18next.t('sala:PartidaInfoPanel.rasgosExtra')}</p>
+                            <p className="text-[12px] font-bold text-texto-2 uppercase tracking-widest mb-1.5">{i18next.t('sala:PartidaInfoPanel.rasgosExtra')}</p>
                             <div className="space-y-1">
                               {full.extra_feats.map((ef, i) => (
                                 <button key={ef.personaje_feat_id} onClick={() => setFeatInfo(ef)}

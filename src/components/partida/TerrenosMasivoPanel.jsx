@@ -23,14 +23,14 @@ export function TerrenosMasivoPanel({ partidaId, onAfterChange }) {
     } finally { setBusy(false); setConfirmar(null) }
   }
 
-  const btn = 'text-xs font-bold px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
+  const btn = 'text-xs font-bold px-3 h-9 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
   return (
     <div className="shrink-0 px-4 pt-3">
       <div className="bg-superficie border border-separador rounded-xl px-3 py-2.5">
         <p className="text-[11px] font-black uppercase tracking-widest text-texto-2 mb-2">{i18next.t('sala:TerrenosMasivoPanel.terrenosEntrenadoresYSus')}</p>
         <div className="flex items-center gap-2 flex-wrap">
           <select value={elegido} onChange={e => { setElegido(e.target.value); setConfirmar(null) }}
-            className="text-xs text-texto bg-elevada border border-separador rounded-md px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-tinte/60">
+            className="text-xs text-texto bg-elevada border border-separador rounded-lg px-2 h-9 focus:outline-none focus:ring-1 focus:ring-tinte/60">
             <option value="">{i18next.t('sala:TerrenosMasivoPanel.eligeUnTerreno')}</option>
             {terrenos.map(t => <option key={t} value={t}>{t}</option>)}
           </select>

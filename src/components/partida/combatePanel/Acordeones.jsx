@@ -14,7 +14,7 @@ export function AcordeonEspecialidades({ especialidades, className = '' }) {
   if (!especialidades.length) return null
   return (
     <div className={className}>
-      <p className="text-[10px] font-black text-texto-2 uppercase tracking-widest mb-1.5">{i18next.t('sala:Acordeones.especialidades')}</p>
+      <p className="text-[12px] font-black text-texto-2 uppercase tracking-widest mb-1.5">{i18next.t('sala:Acordeones.especialidades')}</p>
       <div className="space-y-1">
         {especialidades.map(sp => {
           const id = sp.specialization_id
@@ -26,7 +26,7 @@ export function AcordeonEspecialidades({ especialidades, className = '' }) {
           return (
             <div key={id} className="bg-superficie rounded-lg overflow-hidden">
               <button onClick={() => setAbierto(open ? null : id)}
-                className="w-full flex items-center gap-1.5 px-2 py-1.5 text-left hover:bg-relleno-2 transition-colors">
+                className="w-full flex items-center gap-1.5 px-2 min-h-9 py-1.5 text-left hover:bg-relleno-2 transition-colors">
                 <ChevronDown size={13}
                   className={`shrink-0 text-texto-2 transition-transform ${open ? '' : '-rotate-90'}`} />
                 {tipo && (
@@ -97,18 +97,18 @@ export function FilaRecurso({ r, onManage, onSpend, onFeat, bloqueado = false })
       )}
       <div className="flex items-center gap-2 shrink-0">
         <div className="flex items-center gap-1">
-          <button onClick={() => onManage?.(r)} title={i18next.t('sala:Acordeones.ajustarPuntos')}
-            className="shrink-0 text-texto-2 hover:text-tinte transition-colors">
+          <button onClick={() => onManage?.(r)} title={i18next.t('sala:Acordeones.ajustarPuntos')} aria-label={i18next.t('sala:Acordeones.ajustarPuntos')}
+            className="toque shrink-0 text-texto-2 hover:text-tinte transition-colors">
             <Pencil size={13} />
           </button>
           {/* Los de terreno se identifican por el terreno elegido, no por su
               nombre repetido: el nombre del feat ya va a la izquierda. */}
-          <span className={`text-[10px] font-black tabular-nums ${vacio ? 'text-tinte' : 'text-texto'}`}>
+          <span className={`text-[12px] font-black tabular-nums ${vacio ? 'text-tinte' : 'text-texto'}`}>
             {(r.etiqueta || r.nombre).toUpperCase()} {r.actual}/{r.maximo}
           </span>
         </div>
         <button onClick={() => onSpend?.(r)} disabled={vacio || bloqueado} title={bloqueado ? i18next.t('sala:Acordeones.noPuedeActuar') : i18next.t('sala:Acordeones.gastarUnPunto')}
-          className="shrink-0 flex items-center justify-center text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed h-7 px-2.5 rounded-full text-[12px] font-semibold transition-colors">
+          className="shrink-0 flex items-center justify-center text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed toque h-9 px-3.5 rounded-full text-[13px] font-semibold transition-colors">
           {i18next.t('sala:Acordeones.usar')}
         </button>
       </div>
@@ -129,14 +129,14 @@ export function AcordeonPath({ rasgos, className = '' }) {
   if (!rasgos.length) return null
   return (
     <div className={className}>
-      <p className="text-[10px] font-black text-texto-2 uppercase tracking-widest mb-1.5">{i18next.t('sala:Acordeones.trainerPath')}</p>
+      <p className="text-[12px] font-black text-texto-2 uppercase tracking-widest mb-1.5">{i18next.t('sala:Acordeones.trainerPath')}</p>
       <div className="space-y-1">
         {rasgos.map(f => {
           const open = abierto === f.nivel
           return (
             <div key={f.nivel} className="bg-superficie rounded-lg overflow-hidden">
               <button onClick={() => setAbierto(open ? null : f.nivel)}
-                className="w-full flex items-center gap-1.5 px-2 py-1.5 text-left hover:bg-relleno-2 transition-colors">
+                className="w-full flex items-center gap-1.5 px-2 min-h-9 py-1.5 text-left hover:bg-relleno-2 transition-colors">
                 <ChevronDown size={13}
                   className={`shrink-0 text-texto-2 transition-transform ${open ? '' : '-rotate-90'}`} />
                 <span className="text-[12px] font-bold text-white bg-relleno-2 rounded px-1.5 py-0.5 shrink-0">

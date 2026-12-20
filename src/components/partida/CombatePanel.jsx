@@ -1,18 +1,18 @@
-import Sigla from '../ui/Sigla'
 import i18next from 'i18next'
 import { useState, useEffect, useRef } from 'react'
 import { useAutoConfirmar } from '../../hooks/useAutoConfirmar'
-import { ChevronDown, ChevronUp, X, Ban } from 'lucide-react'
+import { X, Ban } from 'lucide-react'
 import PokeballIcon from '../PokeballIcon'
 import BarraHP from '../ui/BarraHP'
 import BarraXP from '../ui/BarraXP'
 import Paso from '../ui/Paso'
+import TecladoVida from '../ui/TecladoVida'
 import FeatInfoModal from '../FeatInfoModal'
 import MoveInfoModal from '../MoveInfoModal'
 import TypeEffectivenessView from '../TypeEffectivenessView'
 import ItemsPanel from '../ItemsPanel'
 import DanoArmaModal from './DanoArmaModal'
-import { danoMenorDeDos, velocidadAMitad, mitadVelocidad, incapacitado } from '../../lib/estados'
+import { danoMenorDeDos, incapacitado } from '../../lib/estados'
 import WeaponPanel from '../WeaponPanel'
 import { apiFetch } from '../../api'
 import { statDeArma } from '../../lib/armaDano'
@@ -21,10 +21,13 @@ import FormulaEntrenador from './combatePanel/FormulaEntrenador'
 import ListaMovimientos from './combatePanel/ListaMovimientos'
 import TabRutaPokemon from './combatePanel/TabRutaPokemon'
 import CabeceraPanel from './combatePanel/CabeceraPanel'
+import ValoresPanel from './combatePanel/ValoresPanel'
+import TablasFicha from './combatePanel/TablasFicha'
 
 export function CombatePanel({ oculto = false, estados = null, estadosMeta = null, title, switchSprite = null, switchLabel = '', onSwitch, onHeldItems = null, onAtaque = null, onTmAprendido = null, recursosFeat = [],
                        elementos = [], weaponProfs = null, attackBonos = [], bonoRuta = { total: 0, detalle: [] }, recursosTrainer = [], initial, moves, pasivas = [], skills = [], onCastRequest, onManagePP, castDisabled = false, onPersist, onReturn, onClose, recursos = null, recursosTitulo = '', recursosRasgos = [], especialidades = [], getObjetivos = null, onSpendRecurso, onManageRecurso, hitDice = null, onManageHitDice, personajeId = null, recursosPokemon = null, onSpendBond, onManageBond, inspirado = false, onInspiradoInfo = null, onEstados = null, estadosTitle = 'Estados', partidaId = null, onCurado = null, getPresentes = null }) {
   const [tabPanel, setTabPanel] = useState('moves')
+  const [teclado, setTeclado] = useState(false) // cambiar la vida de una vez
   const [v, setV] = useState(initial)
   // Incapacitado (Dormido, Congelado, Paralizado con 1): sin acciones. Los
   // botones se ven pero quedan apagados, con el motivo arriba.
@@ -151,6 +154,18 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
     // Se manda la diferencia, no el valor: así no pisa un cambio del DM
     setV(cur => ({ ...cur, hp: nhp })); onPersist({ hp: nhp, hpDelta: nhp - (v.hp ?? 0), hpTope: v.hpMax ?? null })
   }
+  // Abre la fórmula de ataque. Desde F(x) salta a Stats, que es de donde sale el
+  // modificador; desde un arma de la pestaña Weapons entra ya con ella elegida.
+  const abrirFormula = (arma = null) => {
+    if (arma) setArmaSel(arma.id_personaje_weapon)
+    else setTabPanel('stats')
+    setDado(''); setStatManual(null); setProfManual(null); setEligiendoStat(false)
+    setBonus(String(bonoRuta.total || 0))
+    setObjetivos(getObjetivos?.() || [])
+    // El panel está centrado y su altura depende del contenido, así que el
+    // borde solo se sabe midiendo en el momento de abrir.
+    setVerFormula(Math.max(0, Math.round(panelRef.current?.getBoundingClientRect().top ?? 0)))
+  }
   const step = (field, delta) => {
     const nval = Math.max(0, (v[field] ?? 0) + delta)
     setV(cur => ({ ...cur, [field]: nval })); onPersist({ [field]: nval })
@@ -190,11 +205,12 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
           <h3 className="text-white font-bold text-sm truncate">{title}</h3>
           <div className="flex items-center gap-2 shrink-0">
             {onReturn && (
-              <button onClick={onReturn} title={i18next.t('sala:CombatePanel.regresarALaPokebola')} className="text-texto hover:text-tinte transition-colors">
-                <PokeballIcon size={18} />
+              <button onClick={onReturn} title={i18next.t('sala:CombatePanel.regresarALaPokebola')} aria-label={i18next.t('sala:CombatePanel.regresarALaPokebola')}
+                className="toque w-9 h-9 mr-2 rounded-full bg-relleno grid place-items-center text-texto hover:bg-relleno-2 hover:text-tinte transition-colors">
+                <PokeballIcon size={20} />
               </button>
             )}
-            <button onClick={onClose} aria-label={i18next.t('sala:CombatePanel.cerrar')} className="w-[30px] h-[30px] rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 hover:text-texto"><X size={16} strokeWidth={2.4} /></button>
+            <button onClick={onClose} aria-label={i18next.t('sala:CombatePanel.cerrar')} className="toque w-9 h-9 rounded-full bg-relleno grid place-items-center text-texto-2 hover:bg-relleno-2 hover:text-texto"><X size={16} strokeWidth={2.4} /></button>
           </div>
         </div>
 
@@ -205,88 +221,31 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
           </div>
         )}
 
-        <CabeceraPanel bonoRuta={bonoRuta} estadosTitle={estadosTitle} getObjetivos={getObjetivos} hitDice={hitDice} inspirado={inspirado} onEstados={onEstados} onHeldItems={onHeldItems} onInspiradoInfo={onInspiradoInfo} onManageHitDice={onManageHitDice} onSwitch={onSwitch} panelRef={panelRef} recursos={recursos} setBonus={setBonus} setDado={setDado} setEligiendoStat={setEligiendoStat} setObjetivos={setObjetivos} setProfManual={setProfManual} setStatManual={setStatManual} setTabPanel={setTabPanel} setVerFormula={setVerFormula} skills={skills} switchLabel={switchLabel} switchSprite={switchSprite} v={v} />
+        <CabeceraPanel abrirFormula={() => abrirFormula()} estadosTitle={estadosTitle} hitDice={hitDice} inspirado={inspirado} onEstados={onEstados} onHeldItems={onHeldItems} onInspiradoInfo={onInspiradoInfo} onManageHitDice={onManageHitDice} onSwitch={onSwitch} recursos={recursos} skills={skills} switchLabel={switchLabel} switchSprite={switchSprite} v={v} />
 
         {/* HP: número grande, barra "HP" y pasos − / + (rojo baja, verde sube) */}
         <div className="flex items-center gap-3">
-          <p className="text-[34px] font-bold tracking-[-.03em] leading-none tabular-nums shrink-0">
+          <button type="button" onClick={() => setTeclado(true)} title={i18next.t('sala:ControlesDm.cambiarVida')}
+            aria-label={i18next.t('sala:ControlesDm.cambiarVidaDe', { nombre: title, valor: v.hp, max: v.hpMax })}
+            className="toque shrink-0 -ml-1 px-1 rounded-lg text-[34px] font-bold tracking-[-.03em] leading-none tabular-nums hover:bg-relleno transition-colors
+                       underline decoration-dotted decoration-2 decoration-texto-2/60 underline-offset-[6px]">
             {v.hp}<small className="text-[15px] font-medium text-texto-2 tracking-normal">/{v.hpMax}</small>
-          </p>
-          {/* Barra de solo lectura: la vida solo se mueve de a un punto con los botones */}
+          </button>
+          {/* Barra de solo lectura: la vida se mueve de a un punto con − / +, o
+              de una vez tocando el número */}
           <BarraHP valor={v.hp} max={v.hpMax ?? 0} className="flex-1 min-w-0" />
           <Paso onMenos={() => setHp(v.hp - 1)} onMas={() => setHp(v.hp + 1)}
-            etiquetaMenos="Quitar 1 HP" etiquetaMas="Sumar 1 HP" className="shrink-0" />
+            etiquetaMenos={i18next.t('sala:ControlesDm.quitar1', { nombre: title })} etiquetaMas={i18next.t('sala:ControlesDm.sumar1', { nombre: title })} className="shrink-0" />
         </div>
+        {teclado && (
+          <TecladoVida nombre={title} valor={v.hp ?? 0} max={v.hpMax ?? 0} onAplicar={d => setHp((v.hp ?? 0) + d)} onClose={() => setTeclado(false)} />
+        )}
         {/* Experiencia del Pokémon dentro de su nivel (el entrenador no tiene EXP) */}
         {initial?.experiencia != null && initial?.level != null && (
           <BarraXP exp={initial.experiencia} nivel={initial.level} className="mt-2" />
         )}
 
-        {/* Dos columnas sin separador visible: a la izquierda los valores fijos
-            del Pokémon, a la derecha los contadores editables. */}
-        <div className="mt-3 border-t border-separador pt-3 grid grid-cols-[3fr_2fr] gap-x-5">
-          {/* Valores fijos del ser vivo, los que no se editan desde aquí */}
-          <div className="content-start">
-            {/* Tres por renglón: arriba PROF/AC/SR, que los tienen ambos, y
-                abajo INIT y —solo en el Pokémon— STAB. El entrenador no tiene
-                STAB, así que el orden del array basta para que a cada uno le
-                caigan sus valores en su sitio. */}
-            <div className="grid grid-cols-3 gap-x-2 gap-y-2">
-              {[
-                ['PROF', v.prof != null ? `+${v.prof}` : null],
-                ['AC',   v.ac],
-                // SR no es un bono sino el rango: el del Pokémon llega como
-                // "1/2" o "13", y el del entrenador es el tope que puede llevar.
-                ['SR',   v.sr],
-                // Iniciativa: el modificador de DEX, igual que en el creador de
-                // personajes. Puede ser negativo, así que lleva su propio signo.
-                ['INIT', v.init != null ? (v.init >= 0 ? `+${v.init}` : `${v.init}`) : null],
-                ['STAB', v.stab != null ? `+${v.stab}` : null],
-              ].filter(([, val]) => val !== null && val !== undefined && val !== '').map(([label, val]) => (
-                <div key={label} className="flex items-center justify-between gap-1 h-7 min-w-0">
-                  <span className="text-[11px] font-black text-texto-2 uppercase shrink-0"><Sigla>{label}</Sigla></span>
-                  <span className="font-black text-white text-sm truncate">{val}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* Velocidad: cierra esta columna, donde antes iban los dados de
-                golpe. El Pokémon puede traer varias (andar, volar, nadar...) y
-                el entrenador una sola, así que va una por línea: en un renglón
-                único los nombres no caben sin recortarse. */}
-            {(v.speeds || []).length > 0 && (
-              <div className="mt-2 space-y-1">
-                {/* Paralizado: se mueve a la mitad (solo se muestra así; la ficha no cambia) */}
-                {v.speeds.map(([nombre, valor]) => (
-                  <div key={nombre} className="flex items-center justify-between gap-2 bg-superficie rounded-lg px-2 py-1 min-w-0"
-                    title={velocidadAMitad(estados) ? i18next.t('sala:CombatePanel.paralizadoALaMitad', { valor }) : undefined}>
-                    <span className="text-[10px] font-black text-texto-2 uppercase truncate">{nombre}</span>
-                    {velocidadAMitad(estados)
-                      ? <span className="text-[10px] font-black text-amber-300 shrink-0">⚡ {mitadVelocidad(valor)}</span>
-                      : <span className="text-[10px] font-black text-white shrink-0">{valor}</span>}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* EXH / DSTS / DSTF: valor con subir/bajar a los lados */}
-          <div className="space-y-2">
-            {[['EXH', 'exhaust'], ['DSTS', 'dsts'], ['DSTF', 'dstf']].map(([label, key]) => (
-              <div key={key} className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-black text-texto-2 uppercase"><Sigla>{label}</Sigla></span>
-                <div className="flex items-center gap-2">
-                  <button onClick={() => step(key, -1)}
-                    className="w-7 h-7 rounded-lg bg-elevada hover:bg-acento-hover flex items-center justify-center text-white transition-colors"><ChevronDown size={15} /></button>
-                  <span className="w-6 text-center font-black text-white">{v[key]}</span>
-                  <button onClick={() => step(key, 1)}
-                    className="w-7 h-7 rounded-lg bg-elevada hover:bg-ok flex items-center justify-center text-white transition-colors"><ChevronUp size={15} /></button>
-                </div>
-              </div>
-            ))}
-          </div>
-
-        </div>
+        <ValoresPanel estados={estados} step={step} v={v} />
 
         {/* Movimientos (mismo comportamiento que el panel del master).
             Las pasivas van al final: sin PP ni Lanzar, solo su detalle. */}
@@ -294,17 +253,14 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
           <div className="mt-3 border-t border-separador pt-2">
             {/* Sin habilidades (control del entrenador) se muestra solo el título */}
             {skills.length === 0 ? (
-              <p className="text-[10px] font-bold text-texto-2 uppercase tracking-widest mb-1.5">
+              <p className="text-[12px] font-bold text-texto-2 uppercase tracking-widest mb-1.5">
                 {recursos ? <>{i18next.t('sala:CombatePanel.bonus')}{' '} <span className="text-texto-2 normal-case">· {recursosTitulo}</span></> : i18next.t('sala:CombatePanel.moves')}
               </p>
             ) : (
-              <div role="tablist" className="flex flex-wrap items-center gap-[2px] p-0.5 rounded-[9px] bg-relleno mb-2">
-                {/* Seis pestañas por panel. Medido en Chromium con la tipografía
-                    real: con tracking-widest la fila del entrenador ocupa 322px
-                    y en un móvil de 360 solo hay 308, así que por debajo de
-                    400px se aprieta el espaciado de las letras. Y flex-wrap por
-                    si aun así no entra (pantallas de 320): parte en dos líneas
-                    en vez de desbordarse. */}
+              <div role="tablist" className="flex flex-wrap items-center gap-[2px] p-0.5 rounded-xl bg-relleno mb-2">
+                {/* Seis pestañas por panel, a partes iguales según su texto. En
+                    12 px y sin mayúsculas caben en una fila desde 360 px;
+                    flex-wrap por si aun así no (pantallas de 320). */}
                 {[
                   // El entrenador no tiene movimientos: su primera pestaña ES la
                   // de los bonos, así que cambia de nombre según quién sea.
@@ -323,9 +279,8 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
                   // En plural porque se pueden llevar hasta dos equipadas.
                   ...(recursos ? [['weapon', 'Weapons']] : []),
                 ].map(([k, label]) => (
-                  <button key={k} onClick={() => setTabPanel(k)}
-                    className={`px-1.5 py-1 text-[10px] font-bold uppercase rounded-md transition-colors
-                      tracking-widest max-[400px]:tracking-wide ${
+                  <button key={k} role="tab" aria-selected={tabPanel === k} onClick={() => setTabPanel(k)}
+                    className={`toque flex-auto h-8 px-1.5 text-[13px] font-semibold rounded-[10px] transition-colors ${
                       tabPanel === k ? 'bg-elevada text-white shadow-[0_1px_3px_rgba(0,0,0,.3)]' : 'text-texto-2 hover:text-texto'}`}>
                     {label}
                   </button>
@@ -333,72 +288,7 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
               </div>
             )}
 
-            {/* Habilidades: nombre, atributo asociado y modificador ya calculado */}
-            {tabPanel === 'skills' && skills.length > 0 && (
-              <div className="grid grid-cols-2 gap-1">
-                {skills.map(s => (
-                  <div key={s.name} className="flex items-center justify-between gap-1.5 bg-superficie rounded-lg px-2 py-1.5 min-w-0">
-                    <div className="flex items-center gap-1 min-w-0">
-                      <span className="text-white text-xs font-medium truncate">{s.name}</span>
-                      <span className="text-[12px] text-texto-2 shrink-0">({s.ability})</span>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      {s.expert
-                        ? <span className="text-[12px] font-bold text-white bg-blue-700 rounded px-1 py-0.5">Ex</span>
-                        : s.pref
-                          ? <span className="text-[12px] font-bold text-white bg-ok rounded px-1 py-0.5">Pr</span>
-                          : null}
-                      <span className={`text-xs font-black tabular-nums w-7 text-right ${s.mod < 0 ? 'text-tinte' : 'text-white'}`}>
-                        {s.mod >= 0 ? `+${s.mod}` : s.mod}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Stats: valor final con sus bonos ya aplicados, y el modificador */}
-            {tabPanel === 'stats' && (v.stats || []).length > 0 && (
-              <div className="grid grid-cols-3 gap-1">
-                {/* Sin marcar la proficiencia: aquí solo van la característica y su
-                    modificador. Quien la tenga se ve en Saves, que además aplica el bono. */}
-                {v.stats.map(st => (
-                  <div key={st.key}
-                    className="flex items-center justify-between gap-1 rounded-lg px-2 py-1.5 min-w-0 border bg-superficie border-transparent">
-                    <span className="text-[10px] font-black uppercase shrink-0 text-texto-2">{st.key}</span>
-                    <div className="flex items-baseline gap-1 shrink-0">
-                      <span className="text-white text-xs font-bold tabular-nums">{st.valor}</span>
-                      <span className={`text-[10px] font-black tabular-nums ${st.mod < 0 ? 'text-tinte' : 'text-texto'}`}>
-                        ({st.mod >= 0 ? `+${st.mod}` : st.mod})
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Tiradas de salvación: el modificador de la característica más el
-                bono de proficiencia, y solo en las que se es proficiente. Es un
-                bono APARTE: no toca el modificador con el que se calculan las
-                habilidades, que sigue siendo el de la característica a secas. */}
-            {tabPanel === 'saves' && (v.stats || []).length > 0 && (
-              <div className="grid grid-cols-3 gap-1">
-                {v.stats.map(st => {
-                  const salv = st.mod + (st.prof ? (Number(v.prof) || 0) : 0)
-                  return (
-                    <div key={st.key}
-                      title={st.prof ? i18next.t('sala:CombatePanel.proficienteDeYDe', { v: st.mod >= 0 ? `+${st.mod}` : st.mod, key: st.key, v2: Number(v.prof) || 0 }) : undefined}
-                      className={`flex items-center justify-between gap-1 rounded-lg px-2 py-1.5 min-w-0 border ${
-                        st.prof ? 'bg-green-900/40 border-ok' : 'bg-superficie border-transparent'}`}>
-                      <span className={`text-[10px] font-black uppercase shrink-0 ${st.prof ? 'text-green-300' : 'text-texto-2'}`}>{st.key}</span>
-                      <span className={`text-xs font-black tabular-nums shrink-0 ${salv < 0 ? 'text-tinte' : 'text-white'}`}>
-                        {salv >= 0 ? `+${salv}` : salv}
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
+            <TablasFicha skills={skills} tabPanel={tabPanel} v={v} />
 
             <TabRutaPokemon attackBonos={attackBonos} bloqueo={bloqueo} elementos={elementos} onManageBond={onManageBond} onManageRecurso={onManageRecurso} onSpendBond={onSpendBond} onSpendRecurso={onSpendRecurso} recursosFeat={recursosFeat} recursosPokemon={recursosPokemon} recursosRasgos={recursosRasgos} recursosTrainer={recursosTrainer} setFeatInfo={setFeatInfo} tabPanel={tabPanel} />
 
@@ -417,7 +307,8 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
 
             {/* Arma equipada del entrenador */}
             {tabPanel === 'weapon' && personajeId && (
-              <WeaponPanel personajeId={personajeId} profs={weaponProfs} />
+              <WeaponPanel personajeId={personajeId} profs={weaponProfs}
+                onAtacar={puedeAtacar ? (w) => { if (todasArmas.length) abrirFormula(w); else recargarArmas().then(() => abrirFormula(w)) } : null} bloqueo={bloqueo} />
             )}
 
             {/* Pestaña Path del entrenador: los Extra Points de su ruta */}
@@ -481,7 +372,7 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
                 <h4 className="font-bold text-white text-sm truncate">{abilityInfo.ability_name}</h4>
                 <span className="text-[12px] font-bold text-white rounded px-1.5 py-0.5 shrink-0" style={{ backgroundColor: '#7C3AED' }}>{i18next.t('sala:CombatePanel.pasiva')}</span>
               </div>
-              <button onClick={() => setAbilityInfo(null)} className="text-texto-2 hover:text-white shrink-0"><X size={16} /></button>
+              <button onClick={() => setAbilityInfo(null)} aria-label={i18next.t('sala:CombatePanel.cerrar')} className="toque text-texto-2 hover:text-white shrink-0"><X size={18} /></button>
             </div>
             <div className="px-4 py-3">
               <p className="text-xs text-texto leading-relaxed">

@@ -142,7 +142,7 @@ export default [
     bloques: [
       { lista: [
         '**Bell**: gathers what awaits your decision (players\' attacks to resolve and experience to hand out) with a counter.',
-        '**Undo**: reverts your last HP or condition change (up to 10). Several taps in a row on the same target count as one.',
+        '**Undo**: reverts your last HP or condition change, and brings back whoever you removed from the field (up to 10). Several taps in a row on the same target count as one.',
       ] },
     ],
     ver: ['dm-captura'],

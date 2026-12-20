@@ -167,14 +167,14 @@ export default function ItemsPanel({ personajeId, partidaId = null, onCurado = n
                 {txt(i, 'item_name')}
               </button>
               {/* El tipo va fuera del botón: no debe desplegar la descripción */}
-              <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-texto-2
+              <span className="shrink-0 text-[12px] font-bold uppercase tracking-wide text-texto-2
                                bg-superficie border border-separador rounded px-1.5 py-0.5">
                 {i.item_type}
               </span>
               <div className="flex items-center gap-2 shrink-0">
-                <span className="text-[10px] font-black tabular-nums text-texto">x{i.cantidad}</span>
+                <span className="text-[12px] font-black tabular-nums text-texto">x{i.cantidad}</span>
                 <button onClick={() => abrirUso(i)} disabled={!!bloqueado} title={bloqueado || undefined}
-                  className="text-[10px] font-bold uppercase tracking-wide text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-2 py-1 rounded-md transition-colors">
+                  className="toque text-[12px] font-bold uppercase tracking-wide text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed px-2 py-1 rounded-md transition-colors">
                   {i18next.t('ficha:ItemsPanel.usar')}
                 </button>
               </div>

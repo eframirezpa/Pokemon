@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import i18next from 'i18next'
 import { SalaContext } from './partidaRoom/salaContext'
 import { useNavigate, useParams } from 'react-router-dom'
-import { AlertTriangle, WifiOff } from 'lucide-react'
+import { AlertTriangle } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import DadosProvider from './dados/DadosProvider'
 import { apiFetch } from '../api'
@@ -14,6 +14,8 @@ import { COUNTER_EVENTS } from '../lib/partidaShared'
 import { danoClimaFinTurno } from '../lib/clima'
 import { getEffectivenessRows, typeNamesByIds } from '../lib/typeEffect'
 import CapasFx from './partida/CapasFx'
+import AvisoConexion from './partida/AvisoConexion'
+import FondoCampo from './partida/FondoCampo'
 import { useFxSala } from '../hooks/useFxSala'
 import EtiquetasIconos from './partida/EtiquetasIconos'
 import VentanasMesa from './partidaRoom/VentanasMesa'
@@ -31,6 +33,7 @@ import { useEscenario } from '../hooks/useEscenario'
 import { useCaptura } from '../hooks/useCaptura'
 import { useEfectosYCasillas } from '../hooks/useEfectosYCasillas'
 import { useNpcCampo } from '../hooks/useNpcCampo'
+import { useQuitarCampo } from '../hooks/useQuitarCampo'
 import { useCampoPokemon } from '../hooks/useCampoPokemon'
 import { useRehidratarCampo } from '../hooks/useRehidratarCampo'
 import { useDatosGuardadosSala } from '../hooks/useDatosGuardadosSala'
@@ -154,6 +157,9 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
   // Varios toques seguidos sobre el mismo objetivo cuentan como uno solo.
   const [pilaDeshacer, setPilaDeshacer] = useState([]) // [{ clave, texto, revertir, at }]
   const deshaciendo = useRef(false)
+  // Al devolver al campo a alguien que se quitó vuelve con otro uid (viejo → nuevo)
+  const uids = useRef(new Map())
+  const uidActual = (uid) => { let u = uid; while (uids.current.has(u)) u = uids.current.get(u); return u }
   const anotarDeshacer = (entrada) => {
     if (!isMaster || deshaciendo.current) return
     setPilaDeshacer(l => {
@@ -171,7 +177,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
     const hacer = (total) => ({
       clave: `vida-${tipo}-${uid}`, total,
       texto: `${total < 0 ? i18next.t('sala:PartidaRoom.deDano', { v: -total }) : i18next.t('sala:PartidaRoom.deCuracion', { total })} a ${nombre}`,
-      revertir: () => (tipo === 'pokemon' ? handleHpChange : handleNpcHp)(uid, -total),
+      revertir: () => (tipo === 'pokemon' ? handleHpChange : handleNpcHp)(uidActual(uid), -total),
       fundir: (ult) => { const t = (ult.total || 0) + delta; return t ? hacer(t) : null },
     })
     anotarDeshacer(hacer(delta))
@@ -181,8 +187,10 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
     if (!u) return
     setPilaDeshacer(l => l.slice(0, -1))
     deshaciendo.current = true
-    try { await u.revertir() } catch { /* si falla, queda como estaba */ } finally { deshaciendo.current = false }
-    sendActivity(i18next.t('sala:PartidaRoom.elDmDeshizo', { texto: u.texto }), 'master', 'mensaje')
+    // Si falla, queda como estaba y no se anuncia
+    let hecho = true
+    try { await u.revertir() } catch { hecho = false } finally { deshaciendo.current = false }
+    if (hecho) sendActivity(i18next.t('sala:PartidaRoom.elDmDeshizo', { texto: u.publico || u.texto }), 'master', 'mensaje')
   }
 
   // ── Clima: daño al final del turno (arena y granizo provocados por un Pokémon) ──
@@ -325,7 +333,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
 
   // Datos del escenario: la party de la mesa (compañeros en el campo), los efectos por objetivo y el turno actual.
   const {
-    actor, aliados, efectosPorClave, rondaActual, turnoActual,
+    actor, aliados, efectosPorClave, rondaActual, terrenoEscena, turnoActual,
   } = useEscenario({
     activeNpcs, activePokemons, efectos, id, iniciativa, invocados, isMaster, partyVista, personajeId, pokemonInvocado, presentes, resync,
   })
@@ -390,11 +398,6 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
     if (nuevo) quitarVolatilesCampo('pokemon', p)
   }
 
-  const handleRemove = (uid) => {
-    sendPokemons(activePokemons.filter(p => p.uid !== uid))
-    apiFetch(`/partida/${id}/campo/${uid}`, { method: 'DELETE' }).catch(() => {})
-  }
-
   // NPC del DM en el campo: sacarlos, su vida y ocultarlos o revelarlos.
   const {
     handleNpcHp, handleNpcToggleHidden, handlePickNpc, updateNpc,
@@ -410,7 +413,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
     estadosCampo, guardarEstadoCampo, setEstadoCampo, setEstadosCampo,
   } = useEstadosCampo({
     anotarDeshacer, id, npcsVivos, pokemonsVivos, sendActivity, sendFxMesa, updateNpc,
-    updatePokemon, combate: enCombate(iniciativa),
+    updatePokemon, combate: enCombate(iniciativa), uidActual,
   })
 
   // Estados alterados al pasar los turnos: daño, tiradas para librarse y limpieza al terminar el combate.
@@ -427,10 +430,10 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
     : null
   const inmunesEstadosCampo = entEstadosCampo && estadosCampo.tipo === 'pokemon' ? estadosInmunes([entEstadosCampo.type1, entEstadosCampo.type2]) : []
 
-  const handleNpcRemove = (uid) => {
-    sendNpcs(activeNpcs.filter(n => n.uid !== uid))
-    apiFetch(`/partida/${id}/campo/${uid}`, { method: 'DELETE' }).catch(() => {})
-  }
+  // Quitar del campo (y devolverlo desde Deshacer)
+  const { handleRemove, handleNpcRemove } = useQuitarCampo({
+    anotarDeshacer, id, npcsVivos, pokemonsVivos, sendNpcs, sendPokemons, uids,
+  })
 
   // El NPC ataca con las acciones de su ficha: objetivo, tirada contra su AC
   // y daño aplicado (AtaqueNpc). accion/detalle llegan cuando se elige desde la ficha.
@@ -471,14 +474,10 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
           a la vez si se activan en la ayuda */}
       <EtiquetasIconos todas={etiquetas && !ocultarIconos} />
 
+      {!isMaster && !background && <FondoCampo terreno={terrenoEscena} clima={clima} />}
+
       {/* Sin conexión con la mesa: se avisa, y al volver se relee todo */}
-      {conexion === 'caida' && (
-        <div role="status" aria-live="polite"
-          className="fixed top-2 left-1/2 -translate-x-1/2 z-[150] flex items-center gap-2 h-9 px-4 rounded-full
-                     bg-[#3A1D1D] border border-peligro/60 text-[13px] font-semibold text-white shadow-lg animate-conexion">
-          <WifiOff size={15} className="text-peligro" /> {' '}{i18next.t('sala:PartidaRoom.sinConexionConLa')}
-        </div>
-      )}
+      {conexion === 'caida' && !isMaster && <AvisoConexion />}
 
       {/* Aviso de casilla de acción ya gastada (no bloquea) */}
       {avisoCasilla && (
@@ -495,6 +494,8 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
           colores del rediseño salen en el gris del panel de combate. */}
       <BarraSuperior cambiarCasillas={cambiarCasillas} counterCfg={counterCfg} deshacerUltimo={deshacerUltimo} eventFlash={eventFlash} fireActive={fireActive} miClaveTurno={miClaveTurno} pilaDeshacer={pilaDeshacer} setConfirmarSalir={setConfirmarSalir} setShowPendientes={setShowPendientes} terminarTurno={terminarTurno} totalPendientes={totalPendientes} turnoActual={turnoActual} turnoBusy={turnoBusy} />
 
+      {conexion === 'caida' && isMaster && <AvisoConexion enFlujo />}
+
       <VentanasCombate anunciarAtaqueNpc={anunciarAtaqueNpc} ataqueNpc={ataqueNpc} fichaNpc={fichaNpc} handleNpcAttack={handleNpcAttack} setAtaqueNpc={setAtaqueNpc} setFichaNpc={setFichaNpc} abrirCerrarLog={abrirCerrarLog} alternarIconos={alternarIconos} anotarDeshacer={anotarDeshacer} aplicarEstadosTurno={aplicarEstadosTurno} ataqueDm={ataqueDm} avisoBloqueo={avisoBloqueo} cambiarEtiquetas={cambiarEtiquetas} colaEstadosTurno={colaEstadosTurno} confirmarSalir={confirmarSalir} danoAuto={danoAuto} entEstadosCampo={entEstadosCampo} estadosCampo={estadosCampo} etiquetas={etiquetas} handleHpChange={handleHpChange} handleNpcHp={handleNpcHp} inmunesEstadosCampo={inmunesEstadosCampo} isPhoneLandscape={isPhoneLandscape} logEndRef={logEndRef} logOpen={logOpen} navigate={navigate} nuevasLog={nuevasLog} ocultarIconos={ocultarIconos} ponerEfecto={ponerEfecto} setAtaqueDm={setAtaqueDm} setAvisoBloqueo={setAvisoBloqueo} setColaEstadosTurno={setColaEstadosTurno} setConfirmarSalir={setConfirmarSalir} setEstadoCampo={setEstadoCampo} setEstadosCampo={setEstadosCampo} setShowAyuda={setShowAyuda} setShowPendientes={setShowPendientes} showAyuda={showAyuda} showPendientes={showPendientes} totalPendientes={totalPendientes} xpPendientes={xpPendientes} xpRevisar={xpRevisar} />
 
       <AvisosEvento fightChars={fightChars} fightMsg={fightMsg} introPhase={introPhase} isPhone={isPhone} isPhoneLandscape={isPhoneLandscape} onClima={onClima} onIniciativa={onIniciativa} showHeal={showHeal} showHit={showHit} showPrize={showPrize} terminarTurno={terminarTurno} turnoBusy={turnoBusy} />
@@ -504,7 +505,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
 
         <BotonesLaterales onPokedexJugador={onPokedex} setNombresPersonaje={setNombresPersonaje} setPokedexInspectId={setPokedexInspectId} setPokedexInspectLevel={setPokedexInspectLevel} setPokedexInspectListo={setPokedexInspectListo} setPokedexLibre={setPokedexLibre} setShowInfo={setShowInfo} setShowIniciativa={setShowIniciativa} setShowItems={setShowItems} setShowMapa={setShowMapa} setShowNotas={setShowNotas} setShowParty={setShowParty} />
 
-        <CentroSala setFichaNpc={setFichaNpc} actor={actor} abrirTransferencia={abrirTransferencia} aliados={aliados} attackFx={attackFx} ballIcon={ballIcon} cambiarCapturaAuto={cambiarCapturaAuto} cambiarDanoAuto={cambiarDanoAuto} counterCfg={counterCfg} danoAuto={danoAuto} efectosPorClave={efectosPorClave} golpeados={golpeados} guardarPlegadas={guardarPlegadas} handleCast={handleCast} handleHpChange={handleHpChange} handleNpcAttack={handleNpcAttack} handleNpcHp={handleNpcHp} handleNpcRemove={handleNpcRemove} handleNpcToggleHidden={handleNpcToggleHidden} handleRemove={handleRemove} handleToggleBall={handleToggleBall} handleToggleHidden={handleToggleHidden} handleToggleSalvaje={handleToggleSalvaje} hasPokeballs={hasPokeballs} isPhone={isPhone} liveThrowTarget={liveThrowTarget} onHeal={onHeal} onHit={onHit} openThrowPanel={openThrowPanel} partyOculta={partyOculta} partyVista={partyVista} plegadas={plegadas} pokeballs={pokeballs} rondaActual={rondaActual} sacarEfecto={sacarEfecto} setEstadosCampo={setEstadosCampo} setInspectMasterPoke={setInspectMasterPoke} setMasterMoveInfo={setMasterMoveInfo} setPokedexInspectId={setPokedexInspectId} setPokedexInspectLevel={setPokedexInspectLevel} setPokedexInspectListo={setPokedexInspectListo} setShowNpcPicker={setShowNpcPicker} setShowPokedex={setShowPokedex} setTerrenoTick={setTerrenoTick} setThrowTarget={setThrowTarget} startEvent={startEvent} terrenoTick={terrenoTick} throwBall={throwBall} throwFx={throwFx} throwing={throwing} turnoActual={turnoActual}>
+        <CentroSala setFichaNpc={setFichaNpc} actor={actor} abrirTransferencia={abrirTransferencia} aliados={aliados} attackFx={attackFx} ballIcon={ballIcon} cambiarCapturaAuto={cambiarCapturaAuto} cambiarDanoAuto={cambiarDanoAuto} counterCfg={counterCfg} danoAuto={danoAuto} efectosPorClave={efectosPorClave} golpeados={golpeados} guardarPlegadas={guardarPlegadas} handleCast={handleCast} handleHpChange={handleHpChange} handleNpcAttack={handleNpcAttack} handleNpcHp={handleNpcHp} handleNpcRemove={handleNpcRemove} handleNpcToggleHidden={handleNpcToggleHidden} handleRemove={handleRemove} handleToggleBall={handleToggleBall} handleToggleHidden={handleToggleHidden} handleToggleSalvaje={handleToggleSalvaje} hasPokeballs={hasPokeballs} isPhone={isPhone} liveThrowTarget={liveThrowTarget} onHeal={onHeal} onHit={onHit} openThrowPanel={openThrowPanel} partyOculta={partyOculta} partyVista={partyVista} plegadas={plegadas} pokeballs={pokeballs} rondaActual={rondaActual} sacarEfecto={sacarEfecto} setEstadosCampo={setEstadosCampo} setInspectMasterPoke={setInspectMasterPoke} setMasterMoveInfo={setMasterMoveInfo} setShowIniciativa={setShowIniciativa} setPokedexInspectId={setPokedexInspectId} setPokedexInspectLevel={setPokedexInspectLevel} setPokedexInspectListo={setPokedexInspectListo} setShowNpcPicker={setShowNpcPicker} setShowPokedex={setShowPokedex} setTerrenoTick={setTerrenoTick} setThrowTarget={setThrowTarget} startEvent={startEvent} terrenoEscena={terrenoEscena} terrenoTick={terrenoTick} throwBall={throwBall} throwFx={throwFx} throwing={throwing} turnoActual={turnoActual}>
 
           {children}
 

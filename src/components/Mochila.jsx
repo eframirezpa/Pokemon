@@ -337,7 +337,7 @@ export default function Mochila({ personajeId, onClose }) {
               <div className="py-16 text-center text-texto-2 text-sm">{i18next.t('ficha:Mochila.noHayArmaduras')}</div>
             ) : (
               <div className="flex-1 overflow-y-auto">
-                <div className="grid grid-cols-[auto_1fr] gap-x-3 px-5 py-1.5 text-[10px] font-bold text-texto-2 uppercase">
+                <div className="grid grid-cols-[auto_1fr] gap-x-3 px-5 py-1.5 text-[12px] font-bold text-texto-2 uppercase">
                   <span>{i18next.t('ficha:Mochila.enUso')}</span><span>{i18next.t('ficha:Mochila.armadura')}</span>
                 </div>
                 <div className="divide-y divide-separador">
@@ -384,7 +384,7 @@ export default function Mochila({ personajeId, onClose }) {
               <div className="py-16 text-center text-texto-2 text-sm">{i18next.t('ficha:Mochila.noHayArmas')}</div>
             ) : (
               <div className="flex-1 overflow-y-auto">
-                <div className="grid grid-cols-[auto_1fr] gap-x-3 px-5 py-1.5 text-[10px] font-bold text-texto-2 uppercase">
+                <div className="grid grid-cols-[auto_1fr] gap-x-3 px-5 py-1.5 text-[12px] font-bold text-texto-2 uppercase">
                   <span>{i18next.t('ficha:Mochila.enUso')}</span><span>{i18next.t('ficha:Mochila.arma')}</span>
                 </div>
                 <div className="divide-y divide-separador">

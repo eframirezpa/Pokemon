@@ -93,7 +93,8 @@
   "PartidaPresentacion": {
     "saltar": "Saltar",
     "siguiente": "Siguiente",
-    "entrarALaPartida": "Entrar a la partida"
+    "entrarALaPartida": "Entrar a la partida",
+    "verDeNuevo": "Ver de nuevo el video"
   },
   "DanoMoveModal": {
     "bonoDeRuta": "Bono de ruta",
@@ -652,7 +653,7 @@
         },
         "deshacer": {
           "titulo": "Deshacer",
-          "p1": "La flecha de deshacer revierte tu último cambio de vida o de estado (hasta 10). Varios toques seguidos sobre el mismo objetivo cuentan como uno."
+          "p1": "La flecha de deshacer revierte tu último cambio de vida o de estado, y devuelve a quien quitaste del campo (hasta 10). Varios toques seguidos sobre el mismo objetivo cuentan como uno."
         },
         "climaDm": {
           "titulo": "Clima",
@@ -791,9 +792,6 @@
   },
   "MasterNpcFieldPanel": {
     "estadosDelNpc": "Estados del NPC",
-    "revelarALosJugadores": "Revelar a los jugadores",
-    "ocultarALosJugadores": "Ocultar a los jugadores",
-    "quitar": "Quitar",
     "ficha": "Ficha",
     "verSuFicha": "Ver su ficha",
     "atacar": "Atacar",
@@ -807,11 +805,8 @@
     "estadosDelPokemon": "Estados del Pokémon",
     "alDerrotarlo200X": "Al derrotarlo · 200 x Lv.{{level}} x SR {{sr}}. Al atraparlo: {{v}} (1/5)",
     "verInformacionDelPokemon": "Ver información del Pokémon",
-    "revelarALosJugadores": "Revelar a los jugadores",
-    "ocultarALosJugadores": "Ocultar a los jugadores",
     "salvaje": "Salvaje (Partners suma la WIS al atacarlo). Tocar: de un entrenador",
     "deUnEntrenador": "De un entrenador. Tocar: salvaje",
-    "quitar": "Quitar",
     "movimientos": "Movimientos",
     "verDetalleDelMovimiento": "Ver detalle del movimiento",
     "lanzar": "Lanzar",
@@ -1290,5 +1285,34 @@
     "linea2": "Pregunta quién serás.",
     "seaVeloz": "Sé veloz",
     "seaAudaz": "Sé audaz"
+  },
+  "TecladoVida": {
+    "alMaximo": "Al máx.",
+    "borrar": "Borrar",
+    "quitar": "Quitar",
+    "curar": "Curar"
+  },
+  "ControlesDm": {
+    "oculto": "Oculto",
+    "ocultoTocarParaRevelar": "Oculto: los jugadores no lo ven. Tocar para revelarlo",
+    "visibleTocarParaOcultar": "A la vista de los jugadores. Tocar para ocultarlo",
+    "quitarDelCampo": "Quitar a {{nombre}} del campo",
+    "quitar1": "Quitar 1 HP a {{nombre}}",
+    "sumar1": "Sumar 1 HP a {{nombre}}",
+    "cambiarVida": "Cambiar la vida",
+    "cambiarVidaDe": "Cambiar la vida de {{nombre}}: {{valor}} de {{max}}"
+  },
+  "ValoresPanel": {
+    "bajar": "Bajar {{nombre}}",
+    "subir": "Subir {{nombre}}",
+    "agotamiento": "agotamiento",
+    "muerteLogradas": "salvaciones de muerte logradas",
+    "muerteFalladas": "salvaciones de muerte falladas"
+  },
+  "TurnoPanelDm": {
+    "turno": "Turno",
+    "ronda": "Ronda {{n}}",
+    "pidiendo": "Esperando tiradas",
+    "pedir": "Pedir iniciativa"
   }
 }

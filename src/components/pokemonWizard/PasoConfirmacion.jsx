@@ -75,7 +75,7 @@ export default function PasoConfirmacion({ abilities, apodo, bond, genero, moves
                   const mod = Math.floor((v - 10) / 2)
                   return (
                     <div key={k} className="flex flex-col items-center">
-                      <span className="text-[10px] font-black text-tinte">{lbl}</span>
+                      <span className="text-[12px] font-black text-tinte">{lbl}</span>
                       <span className="text-base font-bold text-texto leading-tight">{v}</span>
                       <span className="text-xs text-texto-2">{fmtSign(mod)}</span>
                     </div>
@@ -84,15 +84,15 @@ export default function PasoConfirmacion({ abilities, apodo, bond, genero, moves
               </div>
               <div className="px-4 py-2 flex justify-around">
                 <div className="flex flex-col items-center">
-                  <span className="text-[10px] font-black text-tinte">STAB</span>
+                  <span className="text-[12px] font-black text-tinte">STAB</span>
                   <span className="text-base font-bold text-texto leading-tight">+2</span>
                 </div>
                 <div className="flex flex-col items-center">
-                  <span className="text-[10px] font-black text-tinte">PROF</span>
+                  <span className="text-[12px] font-black text-tinte">PROF</span>
                   <span className="text-base font-bold text-texto leading-tight">+2</span>
                 </div>
                 <div className="flex flex-col items-center">
-                  <span className="text-[10px] font-black text-tinte">AC</span>
+                  <span className="text-[12px] font-black text-tinte">AC</span>
                   <span className="text-base font-bold text-texto leading-tight">{pokemon.pokemon_armor_class}</span>
                 </div>
               </div>
