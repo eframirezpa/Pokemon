@@ -11,7 +11,7 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
   const oportunidadRef = useRef(onOportunidad)
   useEffect(() => { oportunidadRef.current = onOportunidad })
   // niebla y zonas van como llegan (base64 o null); zonas solo le llega al DM
-  const [estado, setEstado] = useState({ mapa: null, tokens: [], niebla: null, zonas: null, visible: true, listo: false })
+  const [estado, setEstado] = useState({ mapa: null, tokens: [], niebla: null, zonas: null, dificil: null, visible: true, listo: false })
   // La medida que el DM está tomando: { a, b } casillas. No se guarda: pasa y se va
   const [regla, setRegla] = useState(null)
   // El área de un ataque que alguien está apuntando: { forma, casillas, origen, dir }. Tampoco se guarda
@@ -26,7 +26,7 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
       const res = await apiFetch(`/partida/${id}/mapa`)
       if (!res.ok) return
       const d = await res.json()
-      setEstado({ mapa: d.mapa ?? null, tokens: d.tokens || [], niebla: d.niebla ?? null, zonas: d.zonas ?? null, visible: d.visible !== false, listo: true })
+      setEstado({ mapa: d.mapa ?? null, tokens: d.tokens || [], niebla: d.niebla ?? null, zonas: d.zonas ?? null, dificil: d.dificil ?? null, visible: d.visible !== false, listo: true })
     } catch { /* sin red: se relee al volver (resync) */ }
   }, [id])
 
@@ -43,7 +43,7 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
     }
     else if (p.t === 'quita') setEstado(e => ({ ...e, tokens: sinToken(e.tokens, p.tipo, p.ref) }))
     // Solo la niebla viaja por el canal: las zonas prohibidas no salen de la pantalla del DM
-    else if (p.t === 'capa' && p.capa === 'niebla') setEstado(e => ({ ...e, niebla: p.datos ?? null }))
+    else if (p.t === 'capa' && (p.capa === 'niebla' || p.capa === 'dificil')) setEstado(e => ({ ...e, [p.capa]: p.datos ?? null }))
     else if (p.t === 'regla') setRegla(p.a && p.b ? { a: p.a, b: p.b } : null)
     else if (p.t === 'area') setAreaAjena(p.area || null)
   }), [onMapa, cargar])
@@ -55,19 +55,34 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
   }
 
   /** Coloca o mueve: se ve de inmediato y se confirma con el servidor */
-  const mover = useCallback(async (tipo, ref, col, fila, lado = 1) => {
+  const mover = useCallback(async (tipo, ref, col, fila, lado = 1, modo = null) => {
     const m = mapaIdRef.current
     if (m == null) return
     // Se adelanta en pantalla conservando lo demás del token (velocidad, gasto): lo corrige la respuesta
     setEstado(e => ({ ...e, tokens: conToken(e.tokens, { ...e.tokens.find(t => t.tipo === tipo && t.ref === ref), tipo, ref, col, fila, lado }) }))
     try {
-      const res = await apiFetch(`/partida/${id}/mapa/token`, { method: 'PUT', body: JSON.stringify({ tipo, ref, col, fila }) })
+      const res = await apiFetch(`/partida/${id}/mapa/token`, { method: 'PUT', body: JSON.stringify({ tipo, ref, col, fila, ...(modo ? { modo } : {}) }) })
       if (!res.ok) return fallo(res)
       const { oportunidad = [], ...token } = await res.json()
       setEstado(e => ({ ...e, tokens: conToken(e.tokens, token) }))
       sendMapa({ t: 'token', mapa: m, token, ...(oportunidad.length ? { oportunidad } : {}) })
       if (oportunidad.length) oportunidadRef.current?.(token, oportunidad)
     } catch { cargar() }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- fallo solo usa cargar y setAviso
+  }, [id, sendMapa, cargar])
+
+  /** Correr (Dash): ese turno el token se mueve el doble. Devuelve si se pudo. */
+  const correr = useCallback(async (tipo, ref) => {
+    const m = mapaIdRef.current
+    if (m == null) return false
+    try {
+      const res = await apiFetch(`/partida/${id}/mapa/token/correr`, { method: 'POST', body: JSON.stringify({ tipo, ref }) })
+      if (!res.ok) { fallo(res); return false }
+      const token = await res.json()
+      setEstado(e => ({ ...e, tokens: conToken(e.tokens, token) }))
+      sendMapa({ t: 'token', mapa: m, token })
+      return true
+    } catch { cargar(); return false }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- fallo solo usa cargar y setAviso
   }, [id, sendMapa, cargar])
 
@@ -103,7 +118,7 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
       const res = await apiFetch(`/partida/${id}/mapa/activo`, { method: 'PATCH', body: JSON.stringify({ id_mapa }) })
       if (!res.ok) return false
       const d = await res.json()
-      setEstado({ mapa: d.mapa ?? null, tokens: d.tokens || [], niebla: d.niebla ?? null, zonas: d.zonas ?? null, visible: d.visible !== false, listo: true })
+      setEstado({ mapa: d.mapa ?? null, tokens: d.tokens || [], niebla: d.niebla ?? null, zonas: d.zonas ?? null, dificil: d.dificil ?? null, visible: d.visible !== false, listo: true })
       sendMapa({ t: 'recargar' })
       return true
     } catch { return false }
@@ -149,7 +164,7 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
       const d = await res.json()
       if (d.mapa !== mapaIdRef.current) return
       setEstado(e => ({ ...e, [capa]: d.datos ?? null }))
-      if (capa === 'niebla') sendMapa({ t: 'capa', mapa: m, capa, datos: d.datos ?? null })
+      if (capa !== 'zonas') sendMapa({ t: 'capa', mapa: m, capa, datos: d.datos ?? null })
     } catch { cargar() }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- fallo solo usa cargar y setAviso
   }, [id, sendMapa, cargar])
@@ -172,7 +187,7 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
     return () => clearTimeout(t)
   }, [areaAjena])
 
-  return { ...estado, regla, areaAjena, mostrarArea, aviso, mover, quitar, deshacer, poner, mostrar, avisarCambio, pintar, medir }
+  return { ...estado, regla, areaAjena, mostrarArea, aviso, mover, correr, quitar, deshacer, poner, mostrar, avisarCambio, pintar, medir }
 }
 
 /** Nombres, caras, vida y estados de la party, que la sala ya sabe pedir. Se relee cuando alguien avisa de un cambio. */

@@ -10,11 +10,11 @@
 // puede esconder para volver a verla.
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Map as IconoMapa, Tv, ZoomIn, ZoomOut, Maximize, Grid3x3, PanelLeft, Layers, X, Trash2, BookOpen, CircleDot, Swords, MousePointer2, Eye, EyeOff, Ban, Eraser, Ruler, Undo2 } from 'lucide-react'
+import { Map as IconoMapa, Tv, ZoomIn, ZoomOut, Maximize, Grid3x3, PanelLeft, Layers, X, Trash2, BookOpen, CircleDot, Swords, MousePointer2, Eye, EyeOff, Ban, Eraser, Ruler, Undo2, Mountain, MountainSnow, Footprints } from 'lucide-react'
 import { useSala } from '../partidaRoom/salaContext'
 import { JugadorContext } from '../trainerPartida/jugadorContext'
 import { enCombate, participanteEnTurno } from '../../lib/turno'
-import { alcance, cabe, capaDeAlcance, capaDeCasillas, casillaLibreCerca, casillasDeArea, casillasEntre, claveTurno, dimensiones, direccionHacia, huellaEnCapa, leerCapa, seSolapan } from '../../lib/mapa'
+import { alcance, cabe, capaDeAlcance, capaDeCasillas, casillaLibreCerca, casillasDeArea, casillasEntre, claveTurno, dimensiones, direccionHacia, huellaEnCapa, leerCapa, MODOS_AEREOS, piesDeTurno, seSolapan } from '../../lib/mapa'
 import { ponerTablero, quitarTablero } from '../../lib/alcance'
 import { velocidadAMitad } from '../../lib/estados'
 import { casillasDe } from '../../lib/efectos'
@@ -158,7 +158,7 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
     id, user, isMaster, personajeId, pokemonInvocado, presentes, invocados, activePokemons, activeNpcs,
     iniciativa, resync, onMapa, sendMapa, partyUpdatedAt, partyLocalAt, clima,
   } = useSala()
-  const { mapa, visible, tokens, niebla, zonas, regla, areaAjena, mostrarArea, listo, aviso, mover, quitar, deshacer, poner, mostrar, avisarCambio, pintar, medir } = useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad: (token, lista) => alOportunidadRef.current?.(token, lista) })
+  const { mapa, visible, tokens, niebla, zonas, dificil, regla, areaAjena, mostrarArea, listo, aviso, mover, correr, quitar, deshacer, poner, mostrar, avisarCambio, pintar, medir } = useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad: (token, lista) => alOportunidadRef.current?.(token, lista) })
   const alOportunidadRef = useRef(null)
   const [oport, setOport] = useState(null)   // { turno, quien, nombre, ref, con: [{ clave, tipo, ref, nombre }] }: alguien se aleja de lo mío
   const [herr, setHerr] = useState(null)   // DM: null (mover tokens) | 'revelar' | 'tapar' | 'zona' | 'quitarZona' | 'medir'
@@ -206,6 +206,9 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   const { cols: colsMapa = 0, filas: filasMapa = 0 } = mapa ? dimensiones(mapa) : {}
   const bitsNiebla = useMemo(() => leerCapa(niebla, colsMapa, filasMapa), [niebla, colsMapa, filasMapa])
   const bitsZonas = useMemo(() => leerCapa(zonas, colsMapa, filasMapa), [zonas, colsMapa, filasMapa])
+  const bitsDificil = useMemo(() => (dificil ? leerCapa(dificil, colsMapa, filasMapa) : null), [dificil, colsMapa, filasMapa])
+  // Con qué modo se mueve cada ficha que tiene varios (caminar, volar…): por defecto, el más rápido
+  const [modos, setModos] = useState({})
   const fichas = useMemo(() => (isMaster ? todas : sinLoTapado(todas, bitsNiebla, colsMapa)), [isMaster, todas, bitsNiebla, colsMapa])
 
   // ── Movimiento por turno (lo mismo que valida el servidor) ──
@@ -225,21 +228,28 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
     const limitado = isMaster ? combate && f.enTurno : participo
     if (!limitado || !f.token || f.vel == null) return isMaster ? null : { veto: niebla }
     if (!isMaster && !miTurno) return { veto: () => tm('noEsTuTurno'), resto: 0 }
+    if (f.inmovil && !isMaster) return { veto: () => tm('inmovil'), resto: 0 }
     const ft = mapa.ftCelda || 5
-    const vel = velocidadAMitad(f.estados) ? Math.floor(f.vel / 2) : f.vel
+    // El modo elegido (o el más rápido); Paralizado a la mitad; si corrió este turno, el doble
+    const modo = (f.vels.find(v => v.modo === modos[f.clave]) || f.vels.reduce((a, b) => (b.ft > (a?.ft ?? 0) ? b : a), null))?.modo ?? null
+    const vel = f.vels.length
+      ? piesDeTurno(f.vels, modo, { mitad: velocidadAMitad(f.estados), corrio: f.corrio && f.turnoMov === turnoClave })
+      : (velocidadAMitad(f.estados) ? Math.floor(f.vel / 2) : f.vel)
     const resto = Math.max(0, vel - (f.turnoMov === turnoClave ? f.usado : 0))
+    const lento = bitsDificil && !MODOS_AEREOS.includes(modo)
     // Cortan el paso los del otro bando: al jugador, lo del DM; a lo del DM, los jugadores
     const rivales = fichas.filter(x => x.token && x.clave !== f.clave && (x.tipo === 'campo') !== (f.tipo === 'campo'))
       .map(x => ({ col: x.token.col, fila: x.token.fila, lado: x.lado }))
     const dist = alcance({
       cols: colsMapa, filas: filasMapa, desde: f.token, max: Math.floor(resto / ft),
       paso: (c, r) => cabe(mapa, c, r, f.lado) && (isMaster || revelada(c, r)) && !rivales.some(o => seSolapan({ col: c, fila: r, lado: f.lado }, o)),
+      costo: lento ? (c, r) => (huellaEnCapa(bitsDificil, colsMapa, c, r, f.lado, false) ? 2 : 1) : null,
     })
     return {
-      resto, alcance: capaDeAlcance(dist, colsMapa, filasMapa, f.lado),
+      resto, modo, alcance: capaDeAlcance(dist, colsMapa, filasMapa, f.lado),
       veto: isMaster ? () => null : (c, r) => niebla(c, r) || (dist[r * colsMapa + c] < 0 ? tm('noAlcanza') : null),
     }
-  }, [isMaster, combate, participo, miTurno, turnoClave, mapa, fichas, bitsNiebla, colsMapa, filasMapa])
+  }, [isMaster, combate, participo, miTurno, turnoClave, mapa, fichas, bitsNiebla, bitsDificil, modos, colsMapa, filasMapa])
   // ── Fuera de tu turno no se ataca (solo con mapa y en combate, a quien está en la iniciativa) ──
   const setBloqueoAtaque = jugador?.setBloqueoAtaque
   const frenado = !isMaster && mapaId != null && participo && !miTurno
@@ -252,7 +262,8 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   // ── Sin movimiento: la casilla «Mov.» de arriba se marca sola ──
   // Cuando a todo lo mío que está en el mapa (entrenador y Pokémon) no le queda ni una casilla.
   const mias = isMaster ? [] : fichas.filter(f => f.mia && f.token && f.vel != null)
-  const agotado = miTurno && mias.length > 0 && mias.every(f => (reglasDe(f)?.resto ?? Infinity) < (mapa?.ftCelda || 5))
+  const restoMejor = (f) => (f.inmovil ? 0 : Math.max(0, piesDeTurno(f.vels, null, { mitad: velocidadAMitad(f.estados), corrio: f.corrio && f.turnoMov === turnoClave }) - (f.turnoMov === turnoClave ? f.usado : 0)))
+  const agotado = miTurno && mias.length > 0 && mias.every(f => restoMejor(f) < (mapa?.ftCelda || 5))
   const movMarcado = useRef(null)
   useEffect(() => {
     if (!agotado || movMarcado.current === turnoClave) return
@@ -363,12 +374,19 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
     tapar:      { tipo: 'rect', color: '#8E8E93', onRect: r => pintar('niebla', false, r) },
     zona:       { tipo: 'rect', color: '#FF453A', onRect: r => pintar('zonas', true, r) },
     quitarZona: { tipo: 'rect', color: '#FF9F0A', onRect: r => pintar('zonas', false, r) },
+    dificil:    { tipo: 'rect', color: '#A06E28', onRect: r => pintar('dificil', true, r) },
+    quitarDificil: { tipo: 'rect', color: '#D9B36C', onRect: r => pintar('dificil', false, r) },
     medir:      { tipo: 'regla', onRegla: medir },
   }
   const herramienta = isMaster && herr ? HERRAMIENTAS[herr] : null
 
   const elegida = fichas.find(f => f.clave === seleccion && f.mia) || null
-  const restoElegida = elegida ? reglasDe(elegida)?.resto : null
+  const reglasElegida = elegida ? reglasDe(elegida) : null
+  const restoElegida = reglasElegida?.resto ?? null
+  const modoElegida = reglasElegida?.modo ?? null
+  // Correr: en combate, con token, sin haber corrido ya este turno; el jugador solo en su turno
+  const puedeCorrer = !!elegida?.token && combate && !elegida.inmovil && !(elegida.corrio && elegida.turnoMov === turnoClave)
+    && (isMaster ? elegida.enTurno : miTurno && participo)
   // Al DM no le salen los jugadores ni sus Pokémon: cada uno se coloca donde quiera
   const bandeja = fichas.filter(f => f.mia && !f.token && (!isMaster || f.tipo === 'campo'))
   const mirada = viendo ? fichas.find(f => f.clave === viendo && f.token) || null : null
@@ -404,7 +422,7 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   const vista = (
     <VistaMapa mapa={mapa} fichas={fichas} seleccion={seleccion} onSeleccion={setSeleccion} cuadricula={cuadricula}
       golpeados={golpeados}
-      onMover={(f, col, fila) => mover(f.tipo, f.ref, col, fila, f.lado)} onOcupada={(texto) => setOcupada({ texto: texto || tm('casillaOcupada'), at: Date.now() })}
+      onMover={(f, col, fila) => mover(f.tipo, f.ref, col, fila, f.lado, reglasDe(f)?.modo ?? null)} dificil={bitsDificil} onOcupada={(texto) => setOcupada({ texto: texto || tm('casillaOcupada'), at: Date.now() })}
       niebla={bitsNiebla} velo={isMaster ? 'parcial' : 'total'} zonas={isMaster ? bitsZonas : null} reglasDe={reglasDe}
       regla={regla} herramienta={herramienta} onVer={f => setViendo(f.clave)} pinPropias={!isMaster} area={bitsArea}
       onApuntar={apunta && apunta.alcance.forma !== 'radio' && quienApunta ? (celda) => {
@@ -425,7 +443,8 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
             {isMaster && (
               <span className="flex items-center gap-0.5 ml-1 pl-1 border-l border-separador" title={tm('herrPista')}>
                 {[[null, 'herrMover', MousePointer2], ['revelar', 'herrRevelar', Eye], ['tapar', 'herrTapar', EyeOff],
-                  ['zona', 'herrZona', Ban], ['quitarZona', 'herrQuitarZona', Eraser], ['medir', 'herrMedir', Ruler]].map(([clave, texto, Icono]) => (
+                  ['zona', 'herrZona', Ban], ['quitarZona', 'herrQuitarZona', Eraser],
+                  ['dificil', 'herrDificil', Mountain], ['quitarDificil', 'herrQuitarDificil', MountainSnow], ['medir', 'herrMedir', Ruler]].map(([clave, texto, Icono]) => (
                   <BotonMapa key={texto} title={tm(texto)} activo={herr === clave} aria-pressed={herr === clave}
                     onClick={() => { setHerr(clave); setSeleccion(null) }}><Icono size={16} /></BotonMapa>
                 ))}
@@ -488,6 +507,23 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
             <Mini ficha={elegida} />
             <span className="px-1.5 text-[13px] font-semibold truncate">{tm(elegida.token ? 'tocaDestino' : 'tocaCasilla', { nombre: elegida.nombre })}</span>
             {/* En combate: lo que le queda de movimiento este turno */}
+            {/* Con varias formas de moverse, se elige con cuál */}
+            {combate && elegida.token && elegida.vels.length > 1 && (
+              <span role="radiogroup" aria-label={tm('modo.titulo')} className="flex items-center gap-0.5 shrink-0">
+                {elegida.vels.map(v => (
+                  <button key={v.modo} type="button" role="radio" aria-checked={modoElegida === v.modo} onClick={() => setModos(m => ({ ...m, [elegida.clave]: v.modo }))}
+                    className={`h-7 px-2 rounded-md text-[12px] font-bold ${modoElegida === v.modo ? 'bg-acento text-white' : 'bg-relleno text-texto-2 hover:text-texto'}`}>
+                    {tm(`modo.${v.modo}`, { defaultValue: v.modo })} {v.ft}
+                  </button>
+                ))}
+              </span>
+            )}
+            {puedeCorrer && (
+              <BotonMapa title={tm('correrAyuda')} onClick={async () => {
+                if (!isMaster && casillasDe(iniciativa, `u${yo}`).accion) return setOcupada({ texto: tm('sinAccion'), at: Date.now() })
+                if (await correr(elegida.tipo, elegida.ref) && !isMaster) jugador?.partidaApiRef?.current?.gastarCasilla?.('accion', tm('correr'))
+              }}><Footprints size={16} /></BotonMapa>
+            )}
             {restoElegida != null && <span className="px-2 h-7 inline-flex items-center rounded-md bg-relleno text-[12px] font-bold text-tinte shrink-0 tabular-nums">{tm('quedanFt', { n: restoElegida })}</span>}
             {isMaster && elegida.prev && <BotonMapa title={tm('deshacer')} onClick={() => { deshacer(elegida.tipo, elegida.ref); setSeleccion(null) }}><Undo2 size={16} /></BotonMapa>}
             {elegida.token && <BotonMapa title={tm('quitarToken')} onClick={() => { quitar(elegida.tipo, elegida.ref); setSeleccion(null) }}><Trash2 size={16} /></BotonMapa>}

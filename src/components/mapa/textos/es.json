@@ -112,5 +112,20 @@
     "nadie": "No cubre a nadie",
     "confirmar": "Lanzar aquí"
   },
-  "cancelar": "Cancelar"
+  "cancelar": "Cancelar",
+  "inmovil": "En ese estado no puede moverse",
+  "correr": "Correr",
+  "correrAyuda": "Correr: gasta la acción y se mueve el doble este turno",
+  "sinAccion": "Ya gastaste la acción de este turno",
+  "herrDificil": "Terreno difícil (cuesta el doble)",
+  "herrQuitarDificil": "Quitar terreno difícil",
+  "modo": {
+    "titulo": "Cómo se mueve",
+    "walking": "Caminar",
+    "flying": "Volar",
+    "swimming": "Nadar",
+    "climbing": "Trepar",
+    "hover": "Flotar",
+    "burrowing": "Excavar"
+  }
 }

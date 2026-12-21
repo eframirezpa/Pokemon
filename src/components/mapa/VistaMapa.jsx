@@ -61,7 +61,7 @@ function Token({ ficha, cal, k, pin = false, seleccionado, arrastrando, punto, g
  *   herramienta → el DM pinta en vez de mover: { tipo: 'rect', color, onRect(rect) } o
  *                 { tipo: 'regla', onRegla({ a, b } | null) }. Con Mayús el arrastre mueve el mapa.
  */
-export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion = () => {}, onMover = () => {}, onOcupada, onVer = null, cuadricula = true, golpeados = null, tamNombre = 11, niebla, velo = 'total', zonas = null, reglasDe = null, regla = null, herramienta = null, pinPropias = false, area = null, onApuntar = null, children, controles }) {
+export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion = () => {}, onMover = () => {}, onOcupada, onVer = null, cuadricula = true, golpeados = null, tamNombre = 11, niebla, velo = 'total', zonas = null, reglasDe = null, regla = null, herramienta = null, pinPropias = false, area = null, onApuntar = null, dificil = null, children, controles }) {
   const [sobre, setSobre] = useState(null)       // esquina a la que iría lo que se mueve
   const [arrastre, setArrastre] = useState(null) // { clave, punto } mientras se arrastra un token
   const inicio = useRef(null)
@@ -210,6 +210,8 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
             <img src={urlImagen(mapa.imagen)} alt={mapa.nombre} width={mapa.ancho} height={mapa.alto} draggable={false}
               className="block max-w-none pointer-events-none" />
             {cuadricula && <Cuadricula cal={mapa} k={k} />}
+            {/* Terreno difícil: cuesta el doble; lo ven todos */}
+            {dificil && <CapaCasillas cal={mapa} bits={dificil} rgba={[160, 110, 40, 110]} />}
             {zonas && <CapaCasillas cal={mapa} bits={zonas} rgba={[255, 69, 58, 105]} />}
             {/* La niebla va debajo de los tokens: el propio se ve aunque esté en lo tapado */}
             {niebla !== undefined && <CapaCasillas cal={mapa} bits={niebla} vacias borde rgba={velo === 'total' ? [8, 8, 11, 255] : [8, 8, 11, 150]} />}

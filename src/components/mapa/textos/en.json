@@ -112,5 +112,20 @@
     "nadie": "It covers no one",
     "confirmar": "Cast here"
   },
-  "cancelar": "Cancel"
+  "cancelar": "Cancel",
+  "inmovil": "It cannot move in that state",
+  "correr": "Dash",
+  "correrAyuda": "Dash: spends the action and moves twice as far this turn",
+  "sinAccion": "You already spent this turn's action",
+  "herrDificil": "Difficult terrain (costs double)",
+  "herrQuitarDificil": "Remove difficult terrain",
+  "modo": {
+    "titulo": "How it moves",
+    "walking": "Walk",
+    "flying": "Fly",
+    "swimming": "Swim",
+    "climbing": "Climb",
+    "hover": "Hover",
+    "burrowing": "Burrow"
+  }
 }

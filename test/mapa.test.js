@@ -201,3 +201,21 @@ test('la capa de alcance cubre la huella del token en cada esquina a la que lleg
   assert.ok(enCapa(una, 4, 1, 1) && !enCapa(una, 4, 2, 2))
   assert.ok(enCapa(dos, 4, 2, 2) && !enCapa(dos, 4, 3, 3))
 })
+
+test('etapa 6: terreno difícil, modos de moverse y correr', async () => {
+  const { alcance, velocidades, piesDeTurno, MODOS_AEREOS } = await import('../src/lib/mapa.js')
+  let d = alcance({ cols: 5, filas: 1, desde: { col: 0, fila: 0 }, max: 4, paso: () => true, costo: (c) => (c === 2 ? 2 : 1) })
+  assert.deepEqual([...d], [0, 1, 3, 4, -1])
+  // Rodear sale más barato que pisar lo difícil
+  d = alcance({ cols: 3, filas: 2, desde: { col: 0, fila: 0 }, max: 5, paso: () => true, costo: (c, f) => (c === 1 && f === 0 ? 2 : 1) })
+  assert.equal(d[2], 2); assert.equal(d[1], 2)
+  // Sin costo es el de siempre
+  d = alcance({ cols: 4, filas: 1, desde: { col: 0, fila: 0 }, max: 2, paso: () => true })
+  assert.deepEqual([...d], [0, 1, 2, -1])
+  assert.deepEqual(velocidades([['Walking', '30ft'], ['Flying', 40], [null, null]]), [{ modo: 'walking', ft: 30 }, { modo: 'flying', ft: 40 }])
+  const v = [{ modo: 'walking', ft: 30 }, { modo: 'flying', ft: 45 }]
+  assert.equal(piesDeTurno(v, 'walking'), 30)
+  assert.equal(piesDeTurno(v, null), 45)
+  assert.equal(piesDeTurno(v, 'flying', { mitad: true, corrio: true }), 44)
+  assert.ok(MODOS_AEREOS.includes('hover'))
+})

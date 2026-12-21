@@ -41,7 +41,7 @@ export function fichasDelMapa({
   const ids = party.map(c => c.id_personaje)
   const out = []
   // `talla` y `estadosTexto` son de paso: de ahí salen `lado` y `estados`
-  const sumar = ({ talla = null, estadosTexto = null, ...f }) => {
+  const sumar = ({ talla = null, estadosTexto = null, estadosMeta = null, ...f }) => {
     const t = puesto.get(claveToken(f.tipo, f.ref)) || null
     out.push({
       ...f, clave: claveToken(f.tipo, f.ref),
@@ -49,7 +49,10 @@ export function fichasDelMapa({
       lado: t?.lado || ladoDeTalla(talla),
       // Movimiento por turno: velocidad base en pies, lo gastado y en qué turno, y si hay algo que deshacer
       vel: t?.vel ?? null, usado: t?.usado ?? 0, turnoMov: t?.turno ?? null, prev: !!t?.prev,
+      // Etapa 6: con qué modos se mueve ([{ modo, ft }]), si corrió en `turnoMov`, y si su estado no le deja moverse
+      vels: t?.vels || [], corrio: !!t?.corrio,
       estados: clavesEstados(estadosTexto),
+      inmovil: (() => { const cs = clavesEstados(estadosTexto); return cs.includes('dormido') || cs.includes('congelado') || (cs.includes('paralizado') && !!estadosMeta?.paralizado?.incapacitado) })(),
     })
   }
   const turnoDm = !!turno?.es_master
@@ -82,7 +85,7 @@ export function fichasDelMapa({
       tipo: 'personaje', ref: c.id_personaje, nombre: c.nombre_personaje || pres?.user_name || '?',
       imagen: pres?.avatar_face_url || null, forma: 'retrato', color, mia: isMaster || propio, oculta: false,
       vida: vidaDe(c.personaje_current_hp ?? c.personaje_hp, c.personaje_hp), especie: 'persona', dato: null,
-      estadosTexto: c.personaje_estados, enTurno: turnoDe(c), terreno: c.personaje_terreno || null,
+      estadosTexto: c.personaje_estados, estadosMeta: c.personaje_estados_meta, enTurno: turnoDe(c), terreno: c.personaje_terreno || null,
     })
     // Su Pokémon invocado, si tiene uno fuera
     const inv = igual(c.id_personaje, personajeId) ? pokemonInvocado
@@ -94,7 +97,7 @@ export function fichasDelMapa({
         imagen: (pk.pokemon_is_shiny && pk.pokemon_media_sprite_shiny) || pk.pokemon_media_sprite || pk.pokemon_media_main || null,
         forma: 'sprite', color, mia: isMaster || propio, oculta: false,
         vida: vidaDe(pk.pokemon_current_hp ?? pk.pokemon_hp, pk.pokemon_hp), especie: 'pokemon', dato: null,
-        talla: pk.pokemon_size, estadosTexto: pk.personaje_pokemon_estados, enTurno: turnoDe(c), terreno: pk.personaje_pokemon_terreno || null,
+        talla: pk.pokemon_size, estadosTexto: pk.personaje_pokemon_estados, estadosMeta: pk.personaje_pokemon_estados_meta, enTurno: turnoDe(c), terreno: pk.personaje_pokemon_terreno || null,
       })
     }
   }
