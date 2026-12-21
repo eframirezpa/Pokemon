@@ -6,9 +6,12 @@ import { apiFetch } from '../../api'
 import { capaEntera, conToken, dimensiones, escribirCapa, leerCapa, pintarCapa, sinToken } from '../../lib/mapa'
 import { tm } from './textos'
 
-export function useMapaSala({ id, resync, onMapa, sendMapa }) {
+export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null }) {
+  // (token movido, [{ tipo, ref }] a quién le da un ataque de oportunidad): lo mueva quien lo mueva
+  const oportunidadRef = useRef(onOportunidad)
+  useEffect(() => { oportunidadRef.current = onOportunidad })
   // niebla y zonas van como llegan (base64 o null); zonas solo le llega al DM
-  const [estado, setEstado] = useState({ mapa: null, tokens: [], niebla: null, zonas: null, listo: false })
+  const [estado, setEstado] = useState({ mapa: null, tokens: [], niebla: null, zonas: null, visible: true, listo: false })
   // La medida que el DM está tomando: { a, b } casillas. No se guarda: pasa y se va
   const [regla, setRegla] = useState(null)
   const [aviso, setAviso] = useState(null)   // { texto, at }
@@ -21,7 +24,7 @@ export function useMapaSala({ id, resync, onMapa, sendMapa }) {
       const res = await apiFetch(`/partida/${id}/mapa`)
       if (!res.ok) return
       const d = await res.json()
-      setEstado({ mapa: d.mapa ?? null, tokens: d.tokens || [], niebla: d.niebla ?? null, zonas: d.zonas ?? null, listo: true })
+      setEstado({ mapa: d.mapa ?? null, tokens: d.tokens || [], niebla: d.niebla ?? null, zonas: d.zonas ?? null, visible: d.visible !== false, listo: true })
     } catch { /* sin red: se relee al volver (resync) */ }
   }, [id])
 
@@ -32,7 +35,10 @@ export function useMapaSala({ id, resync, onMapa, sendMapa }) {
   useEffect(() => onMapa((p) => {
     if (p?.t === 'recargar') { cargar(); return }
     if (p?.mapa == null || p.mapa !== mapaIdRef.current) return
-    if (p.t === 'token' && p.token) setEstado(e => ({ ...e, tokens: conToken(e.tokens, p.token) }))
+    if (p.t === 'token' && p.token) {
+      setEstado(e => ({ ...e, tokens: conToken(e.tokens, p.token) }))
+      if (p.oportunidad?.length) oportunidadRef.current?.(p.token, p.oportunidad)
+    }
     else if (p.t === 'quita') setEstado(e => ({ ...e, tokens: sinToken(e.tokens, p.tipo, p.ref) }))
     // Solo la niebla viaja por el canal: las zonas prohibidas no salen de la pantalla del DM
     else if (p.t === 'capa' && p.capa === 'niebla') setEstado(e => ({ ...e, niebla: p.datos ?? null }))
@@ -49,13 +55,15 @@ export function useMapaSala({ id, resync, onMapa, sendMapa }) {
   const mover = useCallback(async (tipo, ref, col, fila, lado = 1) => {
     const m = mapaIdRef.current
     if (m == null) return
-    setEstado(e => ({ ...e, tokens: conToken(e.tokens, { tipo, ref, col, fila, lado }) }))
+    // Se adelanta en pantalla conservando lo demás del token (velocidad, gasto): lo corrige la respuesta
+    setEstado(e => ({ ...e, tokens: conToken(e.tokens, { ...e.tokens.find(t => t.tipo === tipo && t.ref === ref), tipo, ref, col, fila, lado }) }))
     try {
       const res = await apiFetch(`/partida/${id}/mapa/token`, { method: 'PUT', body: JSON.stringify({ tipo, ref, col, fila }) })
       if (!res.ok) return fallo(res)
-      const token = await res.json()
+      const { oportunidad = [], ...token } = await res.json()
       setEstado(e => ({ ...e, tokens: conToken(e.tokens, token) }))
-      sendMapa({ t: 'token', mapa: m, token })
+      sendMapa({ t: 'token', mapa: m, token, ...(oportunidad.length ? { oportunidad } : {}) })
+      if (oportunidad.length) oportunidadRef.current?.(token, oportunidad)
     } catch { cargar() }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- fallo solo usa cargar y setAviso
   }, [id, sendMapa, cargar])
@@ -72,19 +80,43 @@ export function useMapaSala({ id, resync, onMapa, sendMapa }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- fallo solo usa cargar y setAviso
   }, [id, sendMapa, cargar])
 
+  /** DM: deshace el último movimiento de un token (vuelve a donde estaba y recupera lo gastado) */
+  const deshacer = useCallback(async (tipo, ref) => {
+    const m = mapaIdRef.current
+    if (m == null) return
+    try {
+      const res = await apiFetch(`/partida/${id}/mapa/token/deshacer`, { method: 'POST', body: JSON.stringify({ tipo, ref }) })
+      if (!res.ok) return fallo(res)
+      const token = await res.json()
+      setEstado(e => ({ ...e, tokens: conToken(e.tokens, token) }))
+      sendMapa({ t: 'token', mapa: m, token })
+    } catch { cargar() }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- fallo solo usa cargar y setAviso
+  }, [id, sendMapa, cargar])
+
   /** DM: pone un mapa en la mesa (null lo quita) y avisa a todos */
   const poner = useCallback(async (id_mapa) => {
     try {
       const res = await apiFetch(`/partida/${id}/mapa/activo`, { method: 'PATCH', body: JSON.stringify({ id_mapa }) })
       if (!res.ok) return false
       const d = await res.json()
-      setEstado({ mapa: d.mapa ?? null, tokens: d.tokens || [], niebla: d.niebla ?? null, zonas: d.zonas ?? null, listo: true })
+      setEstado({ mapa: d.mapa ?? null, tokens: d.tokens || [], niebla: d.niebla ?? null, zonas: d.zonas ?? null, visible: d.visible !== false, listo: true })
       sendMapa({ t: 'recargar' })
       return true
     } catch { return false }
   }, [id, sendMapa])
 
   /** DM: cambió algo del mapa puesto (cuadrícula, borrado): todos lo releen */
+  /** DM: muestra u oculta a la mesa el mapa que tiene puesto, y avisa para que todos relean */
+  const mostrar = useCallback(async (visible) => {
+    try {
+      const res = await apiFetch(`/partida/${id}/mapa/visible`, { method: 'PUT', body: JSON.stringify({ visible }) })
+      if (!res.ok) return
+      setEstado(e => ({ ...e, visible }))
+      sendMapa({ t: 'recargar' })
+    } catch { /* sin red: el botón queda como estaba */ }
+  }, [id, sendMapa])
+
   const avisarCambio = useCallback(() => { sendMapa({ t: 'recargar' }); return cargar() }, [sendMapa, cargar])
 
   // Si el DM se desconecta a media medida, la regla no se queda colgada en las demás pantallas
@@ -125,7 +157,7 @@ export function useMapaSala({ id, resync, onMapa, sendMapa }) {
     if (m != null) sendMapa(r ? { t: 'regla', mapa: m, a: r.a, b: r.b } : { t: 'regla', mapa: m })
   }, [sendMapa])
 
-  return { ...estado, regla, aviso, mover, quitar, poner, avisarCambio, pintar, medir }
+  return { ...estado, regla, aviso, mover, quitar, deshacer, poner, mostrar, avisarCambio, pintar, medir }
 }
 
 /** Nombres, caras, vida y estados de la party, que la sala ya sabe pedir. Se relee cuando alguien avisa de un cambio. */

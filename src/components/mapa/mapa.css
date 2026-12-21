@@ -41,7 +41,12 @@
 }
 .mapa-aviso { animation: mapa-aviso var(--dura, 4s) ease-out both; }
 
+/* El pin sobre lo propio: un saltito suave para que el ojo lo encuentre */
+@keyframes mapa-pin { 0%, 100% { transform: none; } 50% { transform: translateY(-18%); } }
+.mapa-pin { animation: mapa-pin 1.6s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
+  .mapa-pin { animation: none; }
   .mapa-turno { animation: none; box-shadow: 0 0 0 3cqw #FFD60A; }
   .mapa-vida-media { animation: none; background-color: rgba(214, 170, 10, .35); }
   .mapa-vida-baja { animation: none; background-color: rgba(220, 40, 34, .42); }

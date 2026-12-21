@@ -25,13 +25,16 @@ import ValoresPanel from './combatePanel/ValoresPanel'
 import TablasFicha from './combatePanel/TablasFicha'
 
 export function CombatePanel({ oculto = false, estados = null, estadosMeta = null, title, switchSprite = null, switchLabel = '', onSwitch, onHeldItems = null, onAtaque = null, onTmAprendido = null, recursosFeat = [],
-                       elementos = [], weaponProfs = null, attackBonos = [], bonoRuta = { total: 0, detalle: [] }, recursosTrainer = [], initial, moves, pasivas = [], skills = [], onCastRequest, onManagePP, castDisabled = false, onPersist, onReturn, onClose, recursos = null, recursosTitulo = '', recursosRasgos = [], especialidades = [], getObjetivos = null, objetivoInicial = null, onSpendRecurso, onManageRecurso, hitDice = null, onManageHitDice, personajeId = null, recursosPokemon = null, onSpendBond, onManageBond, inspirado = false, onInspiradoInfo = null, onEstados = null, estadosTitle = 'Estados', partidaId = null, onCurado = null, getPresentes = null }) {
+                       elementos = [], weaponProfs = null, attackBonos = [], bonoRuta = { total: 0, detalle: [] }, recursosTrainer = [], initial, moves, pasivas = [], skills = [], onCastRequest, onManagePP, castDisabled = false, onPersist, onReturn, onClose, recursos = null, recursosTitulo = '', recursosRasgos = [], especialidades = [], getObjetivos = null, objetivoInicial = null, bloqueoAtaque = null, soloMelee = null, onSpendRecurso, onManageRecurso, hitDice = null, onManageHitDice, personajeId = null, recursosPokemon = null, onSpendBond, onManageBond, inspirado = false, onInspiradoInfo = null, onEstados = null, estadosTitle = 'Estados', partidaId = null, onCurado = null, getPresentes = null }) {
   const [tabPanel, setTabPanel] = useState('moves')
   const [teclado, setTeclado] = useState(false) // cambiar la vida de una vez
   const [v, setV] = useState(initial)
   // Incapacitado (Dormido, Congelado, Paralizado con 1): sin acciones. Los
   // botones se ven pero quedan apagados, con el motivo arriba.
   const bloqueo = incapacitado(estados, estadosMeta)
+  // Solo para atacar (no para objetos ni recursos): `bloqueoAtaque` es el motivo por el que ahora no se
+  // puede (fuera de su turno); `soloMelee`, el aviso de que este ataque tiene que ser cuerpo a cuerpo
+  const bloqueoArma = bloqueo || bloqueoAtaque
   useEffect(() => { setV(initial) }, [initial])
   const [moveInfo, setMoveInfo] = useState(null) // movimiento cuyo detalle se muestra
   const [abilityInfo, setAbilityInfo] = useState(null) // pasiva cuyo detalle se muestra
@@ -311,7 +314,7 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
             {/* Arma equipada del entrenador */}
             {tabPanel === 'weapon' && personajeId && (
               <WeaponPanel personajeId={personajeId} profs={weaponProfs}
-                onAtacar={puedeAtacar ? (w) => { if (todasArmas.length) abrirFormula(w); else recargarArmas().then(() => abrirFormula(w)) } : null} bloqueo={bloqueo} />
+                onAtacar={puedeAtacar ? (w) => { if (todasArmas.length) abrirFormula(w); else recargarArmas().then(() => abrirFormula(w)) } : null} bloqueo={bloqueoArma} />
             )}
 
             {/* Pestaña Path del entrenador: los Extra Points de su ruta */}
@@ -345,7 +348,7 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
               </div>
             )}
 
-            <ListaMovimientos attackBonos={attackBonos} bloqueo={bloqueo} castDisabled={castDisabled} moves={moves} onCastRequest={onCastRequest} onManagePP={onManagePP} pasivas={pasivas} recursos={recursos} setAbilityInfo={setAbilityInfo} setMoveInfo={setMoveInfo} tabPanel={tabPanel} />
+            <ListaMovimientos attackBonos={attackBonos} bloqueo={bloqueoArma} soloMelee={soloMelee} castDisabled={castDisabled} moves={moves} onCastRequest={onCastRequest} onManagePP={onManagePP} pasivas={pasivas} recursos={recursos} setAbilityInfo={setAbilityInfo} setMoveInfo={setMoveInfo} tabPanel={tabPanel} />
           </div>
         )}
 
@@ -363,7 +366,7 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
       {/* Detalle del movimiento seleccionado */}
       {moveInfo && <MoveInfoModal m={moveInfo} attackBonos={attackBonos} onClose={() => setMoveInfo(null)} />}
 
-      <FormulaEntrenador alternarEnUso={alternarEnUso} bonoRuta={bonoRuta} armaElegida={armaElegida} armasEquipadas={armasEquipadas} autoAtaque={autoAtaque} avisoArma={avisoArma} bloqueo={bloqueo} bonus={bonus} botonAtacar={botonAtacar} conProf={conProf} dado={dado} elegirArma={elegirArma} eligiendoArma={eligiendoArma} eligiendoStat={eligiendoStat} estados={estados} municionSel={municionSel} municiones={municiones} objetivo={objetivo} objetivos={objetivos} onAtaque={onAtaque} profManual={profManual} recursos={recursos} setArmaSel={setArmaSel} setAvisoArma={setAvisoArma} setBonus={setBonus} setDado={setDado} setDanoPend={setDanoPend} setEligiendoArma={setEligiendoArma} setEligiendoStat={setEligiendoStat} setMunicionSel={setMunicionSel} setMuniciones={setMuniciones} setObjetivo={setObjetivo} setProfManual={setProfManual} setStatManual={setStatManual} setVerFormula={setVerFormula} statSel={statSel} statsRef={statsRef} todasArmas={todasArmas} v={v} verFormula={verFormula} weaponProfs={weaponProfs} />
+      <FormulaEntrenador alternarEnUso={alternarEnUso} bonoRuta={bonoRuta} armaElegida={armaElegida} armasEquipadas={armasEquipadas} autoAtaque={autoAtaque} avisoArma={avisoArma} bloqueo={bloqueoArma || (soloMelee && Number(armaElegida?.weapon_type_is_ranged) === 1 ? soloMelee : null)} bonus={bonus} botonAtacar={botonAtacar} conProf={conProf} dado={dado} elegirArma={elegirArma} eligiendoArma={eligiendoArma} eligiendoStat={eligiendoStat} estados={estados} municionSel={municionSel} municiones={municiones} objetivo={objetivo} objetivos={objetivos} onAtaque={onAtaque} profManual={profManual} recursos={recursos} setArmaSel={setArmaSel} setAvisoArma={setAvisoArma} setBonus={setBonus} setDado={setDado} setDanoPend={setDanoPend} setEligiendoArma={setEligiendoArma} setEligiendoStat={setEligiendoStat} setMunicionSel={setMunicionSel} setMuniciones={setMuniciones} setObjetivo={setObjetivo} setProfManual={setProfManual} setStatManual={setStatManual} setVerFormula={setVerFormula} statSel={statSel} statsRef={statsRef} todasArmas={todasArmas} v={v} verFormula={verFormula} weaponProfs={weaponProfs} />
 
       {/* Detalle de una pasiva (tema oscuro, como el panel de combate) */}
       {abilityInfo && (

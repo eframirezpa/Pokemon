@@ -5,7 +5,7 @@ import i18next from 'i18next'
 import { Pencil } from 'lucide-react'
 import { MOVE_TYPE_COLORS } from '../../../lib/combatePanel'
 
-export default function ListaMovimientos({ attackBonos, bloqueo, castDisabled, moves, onCastRequest, onManagePP, pasivas, recursos, setAbilityInfo, setMoveInfo, tabPanel }) {
+export default function ListaMovimientos({ attackBonos, bloqueo, soloMelee = null, castDisabled, moves, onCastRequest, onManagePP, pasivas, recursos, setAbilityInfo, setMoveInfo, tabPanel }) {
   return (
     <>
       {/* Sin scroll: como mucho son 6 movimientos más las pasivas, caben todos */}
@@ -16,6 +16,8 @@ export default function ListaMovimientos({ attackBonos, bloqueo, castDisabled, m
           const unlimited = maxPP === 0
           const pp = Number(m.personaje_pokemon_moves_current_pp) || 0
           const disabled = !unlimited && pp <= 0
+          // Ataque que solo puede ser cuerpo a cuerpo: los demás movimientos no se lanzan
+          const veto = bloqueo || (soloMelee && String(m.move_range || '').trim().toLowerCase() !== 'melee' ? soloMelee : null)
           return (
             <div key={i} className="flex items-center justify-between gap-2 bg-superficie rounded-lg pl-2.5 pr-1.5 py-1.5">
               <div className="min-w-0">
@@ -51,7 +53,7 @@ export default function ListaMovimientos({ attackBonos, bloqueo, castDisabled, m
                     <Sigla>PP</Sigla> {unlimited ? '∞' : `${pp}/${maxPP}`}
                   </span>
                 </div>
-                <button onClick={() => onCastRequest?.(m)} disabled={disabled || castDisabled || !!bloqueo} title={bloqueo || i18next.t('sala:ListaMovimientos.lanzar')}
+                <button onClick={() => onCastRequest?.(m)} disabled={disabled || castDisabled || !!veto} title={veto || i18next.t('sala:ListaMovimientos.lanzar')}
                   className="shrink-0 flex items-center justify-center text-white bg-acento hover:bg-acento-hover disabled:opacity-40 disabled:cursor-not-allowed toque h-9 px-3.5 rounded-full text-[13px] font-semibold transition-colors">
                   {i18next.t('sala:ListaMovimientos.lanzar')}
                 </button>

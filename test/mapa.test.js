@@ -181,3 +181,23 @@ test('huella de un token en una capa y rectángulo entre dos casillas', () => {
   assert.ok(huellaEnCapa(bits, 6, 2, 2, 2, false) && !huellaEnCapa(bits, 6, 3, 3, 2, false))
   assert.deepEqual(rectDeCeldas({ col: 5, fila: 1 }, { col: 2, fila: 4 }), { col: 2, fila: 1, ancho: 4, alto: 4 })
 })
+
+// ── Etapa 4: movimiento por turno ──
+import { alcance, capaDeAlcance, claveTurno } from '../src/lib/mapa.js'
+
+test('el alcance cuenta pasos en ocho direcciones y rodea lo que no deja pasar', () => {
+  const libre = alcance({ cols: 5, filas: 5, desde: { col: 0, fila: 0 }, max: 2, paso: () => true })
+  assert.equal(libre[2 * 5 + 2], 2)
+  assert.equal(libre[0 * 5 + 3], -1)
+  const muro = alcance({ cols: 5, filas: 5, desde: { col: 0, fila: 0 }, max: 20, paso: (c, f) => c !== 1 || f === 4 })
+  assert.equal(muro[0 * 5 + 1], -1)
+  assert.equal(muro[0 * 5 + 2], 8)
+  assert.equal(claveTurno({ ronda: 2, turno: 3 }), '2.3')
+})
+
+test('la capa de alcance cubre la huella del token en cada esquina a la que llega', () => {
+  const dist = alcance({ cols: 4, filas: 4, desde: { col: 0, fila: 0 }, max: 1, paso: (c, f) => c <= 2 && f <= 2 })
+  const una = capaDeAlcance(dist, 4, 4, 1), dos = capaDeAlcance(dist, 4, 4, 2)
+  assert.ok(enCapa(una, 4, 1, 1) && !enCapa(una, 4, 2, 2))
+  assert.ok(enCapa(dos, 4, 2, 2) && !enCapa(dos, 4, 3, 3))
+})

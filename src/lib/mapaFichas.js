@@ -28,6 +28,7 @@ const igual = (a, b) => a != null && b != null && String(a) === String(b)
  *   lado   → casillas de lado que ocupa (1 a 4). Puesto en el mapa manda lo que guardó el servidor
  *   estados → claves de sus estados alterados ([] en lo oculto del DM para los jugadores)
  *   enTurno → es su turno (el entrenador y su Pokémon; en el turno del DM, todo lo suyo)
+ *   vel, usado, turnoMov, prev → movimiento por turno: lo que guarda el servidor con el token
  *   vida   → { hp, max } o null si quien mira no la puede saber (lo oculto del DM)
  *   especie → 'pokemon' o 'persona': un Pokémon se puede consultar y atrapar
  *   dato   → solo en lo del DM: su entrada del campo, que es lo que piden la Pokédex y la pokébola
@@ -46,6 +47,8 @@ export function fichasDelMapa({
       ...f, clave: claveToken(f.tipo, f.ref),
       token: t ? { col: t.col, fila: t.fila } : null,
       lado: t?.lado || ladoDeTalla(talla),
+      // Movimiento por turno: velocidad base en pies, lo gastado y en qué turno, y si hay algo que deshacer
+      vel: t?.vel ?? null, usado: t?.usado ?? 0, turnoMov: t?.turno ?? null, prev: !!t?.prev,
       estados: clavesEstados(estadosTexto),
     })
   }

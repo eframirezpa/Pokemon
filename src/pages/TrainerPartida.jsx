@@ -91,6 +91,8 @@ export default function TrainerPartida() {
   const [openControl, setOpenControl] = useState(null) // 'trainer' | 'pokemon' | null (solo uno a la vez)
   // Objetivo ya elegido al abrir el panel desde el propio objetivo ("atacar directo")
   const [objetivoDirecto, setObjetivoDirecto] = useState(null)
+  // Motivo por el que ahora mismo no se puede atacar (lo pone el mapa de combate: fuera de tu turno)
+  const [bloqueoMapa, setBloqueoAtaque] = useState(null)
   const [cargandoPanel, setCargandoPanel] = useState(null) // panel que se está pidiendo, o null
   const [charProfs, setCharProfs] = useState(null) // proficiencias del entrenador (de /full)
   const [heldOpen, setHeldOpen] = useState(false)   // popup de objetos equipados del Pokémon
@@ -410,8 +412,14 @@ export default function TrainerPartida() {
   // Lo que comparten las piezas de la sala del jugador (trainerPartida/jugadorContext.js)
   // Atacar directo a algo del DM: abre el panel de quien ataca (el Pokémon
   // invocado, o el entrenador si no hay) con ese objetivo ya puesto
-  const atacarA = (o) => { setObjetivoDirecto(o); (pokemonInvocado ? openPokemonControl : openTrainerControl)() }
-  const jugador = { atacarA, objetivoDirecto, id, user, personajeId, pokemonInvocado, partidaApiRef, nombrePj, charEstados, charEstadosMeta, pokeEstados, pokeEstadosMeta, pokeData, invocadoSprite, clima, isEditable, isInspirado, turnoDelPokemon, openTrainerControl, openPokemonControl, refreshRenames, setShowBelt, setShowChar, setShowEquip, setShowMochila, setShowPC, setShowPokedex, setShowInspiradoInfo, setEstadosPopup, setAvisoEditar, setPokedexListo }
+  // `con`: 'pokemon' o 'trainer' (sin él, el Pokémon si hay uno fuera).
+  // `oportunidad`: texto si es un ataque de oportunidad: vale fuera del turno, solo cuerpo a cuerpo.
+  const atacarA = (o, con = null, { oportunidad = null } = {}) => {
+    setObjetivoDirecto({ ...o, oportunidad })
+    ;((con ? con === 'pokemon' : !!pokemonInvocado) ? openPokemonControl : openTrainerControl)()
+  }
+  const bloqueoAtaque = objetivoDirecto?.oportunidad ? null : bloqueoMapa
+  const jugador = { atacarA, objetivoDirecto, bloqueoAtaque, setBloqueoAtaque, id, user, personajeId, pokemonInvocado, partidaApiRef, nombrePj, charEstados, charEstadosMeta, pokeEstados, pokeEstadosMeta, pokeData, invocadoSprite, clima, isEditable, isInspirado, turnoDelPokemon, openTrainerControl, openPokemonControl, refreshRenames, setShowBelt, setShowChar, setShowEquip, setShowMochila, setShowPC, setShowPokedex, setShowInspiradoInfo, setEstadosPopup, setAvisoEditar, setPokedexListo }
 
   return (
     <JugadorContext.Provider value={jugador}>

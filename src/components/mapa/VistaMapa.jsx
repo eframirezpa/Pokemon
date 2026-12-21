@@ -14,7 +14,7 @@ const UMBRAL = 6
 // por ella se miden en pantalla el origen y el destino de un ataque
 const figDe = (f) => (f.tipo === 'campo' ? claveCampo(f.ref) : f.tipo === 'pokemon' ? clavePokemon(f.ref) : clavePersonaje(f.ref))
 
-function Token({ ficha, cal, k, seleccionado, arrastrando, punto, golpeado, tamNombre, onPointerDown, onPointerMove, onPointerUp, onPointerCancel }) {
+function Token({ ficha, cal, k, pin = false, seleccionado, arrastrando, punto, golpeado, tamNombre, onPointerDown, onPointerMove, onPointerUp, onPointerCancel }) {
   // Una criatura grande ocupa de verdad sus casillas: 2×2, 3×3 o 4×4
   const lado = cal.celda * ficha.lado
   const pos = arrastrando && punto
@@ -30,6 +30,14 @@ function Token({ ficha, cal, k, seleccionado, arrastrando, punto, golpeado, tamN
         transition: arrastrando ? 'none' : 'left 180ms ease-out, top 180ms ease-out',
       }}>
       <RetratoFicha ficha={ficha} resaltado={seleccionado} golpeado={golpeado} />
+      {/* El pin de «este es tuyo»: mide lo mismo en pantalla a cualquier zoom */}
+      {pin && (
+        <svg aria-hidden viewBox="0 0 24 30" className="mapa-pin absolute left-1/2 bottom-full pointer-events-none"
+          style={{ width: 22 / k, height: 27.5 / k, marginLeft: -11 / k, marginBottom: 1 / k, filter: `drop-shadow(0 ${1 / k}px ${2 / k}px rgba(0,0,0,.6))` }}>
+          <path d="M12 29C12 29 22 18.5 22 11A10 10 0 0 0 2 11C2 18.5 12 29 12 29Z" fill="#C77DFF" stroke="#fff" strokeWidth="2" />
+          <circle cx="12" cy="11" r="3.6" fill="#fff" />
+        </svg>
+      )}
       {/* El nombre, siempre a la vista. Mide lo mismo en pantalla a cualquier zoom. */}
       <span className="absolute left-1/2 top-full pointer-events-none whitespace-nowrap overflow-hidden text-ellipsis rounded-md bg-black/75 text-white font-semibold leading-tight"
         style={{ transform: 'translateX(-50%)', fontSize: tamNombre / k, padding: `${1 / k}px ${5 / k}px`, marginTop: 1 / k, maxWidth: (tamNombre * 11) / k }}>
@@ -47,12 +55,13 @@ function Token({ ficha, cal, k, seleccionado, arrastrando, punto, golpeado, tamN
  *   niebla      → undefined: sin niebla. Si no, los bits de lo revelado (null = todo tapado)
  *   velo        → 'total' (jugador y espectador: no se ve nada debajo) o 'parcial' (el DM la ve traslúcida)
  *   zonas       → bits de las casillas prohibidas (solo el DM las recibe)
- *   vedada      → (col, fila, lado) => texto si quien mira no puede ponerse ahí (o null)
+ *   reglasDe    → (ficha) => null (libre) o { veto(col, fila) → texto si no puede ponerse ahí, alcance → bits de las
+ *                 casillas a las que llega este turno (se iluminan mientras se mueve) }
  *   regla       → { a, b } casillas: la medida que se está tomando, para todas las pantallas
  *   herramienta → el DM pinta en vez de mover: { tipo: 'rect', color, onRect(rect) } o
  *                 { tipo: 'regla', onRegla({ a, b } | null) }. Con Mayús el arrastre mueve el mapa.
  */
-export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion = () => {}, onMover = () => {}, onOcupada, onVer = null, cuadricula = true, golpeados = null, tamNombre = 11, niebla, velo = 'total', zonas = null, vedada = null, regla = null, herramienta = null, children, controles }) {
+export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion = () => {}, onMover = () => {}, onOcupada, onVer = null, cuadricula = true, golpeados = null, tamNombre = 11, niebla, velo = 'total', zonas = null, reglasDe = null, regla = null, herramienta = null, pinPropias = false, children, controles }) {
   const [sobre, setSobre] = useState(null)       // esquina a la que iría lo que se mueve
   const [arrastre, setArrastre] = useState(null) // { clave, punto } mientras se arrastra un token
   const inicio = useRef(null)
@@ -69,7 +78,7 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
     if (!celda) return
     if (ficha.token && ficha.token.col === celda.col && ficha.token.fila === celda.fila) return
     if (ocupante(tokens, celda.col, celda.fila, ficha.clave, ficha.lado)) { onOcupada?.(); return }
-    const veto = vedada?.(celda.col, celda.fila, ficha.lado)
+    const veto = reglasDe?.(ficha)?.veto?.(celda.col, celda.fila)
     if (veto) { onOcupada?.(veto); return }
     onMover(ficha, celda.col, celda.fila)
   }
@@ -179,8 +188,10 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
   }
 
   const quienMueve = arrastre ? fichas.find(f => f.clave === arrastre.clave) : elegida
+  // Las reglas de quien se está moviendo: hasta dónde llega y dónde no puede ponerse
+  const reglas = quienMueve ? reglasDe?.(quienMueve) ?? null : null
   const marca = sobre && quienMueve
-    ? { ...esquinaDeCelda(mapa, sobre.col, sobre.fila), lado: mapa.celda * quienMueve.lado, libre: !ocupante(tokens, sobre.col, sobre.fila, quienMueve.clave, quienMueve.lado) && !vedada?.(sobre.col, sobre.fila, quienMueve.lado) }
+    ? { ...esquinaDeCelda(mapa, sobre.col, sobre.fila), lado: mapa.celda * quienMueve.lado, libre: !ocupante(tokens, sobre.col, sobre.fila, quienMueve.clave, quienMueve.lado) && !reglas?.veto?.(sobre.col, sobre.fila) }
     : null
 
   const rectTrazo = trazo && herramienta?.tipo === 'rect' ? rectDeCeldas(trazo.a, trazo.b) : null
@@ -199,6 +210,8 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
             {zonas && <CapaCasillas cal={mapa} bits={zonas} rgba={[255, 69, 58, 105]} />}
             {/* La niebla va debajo de los tokens: el propio se ve aunque esté en lo tapado */}
             {niebla !== undefined && <CapaCasillas cal={mapa} bits={niebla} vacias borde rgba={velo === 'total' ? [8, 8, 11, 255] : [8, 8, 11, 150]} />}
+            {/* Hasta dónde llega este turno quien se está moviendo */}
+            {reglas?.alcance && <CapaCasillas cal={mapa} bits={reglas.alcance} rgba={[199, 125, 255, 95]} />}
             {rectTrazo && (
               <div className="absolute pointer-events-none"
                 style={{
@@ -216,7 +229,7 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
                 }} />
             )}
             {enMapa.map(f => (
-              <Token key={f.clave} ficha={f} cal={mapa} k={k} tamNombre={tamNombre} golpeado={!!golpeados?.has(figDe(f))}
+              <Token key={f.clave} ficha={f} cal={mapa} k={k} tamNombre={tamNombre} pin={pinPropias && f.mia} golpeado={!!golpeados?.has(figDe(f))}
                 seleccionado={seleccion === f.clave} arrastrando={arrastre?.clave === f.clave} punto={arrastre?.punto}
                 onPointerDown={alPulsar(f)} onPointerMove={alMover} onPointerUp={alSoltar(f, true)} onPointerCancel={alSoltar(f, false)} />
             ))}

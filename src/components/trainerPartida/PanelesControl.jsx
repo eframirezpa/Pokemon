@@ -14,7 +14,7 @@ import { proyectilParaAtaque } from '../../lib/proyectiles'
 import { desgloseAtaque, desgloseDano } from '../../lib/desglose'
 
 export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alAprenderTm, alCurar, ataque, charData, charNombre, charProfs, charSkills, closeControl, dadoBatalla, especialidades, gastarBond, gastarRecurso, guardarRecurso, hdPoke, hdTrainer, heldOpen, openControl, persistChar, persistPoke, recursoEdit, recursoVal, recursos, recursosFeat, recursosRasgos, recursosTitulo, returnPokemon, setDadoBatalla, setHeldOpen, setRecursoEdit, setRecursoVal, usarDadoBatalla }) {
-  const { objetivoDirecto, id, invocadoSprite, isInspirado, setEstadosPopup, setShowInspiradoInfo, user, charEstados, charEstadosMeta, nombrePj, openPokemonControl, openTrainerControl, partidaApiRef, personajeId, pokeData, pokeEstados, pokeEstadosMeta, pokemonInvocado } = useJugador()
+  const { objetivoDirecto, bloqueoAtaque, id, invocadoSprite, isInspirado, setEstadosPopup, setShowInspiradoInfo, user, charEstados, charEstadosMeta, nombrePj, openPokemonControl, openTrainerControl, partidaApiRef, personajeId, pokeData, pokeEstados, pokeEstadosMeta, pokemonInvocado } = useJugador()
   const { abrirFormulaAtaque, abrirGestionPP, castCooldown, danoPend, efectividades, formulaMove, objetivoMove, ppMove, setObjetivoLanzado, setObjetivoMove } = ataque
   return (
     <>
@@ -27,7 +27,7 @@ export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alApre
           switchLabel="Ir al Pokémon"
           onSwitch={openPokemonControl}
           getObjetivos={() => partidaApiRef.current?.getObjetivos?.() || []}
-          objetivoInicial={objetivoDirecto}
+          objetivoInicial={objetivoDirecto} bloqueoAtaque={bloqueoAtaque} soloMelee={objetivoDirecto?.oportunidad || null}
           onAtaque={(poder, { critico = false, arma = null, pifia = false, dano = null, municion = null, objetivo = null, desglose = null } = {}) => {
             const quien = nombrePj || i18next.t('sala:PanelesControl.elEntrenador')
             partidaApiRef.current?.gastarCasilla?.('accion', arma ? arma.weapon_type_name : i18next.t('sala:PanelesControl.ataqueSinArma'))
@@ -215,6 +215,7 @@ export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alApre
           pasivas={pokeData.pasivas}
           skills={pokeData.skills}
           // Con el objetivo ya elegido en la lista ("Contra"), se salta la ventana de objetivo
+          bloqueoAtaque={bloqueoAtaque} soloMelee={objetivoDirecto?.oportunidad || null}
           // …y también si el panel se abrió atacando directo a alguien
           onCastRequest={(m, o = objetivoDirecto) => {
             if (o) { setObjetivoLanzado(o); abrirFormulaAtaque(m); return }

@@ -198,6 +198,55 @@ export const rectDeCeldas = (a, b) => ({
   ancho: Math.abs(a.col - b.col) + 1, alto: Math.abs(a.fila - b.fila) + 1,
 })
 
+// ── Movimiento por turno (etapa 4). Lo mismo que valida el servidor ──
+
+/** El turno de la iniciativa como clave: el gasto de movimiento de un token vale solo para ese */
+export const claveTurno = (ini) => `${Number(ini?.ronda) || 1}.${Number(ini?.turno) || 0}`
+
+/**
+ * A cuántos pasos queda cada casilla desde `desde`, moviéndose en las ocho
+ * direcciones (la diagonal cuesta un paso) sin pisar donde `paso(col, fila)`
+ * diga que no. Para un token grande, (col, fila) es su esquina.
+ * @returns Int16Array de cols × filas: pasos, o -1 si no se llega en `max`
+ */
+export const alcance = ({ cols, filas, desde, max, paso }) => {
+  const dist = new Int16Array(cols * filas).fill(-1)
+  if (!(cols > 0) || !(filas > 0)) return dist
+  dist[desde.fila * cols + desde.col] = 0
+  let frente = [desde.fila * cols + desde.col]
+  for (let d = 1; d <= max && frente.length; d++) {
+    const sig = []
+    for (const i of frente) {
+      const c0 = i % cols, f0 = (i - c0) / cols
+      for (let df = -1; df <= 1; df++) for (let dc = -1; dc <= 1; dc++) {
+        if (!dc && !df) continue
+        const c = c0 + dc, f = f0 + df
+        if (c < 0 || f < 0 || c >= cols || f >= filas) continue
+        const j = f * cols + c
+        if (dist[j] !== -1 || !paso(c, f)) continue
+        dist[j] = d
+        sig.push(j)
+      }
+    }
+    frente = sig
+  }
+  return dist
+}
+
+/** Las casillas que cubre un token de `lado` en cualquiera de las esquinas a las que llega, como capa de bits */
+export const capaDeAlcance = (dist, cols, filas, lado = 1) => {
+  const bits = new Uint8Array(bytesDeCapa(cols, filas))
+  for (let i = 0; i < dist.length; i++) {
+    if (dist[i] < 0) continue
+    const c0 = i % cols, f0 = (i - c0) / cols
+    for (let f = f0; f < Math.min(filas, f0 + lado); f++) for (let c = c0; c < Math.min(cols, c0 + lado); c++) {
+      const j = f * cols + c
+      bits[j >> 3] |= 1 << (j & 7)
+    }
+  }
+  return bits
+}
+
 // ── Vista: zoom y arrastre. { x, y, k }: la imagen se dibuja en (x, y) a escala k ──
 
 export const ZOOM_MAX = 4

@@ -86,7 +86,9 @@ export default function MapaTv() {
     setTurnoBusy: nada, setConMapas,
   })
 
-  const { mapa, tokens, niebla, regla, listo } = useMapaSala({ id, resync, onMapa, sendMapa })
+  // Mientras el DM lo prepara (oculto), aquí tampoco se ve: esta pestaña se proyecta
+  const { mapa: mapaPuesto, visible, tokens, niebla, regla, listo } = useMapaSala({ id, resync, onMapa, sendMapa })
+  const mapa = visible ? mapaPuesto : null
   const party = usePartyMapa({ id, activo: mapa != null, resync, partyUpdatedAt, presentes })
   const turno = participanteEnTurno(iniciativa)
   // Como un jugador: lo del DM que está bajo la niebla no sale
