@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
 import i18next from 'i18next'
 import { JugadorContext } from '../components/trainerPartida/jugadorContext'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -93,6 +94,9 @@ export default function TrainerPartida() {
   const [objetivoDirecto, setObjetivoDirecto] = useState(null)
   // Motivo por el que ahora mismo no se puede atacar (lo pone el mapa de combate: fuera de tu turno)
   const [bloqueoMapa, setBloqueoAtaque] = useState(null)
+  // Con el mapa a la vista, los iconos propios de abajo pueden tapar tokens: se pueden esconder
+  const [mapaALaVista, setMapaALaVista] = useState(false)
+  const [sinIconosPropios, setSinIconosPropios] = useState(false)
   const [cargandoPanel, setCargandoPanel] = useState(null) // panel que se está pidiendo, o null
   const [charProfs, setCharProfs] = useState(null) // proficiencias del entrenador (de /full)
   const [heldOpen, setHeldOpen] = useState(false)   // popup de objetos equipados del Pokémon
@@ -419,7 +423,7 @@ export default function TrainerPartida() {
     ;((con ? con === 'pokemon' : !!pokemonInvocado) ? openPokemonControl : openTrainerControl)()
   }
   const bloqueoAtaque = objetivoDirecto?.oportunidad ? null : bloqueoMapa
-  const jugador = { atacarA, objetivoDirecto, bloqueoAtaque, setBloqueoAtaque, id, user, personajeId, pokemonInvocado, partidaApiRef, nombrePj, charEstados, charEstadosMeta, pokeEstados, pokeEstadosMeta, pokeData, invocadoSprite, clima, isEditable, isInspirado, turnoDelPokemon, openTrainerControl, openPokemonControl, refreshRenames, setShowBelt, setShowChar, setShowEquip, setShowMochila, setShowPC, setShowPokedex, setShowInspiradoInfo, setEstadosPopup, setAvisoEditar, setPokedexListo }
+  const jugador = { atacarA, objetivoDirecto, bloqueoAtaque, setBloqueoAtaque, setMapaALaVista, id, user, personajeId, pokemonInvocado, partidaApiRef, nombrePj, charEstados, charEstadosMeta, pokeEstados, pokeEstadosMeta, pokeData, invocadoSprite, clima, isEditable, isInspirado, turnoDelPokemon, openTrainerControl, openPokemonControl, refreshRenames, setShowBelt, setShowChar, setShowEquip, setShowMochila, setShowPC, setShowPokedex, setShowInspiradoInfo, setEstadosPopup, setAvisoEditar, setPokedexListo }
 
   return (
     <JugadorContext.Provider value={jugador}>
@@ -446,7 +450,16 @@ export default function TrainerPartida() {
 
       <VentanasNivel apodoConfirmar={apodoConfirmar} apodoEdit={apodoEdit} levelUps={levelUps} refreshLevelUps={refreshLevelUps} renameBusy={renameBusy} renameError={renameError} renames={renames} setApodoConfirmar={setApodoConfirmar} setApodoEdit={setApodoEdit} setPartyVersion={setPartyVersion} setRenameBusy={setRenameBusy} setRenameError={setRenameError} />
       <div className="absolute inset-0">
-        <CampoPropio abrirDescanso={abrirDescanso} alternarPartyCampo={alternarPartyCampo} avatarPx={avatarPx} efectosMesa={efectosMesa} escena={escena} exhaustInvocado={exhaustInvocado} exhaustTrainer={exhaustTrainer} hideBottomIcons={hideBottomIcons} iniciativa={iniciativa} invocadoParty={invocadoParty} invocadoTalla={invocadoTalla} ladoBase={ladoBase} miParty={miParty} miTurno={miTurno} partyOculta={partyOculta} sideBtn={sideBtn} terminarTurno={terminarTurno} terrenoPokemon={terrenoPokemon} terrenoTrainer={terrenoTrainer} turnoBusy={turnoBusy} vidaInvocado={vidaInvocado} />
+        {/* El ojito: con el mapa a la vista esconde o muestra los iconos propios, que a veces tapan tokens */}
+        {mapaALaVista && !hideBottomIcons && (
+          <button type="button" onClick={() => setSinIconosPropios(v => !v)} aria-pressed={sinIconosPropios}
+            title={i18next.t(sinIconosPropios ? 'sala:CampoPropio.mostrarMisIconos' : 'sala:CampoPropio.ocultarMisIconos')}
+            aria-label={i18next.t(sinIconosPropios ? 'sala:CampoPropio.mostrarMisIconos' : 'sala:CampoPropio.ocultarMisIconos')}
+            className="fixed bottom-4 right-4 z-[49] w-11 h-11 grid place-items-center rounded-full bg-superficie/95 border border-separador text-texto shadow-lg hover:bg-relleno-2 active:scale-95 transition">
+            {sinIconosPropios ? <EyeOff size={20} /> : <Eye size={20} />}
+          </button>
+        )}
+        <CampoPropio abrirDescanso={abrirDescanso} alternarPartyCampo={alternarPartyCampo} avatarPx={avatarPx} efectosMesa={efectosMesa} escena={escena} exhaustInvocado={exhaustInvocado} exhaustTrainer={exhaustTrainer} hideBottomIcons={hideBottomIcons || (mapaALaVista && sinIconosPropios)} iniciativa={iniciativa} invocadoParty={invocadoParty} invocadoTalla={invocadoTalla} ladoBase={ladoBase} miParty={miParty} miTurno={miTurno} partyOculta={partyOculta} sideBtn={sideBtn} terminarTurno={terminarTurno} terrenoPokemon={terrenoPokemon} terrenoTrainer={terrenoTrainer} turnoBusy={turnoBusy} vidaInvocado={vidaInvocado} />
       </div>
 
       <VentanasPersonaje alEvolucionar={alEvolucionar} avisoEditar={avisoEditar} avisoTurno={avisoTurno} cargandoPanel={cargandoPanel} enCentro={enCentro} estadosPopup={estadosPopup} guardarEstados={guardarEstados} quitarGracia={quitarGracia} combate={enCombate(iniciativa)} partyVersion={partyVersion} persistEnJuego={persistEnJuego} pokedexListo={pokedexListo} setInvocadoSprite={setInvocadoSprite} setInvocadoTalla={setInvocadoTalla} setPokemonInvocado={setPokemonInvocado} setShowDescanso={setShowDescanso} setShowEdit={setShowEdit} setSummonFx={setSummonFx} showBelt={showBelt} showChar={showChar} showDescanso={showDescanso} showEdit={showEdit} showEquip={showEquip} showInspiradoInfo={showInspiradoInfo} gastarInspiracion={gastarInspiracion} showMochila={showMochila} showPC={showPC} showPokedex={showPokedex} summonFx={summonFx} tiposInvocado={tiposInvocado} trasDescanso={trasDescanso} trasEventoPokemon={trasEventoPokemon} />

@@ -1,6 +1,6 @@
 // Paneles de combate del entrenador y del Pokémon invocado, con sus ventanas de recursos y dados.
 // Salió de TrainerPartida.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
-import { leerAlcance, vetoDeAlcance } from '../../lib/alcance'
+import { leerAlcance, soloALaVista, vetoDeAlcance } from '../../lib/alcance'
 import { useJugador } from './jugadorContext'
 import i18next from 'i18next'
 import { X, Minus, Plus, Dices } from 'lucide-react'
@@ -22,12 +22,13 @@ export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alApre
       {/* Control del jugador */}
       {openControl === 'trainer' && charData && (
         <CombatePanel
-          title={`${charNombre || i18next.t('sala:PanelesControl.jugador')}${charData.level != null ? i18next.t('sala:PanelesControl.nivel', { level: charData.level }) : ''}`}
+          title={`${charNombre || i18next.t('sala:PanelesControl.jugador')}${charData.level != null ? i18next.t('sala:PanelesControl.nivel', { level: charData.level }) : ''}${objetivoDirecto ? ` ⚔ ${objetivoDirecto.nombre}` : ''}`}
+          soloAtaque={!!objetivoDirecto}
           // Salta al Pokémon invocado; sin uno en campo no hay atajo
           switchSprite={pokemonInvocado ? invocadoSprite : null}
           switchLabel="Ir al Pokémon"
           onSwitch={openPokemonControl}
-          getObjetivos={() => partidaApiRef.current?.getObjetivos?.() || []}
+          getObjetivos={() => soloALaVista(partidaApiRef.current?.getObjetivos?.())}
           objetivoInicial={objetivoDirecto} bloqueoAtaque={bloqueoAtaque} soloMelee={objetivoDirecto?.oportunidad || null}
           onAtaque={(poder, { critico = false, arma = null, pifia = false, dano = null, municion = null, objetivo = null, desglose = null } = {}) => {
             const quien = nombrePj || i18next.t('sala:PanelesControl.elEntrenador')
@@ -218,14 +219,15 @@ export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alApre
           // Con el objetivo ya elegido en la lista ("Contra"), se salta la ventana de objetivo
           bloqueoAtaque={bloqueoAtaque} soloMelee={objetivoDirecto?.oportunidad || null}
           // …y también si el panel se abrió atacando directo a alguien
-          vetoMovimiento={objetivoDirecto ? (m => vetoDeAlcance('pokemon', objetivoDirecto, leerAlcance(m.move_range))) : null}
+          soloAtaque={!!objetivoDirecto}
+          vetoMovimiento={objetivoDirecto && !objetivoDirecto.oportunidad ? (m => vetoDeAlcance('pokemon', objetivoDirecto, leerAlcance(m.move_range))) : null}
           onCastRequest={(m, o = objetivoDirecto) => {
             // Ataque de área con tablero a la vista: se apunta ahí y de ahí salen los objetivos
             if (apuntarAtaque(m)) return
             if (o) { setObjetivoLanzado(o); abrirFormulaAtaque(m); return }
-            setObjetivoMove({ m, objetivos: partidaApiRef.current?.getObjetivos?.() || [] })
+            setObjetivoMove({ m, objetivos: soloALaVista(partidaApiRef.current?.getObjetivos?.()) })
           }}
-          getObjetivos={() => partidaApiRef.current?.getObjetivos?.() || []}
+          getObjetivos={() => soloALaVista(partidaApiRef.current?.getObjetivos?.())}
           // Oculto: sus tipos no se delatan con la marca de efectividad
           // Un paso a la vez: mientras se elige objetivo, fórmula, PP o daño, el panel se esconde
           oculto={!!(objetivoMove || formulaMove || ppMove || danoPend || apuntando)}

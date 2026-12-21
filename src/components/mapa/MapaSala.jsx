@@ -259,6 +259,14 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
     return () => setBloqueoAtaque(null)
   }, [setBloqueoAtaque, frenado])
 
+  // La sala del jugador sabe si el mapa se está viendo (para su ojito de esconder los iconos propios)
+  const setMapaALaVista = jugador?.setMapaALaVista
+  useEffect(() => {
+    if (!setMapaALaVista || isMaster) return
+    setMapaALaVista(mapaId != null && verMapa)
+    return () => setMapaALaVista(false)
+  }, [setMapaALaVista, isMaster, mapaId, verMapa])
+
   // ── Sin movimiento: la casilla «Mov.» de arriba se marca sola ──
   // Cuando a todo lo mío que está en el mapa (entrenador y Pokémon) no le queda ni una casilla.
   const mias = isMaster ? [] : fichas.filter(f => f.mia && f.token && f.vel != null)
@@ -283,6 +291,7 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
         .map(f => ({ clave: f.clave, tipo: f.tipo, ref: f.ref, nombre: f.nombre }))
       if (!con.length) return
       if (!isMaster && (!participo || casillasDe(iniciativa, `u${yo}`).reaccion)) return
+      setVerMapa(true)   // si estaba mirando la mesa, que lo vea
       setOport({ turno: turnoClave, quien, con })
     }
   })
@@ -318,6 +327,9 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
         const ft = casillasEntre({ ...a.token, lado: a.lado }, { ...b.token, lado: b.lado }) * (mapa?.ftCelda || 5)
         return ft > al.ft ? tm('fueraDeAlcance', { ft, max: al.ft }) : null
       },
+      // Con el mapa a la vista del jugador, de lo del DM solo se ataca lo que tiene token visible
+      // (lo que está bajo la niebla ni siquiera le llega). El DM ve y ataca todo.
+      ve: (o) => isMaster || !verMapa || o.tipo === 'otro' || o.uid == null || fichas.some(f => f.tipo === 'campo' && f.token && String(f.ref) === String(o.uid)),
       apuntar: (con, al, titulo) => {
         const quien = fichaDe(con)
         if (isMaster || !quien?.token) return undefined   // sin token no hay desde dónde: sigue como siempre
@@ -328,7 +340,7 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   })
   useEffect(() => {
     if (mapaId == null) return
-    const t = { veto: (...a) => tableroRef.current.veto(...a), apuntar: (...a) => tableroRef.current.apuntar(...a) }
+    const t = { veto: (...a) => tableroRef.current.veto(...a), apuntar: (...a) => tableroRef.current.apuntar(...a), ve: (o) => tableroRef.current.ve(o) }
     ponerTablero(t)
     return () => quitarTablero(t)
   }, [mapaId])
@@ -367,7 +379,7 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   }
   // Si quien apunta desaparece del mapa (o el mapa se va), se cancela
   useEffect(() => { if (apunta && !quienApunta) { apunta.resolver(null); setApunta(null) } }, [apunta, quienApunta])
-  useEffect(() => () => { tableroRef.current = { veto: () => null, apuntar: () => undefined } }, [])
+  useEffect(() => () => { tableroRef.current = { veto: () => null, apuntar: () => undefined, ve: () => true } }, [])
 
   const HERRAMIENTAS = {
     revelar:    { tipo: 'rect', color: '#30D158', onRect: r => pintar('niebla', true, r) },
@@ -490,18 +502,6 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
             <Boton tamano="sm" variante="tintado" onClick={() => cerrarApunta(false)}>{tm('cancelar')}</Boton>
           </div>
         )}
-        {oportunidad && (
-          <div role="alertdialog" aria-label={tm('oportunidad')} className={`${BARRA} pointer-events-auto max-w-full flex-wrap justify-center gap-1.5 py-1.5`}>
-            <Swords size={16} className="text-tinte shrink-0 ml-1" />
-            <span className="px-1 text-[13px] font-semibold">
-              <b>{tm('oportunidad')}:</b> {tm('oportunidadDe', { quien: oportunidad.quien.nombre, de: oportunidad.con.map(c => c.nombre).join(', ') })}
-            </span>
-            {oportunidad.con.map(c => (
-              <Boton key={c.clave} tamano="sm" onClick={() => atacarOportunidad(c)}>{tm('atacarCon', { nombre: c.nombre })}</Boton>
-            ))}
-            <Boton tamano="sm" variante="tintado" onClick={() => setOport(null)}>{tm('dejarPasar')}</Boton>
-          </div>
-        )}
         {elegida && (
           <div className={`${BARRA} pointer-events-auto max-w-full`}>
             <Mini ficha={elegida} />
@@ -544,6 +544,21 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
           </div>
         )}
       </div>
+      {/* Ataque de oportunidad: al centro, para que no pase desapercibido */}
+      {oportunidad && (
+        <div className="absolute inset-0 z-40 grid place-items-center bg-black/45 p-4">
+          <div role="alertdialog" aria-label={tm('oportunidad')} className="w-full max-w-sm rounded-2xl bg-superficie border border-acento shadow-2xl p-4 text-center">
+            <p className="flex items-center justify-center gap-2 text-[17px] font-black text-white"><Swords size={20} className="text-tinte" /> {tm('oportunidad')}</p>
+            <p className="mt-1 text-[14px] text-texto">{tm('oportunidadDe', { quien: oportunidad.quien.nombre, de: oportunidad.con.map(c => c.nombre).join(', ') })}</p>
+            <div className="mt-3 flex flex-col gap-2">
+              {oportunidad.con.map(c => (
+                <Boton key={c.clave} onClick={() => atacarOportunidad(c)}>{tm('atacarCon', { nombre: c.nombre })}</Boton>
+              ))}
+              <Boton variante="tintado" onClick={() => setOport(null)}>{tm('dejarPasar')}</Boton>
+            </div>
+          </div>
+        </div>
+      )}
       {mirada && (
         <FichaGrande ficha={mirada} onCerrar={() => setViendo(null)} ballSprite={ballSprite}
           onAtacar={mirada.tipo === 'campo' ? atacar : null} atacantes={atacantes}

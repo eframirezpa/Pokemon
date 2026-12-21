@@ -57,6 +57,9 @@ export const quitarTablero = (t) => { if (tablero === t) tablero = null }
 export const vetoDeAlcance = (con, objetivo, alcance) =>
   (tablero && objetivo && tieneTope(alcance) ? tablero.veto(con, objetivo, alcance) : null)
 
+/** De una lista de objetivos, los que se ven en el tablero (sin tablero, todos): lo que está bajo la niebla no se ataca */
+export const soloALaVista = (lista) => (tablero?.ve ? (lista || []).filter(o => tablero.ve(o)) : lista || [])
+
 /** Apuntar un ataque de área en el tablero: promesa con { objetivos, otros } o null si se cancela; undefined si no hay tablero */
 export const apuntarArea = (con, alcance, titulo) =>
   (tablero && alcance?.tipo === 'area' ? tablero.apuntar(con, alcance, titulo) : undefined)

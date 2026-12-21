@@ -708,7 +708,9 @@
     "proficienteDeYDe": "Proficiente: {{v}} de {{key}} y +{{v2}} de proficiencia",
     "sinNadaPorAhora": "Sin nada por ahora.",
     "pasiva": "pasiva",
-    "sinDescripcion": "Sin descripción."
+    "sinDescripcion": "Sin descripción.",
+    "atacar": "Atacar",
+    "ningunAtaqueAplica": "Ningún ataque aplica contra ese objetivo"
   },
   "DanoArmaModal": {
     "sinArma": "Sin arma",
@@ -1158,7 +1160,9 @@
     "ficha": "Ficha",
     "mochila": "Mochila",
     "editar": "Editar",
-    "editarPersonaje": "Editar personaje"
+    "editarPersonaje": "Editar personaje",
+    "ocultarMisIconos": "Ocultar mis iconos",
+    "mostrarMisIconos": "Mostrar mis iconos"
   },
   "MarcasFigura": {
     "exhaustNivelPenalizaSkills": "Exhaust nivel {{nivel}}: penaliza skills, ataques y tiradas de salvación"

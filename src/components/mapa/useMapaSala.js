@@ -3,7 +3,7 @@
 // iniciativa o el clima). Al entrar o reconectar se relee.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api'
-import { capaEntera, conToken, dimensiones, escribirCapa, leerCapa, pintarCapa, sinToken } from '../../lib/mapa'
+import { capaEntera, conToken, dimensiones, escribirCapa, huellaEnCapa, leerCapa, pintarCapa, sinToken } from '../../lib/mapa'
 import { tm } from './textos'
 
 export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null }) {
@@ -43,10 +43,24 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
     }
     else if (p.t === 'quita') setEstado(e => ({ ...e, tokens: sinToken(e.tokens, p.tipo, p.ref) }))
     // Solo la niebla viaja por el canal: las zonas prohibidas no salen de la pantalla del DM
-    else if (p.t === 'capa' && (p.capa === 'niebla' || p.capa === 'dificil')) setEstado(e => ({ ...e, [p.capa]: p.datos ?? null }))
+    // La niebla se pone al instante y además se relee: lo que deja a la vista (criaturas, terreno)
+    // no viaja por el canal, lo entrega el servidor a cada uno según lo que puede ver
+    else if (p.t === 'capa' && p.capa === 'niebla') { setEstado(e => ({ ...e, niebla: p.datos ?? null })); cargar() }
+    else if (p.t === 'capa' && p.capa === 'dificil') cargar()
     else if (p.t === 'regla') setRegla(p.a && p.b ? { a: p.a, b: p.b } : null)
     else if (p.t === 'area') setAreaAjena(p.area || null)
   }), [onMapa, cargar])
+
+  // Lo del DM que queda bajo la niebla no se difunde: a los demás se les dice
+  // solo que ese token ya no está a la vista (etapa 7)
+  const estadoRef = useRef(estado)
+  useEffect(() => { estadoRef.current = estado })
+  const difundirToken = (m, token, extra = {}) => {
+    const e = estadoRef.current
+    const { cols, filas } = e.mapa ? dimensiones(e.mapa) : { cols: 0, filas: 0 }
+    const tapado = token.tipo === 'campo' && !huellaEnCapa(leerCapa(e.niebla, cols, filas), cols, token.col, token.fila, token.lado || 1, false)
+    sendMapa(tapado ? { t: 'quita', mapa: m, tipo: token.tipo, ref: token.ref } : { t: 'token', mapa: m, token, ...extra })
+  }
 
   const fallo = async (res) => {
     const d = await res.json().catch(() => null)
@@ -65,7 +79,7 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
       if (!res.ok) return fallo(res)
       const { oportunidad = [], ...token } = await res.json()
       setEstado(e => ({ ...e, tokens: conToken(e.tokens, token) }))
-      sendMapa({ t: 'token', mapa: m, token, ...(oportunidad.length ? { oportunidad } : {}) })
+      difundirToken(m, token, oportunidad.length ? { oportunidad } : {})
       if (oportunidad.length) oportunidadRef.current?.(token, oportunidad)
     } catch { cargar() }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- fallo solo usa cargar y setAviso
@@ -80,7 +94,7 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
       if (!res.ok) { fallo(res); return false }
       const token = await res.json()
       setEstado(e => ({ ...e, tokens: conToken(e.tokens, token) }))
-      sendMapa({ t: 'token', mapa: m, token })
+      difundirToken(m, token)
       return true
     } catch { cargar(); return false }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- fallo solo usa cargar y setAviso
@@ -107,7 +121,7 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
       if (!res.ok) return fallo(res)
       const token = await res.json()
       setEstado(e => ({ ...e, tokens: conToken(e.tokens, token) }))
-      sendMapa({ t: 'token', mapa: m, token })
+      difundirToken(m, token)
     } catch { cargar() }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- fallo solo usa cargar y setAviso
   }, [id, sendMapa, cargar])
@@ -164,7 +178,8 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
       const d = await res.json()
       if (d.mapa !== mapaIdRef.current) return
       setEstado(e => ({ ...e, [capa]: d.datos ?? null }))
-      if (capa !== 'zonas') sendMapa({ t: 'capa', mapa: m, capa, datos: d.datos ?? null })
+      // El terreno difícil no viaja: cada pantalla relee el suyo (el de lo que tiene revelado)
+      if (capa !== 'zonas') sendMapa(capa === 'niebla' ? { t: 'capa', mapa: m, capa, datos: d.datos ?? null } : { t: 'capa', mapa: m, capa })
     } catch { cargar() }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- fallo solo usa cargar y setAviso
   }, [id, sendMapa, cargar])

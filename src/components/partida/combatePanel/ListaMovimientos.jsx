@@ -5,7 +5,7 @@ import i18next from 'i18next'
 import { Pencil } from 'lucide-react'
 import { MOVE_TYPE_COLORS } from '../../../lib/combatePanel'
 
-export default function ListaMovimientos({ attackBonos, bloqueo, soloMelee = null, vetoMovimiento = null, castDisabled, moves, onCastRequest, onManagePP, pasivas, recursos, setAbilityInfo, setMoveInfo, tabPanel }) {
+export default function ListaMovimientos({ attackBonos, bloqueo, soloMelee = null, vetoMovimiento = null, mostrarVeto = false, castDisabled, moves, onCastRequest, onManagePP, pasivas, recursos, setAbilityInfo, setMoveInfo, tabPanel }) {
   return (
     <>
       {/* Sin scroll: como mucho son 6 movimientos más las pasivas, caben todos */}
@@ -40,6 +40,8 @@ export default function ListaMovimientos({ attackBonos, bloqueo, soloMelee = nul
               </div>
               {/* Rango y duración, debajo del nombre: así el nombre se lee entero */}
               <p className="mt-0.5 text-[12px] text-texto-2 truncate">{[m.move_range, m.move_duration].filter(Boolean).join(' · ') || '—'}</p>
+              {/* En la ventana corta de ataque se dice por qué este no aplica */}
+              {mostrarVeto && veto && <p className="text-[12px] font-semibold text-peligro">{veto}</p>}
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {/* Lápiz pegado a los PP. Struggle no lo lleva: sus PP son ilimitados */}

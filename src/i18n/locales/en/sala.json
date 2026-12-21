@@ -708,7 +708,9 @@
     "proficienteDeYDe": "Proficient: {{v}} from {{key}} and +{{v2}} from proficiency",
     "sinNadaPorAhora": "Nothing for now.",
     "pasiva": "ability",
-    "sinDescripcion": "No description."
+    "sinDescripcion": "No description.",
+    "atacar": "Attack",
+    "ningunAtaqueAplica": "No attack applies against that target"
   },
   "DanoArmaModal": {
     "sinArma": "Unarmed",
@@ -1158,7 +1160,9 @@
     "ficha": "Sheet",
     "mochila": "Backpack",
     "editar": "Edit",
-    "editarPersonaje": "Edit character"
+    "editarPersonaje": "Edit character",
+    "ocultarMisIconos": "Hide my icons",
+    "mostrarMisIconos": "Show my icons"
   },
   "MarcasFigura": {
     "exhaustNivelPenalizaSkills": "Exhaust level {{nivel}}: penalizes skills, attacks and saving throws"
