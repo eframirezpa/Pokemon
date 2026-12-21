@@ -5,7 +5,7 @@ import i18next from 'i18next'
 import { Pencil } from 'lucide-react'
 import { MOVE_TYPE_COLORS } from '../../../lib/combatePanel'
 
-export default function ListaMovimientos({ attackBonos, bloqueo, soloMelee = null, castDisabled, moves, onCastRequest, onManagePP, pasivas, recursos, setAbilityInfo, setMoveInfo, tabPanel }) {
+export default function ListaMovimientos({ attackBonos, bloqueo, soloMelee = null, vetoMovimiento = null, castDisabled, moves, onCastRequest, onManagePP, pasivas, recursos, setAbilityInfo, setMoveInfo, tabPanel }) {
   return (
     <>
       {/* Sin scroll: como mucho son 6 movimientos más las pasivas, caben todos */}
@@ -18,6 +18,7 @@ export default function ListaMovimientos({ attackBonos, bloqueo, soloMelee = nul
           const disabled = !unlimited && pp <= 0
           // Ataque que solo puede ser cuerpo a cuerpo: los demás movimientos no se lanzan
           const veto = bloqueo || (soloMelee && String(m.move_range || '').trim().toLowerCase() !== 'melee' ? soloMelee : null)
+            || vetoMovimiento?.(m) || null   // p. ej. el objetivo ya elegido queda fuera de su alcance
           return (
             <div key={i} className="flex items-center justify-between gap-2 bg-superficie rounded-lg pl-2.5 pr-1.5 py-1.5">
               <div className="min-w-0">

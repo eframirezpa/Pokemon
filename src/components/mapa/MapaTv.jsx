@@ -19,7 +19,7 @@ import { useFxSala } from '../../hooks/useFxSala'
 import { silenciarPestana } from '../../lib/preferencias'
 import { enCombate, participanteEnTurno } from '../../lib/turno'
 import { fichasDelMapa, sinLoTapado } from '../../lib/mapaFichas'
-import { dimensiones, leerCapa } from '../../lib/mapa'
+import { capaDeCasillas, casillasDeArea, dimensiones, leerCapa } from '../../lib/mapa'
 import { CLIMAS } from '../../lib/clima'
 import { ClimaEfecto } from '../partida/WeatherEffects'
 import CapasFx from '../partida/CapasFx'
@@ -87,13 +87,14 @@ export default function MapaTv() {
   })
 
   // Mientras el DM lo prepara (oculto), aquí tampoco se ve: esta pestaña se proyecta
-  const { mapa: mapaPuesto, visible, tokens, niebla, regla, listo } = useMapaSala({ id, resync, onMapa, sendMapa })
+  const { mapa: mapaPuesto, visible, tokens, niebla, regla, areaAjena, listo } = useMapaSala({ id, resync, onMapa, sendMapa })
   const mapa = visible ? mapaPuesto : null
   const party = usePartyMapa({ id, activo: mapa != null, resync, partyUpdatedAt, presentes })
   const turno = participanteEnTurno(iniciativa)
   // Como un jugador: lo del DM que está bajo la niebla no sale
   const { cols = 0, filas = 0 } = mapa ? dimensiones(mapa) : {}
   const bitsNiebla = useMemo(() => leerCapa(niebla, cols, filas), [niebla, cols, filas])
+  const bitsArea = useMemo(() => (areaAjena ? capaDeCasillas(casillasDeArea({ ...areaAjena, cols, filas }), cols, filas) : null), [areaAjena, cols, filas])
   const fichas = useMemo(() => sinLoTapado(fichasDelMapa({ party, presentes, invocados, activePokemons, activeNpcs, tokens, turno }), bitsNiebla, cols),
     [party, presentes, invocados, activePokemons, activeNpcs, tokens, turno, bitsNiebla, cols])
 
@@ -118,7 +119,7 @@ export default function MapaTv() {
   return (
     <div className="modo-oscuro fixed inset-0 bg-[#08080B] text-white overflow-hidden">
       {mapa ? (
-        <VistaMapa mapa={mapa} fichas={fichas} cuadricula={cuadricula} golpeados={golpeados} tamNombre={15} niebla={bitsNiebla} regla={regla}
+        <VistaMapa mapa={mapa} fichas={fichas} cuadricula={cuadricula} golpeados={golpeados} tamNombre={15} niebla={bitsNiebla} regla={regla} area={bitsArea}
           controles={(v) => (
             <div className={`${BARRA} absolute left-3 bottom-3 z-20 opacity-25 hover:opacity-100 focus-within:opacity-100 transition-opacity`}>
               <BotonMapa title={tm('alejar')} onClick={() => v.zoom(1 / 1.3)}><ZoomOut size={16} /></BotonMapa>

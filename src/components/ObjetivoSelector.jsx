@@ -10,7 +10,8 @@ import { OTRO_OBJETIVO } from '../lib/objetivos'
 //             hidden, type1, type2 }
 
 
-export default function ObjetivoSelector({ objetivos = [], valor = null, onChange, oscuro = true }) {
+// `veto(o)` → texto si a ese no se le puede atacar (queda apagado, con el motivo debajo)
+export default function ObjetivoSelector({ objetivos = [], valor = null, onChange, oscuro = true, veto = null }) {
   const opciones = [...objetivos, OTRO_OBJETIVO]
   return (
     <div className="flex flex-wrap items-center justify-center gap-1.5">
@@ -19,9 +20,10 @@ export default function ObjetivoSelector({ objetivos = [], valor = null, onChang
       </span>
       {opciones.map(o => {
         const activa = valor?.clave === o.clave
+        const motivo = o.tipo !== 'otro' ? veto?.(o) || null : null
         return (
-          <button key={o.clave} type="button" onClick={() => onChange(o)}
-            className={`flex items-center gap-1 rounded-lg pl-1.5 pr-2.5 h-9 text-[13px] font-bold transition-colors ${
+          <button key={o.clave} type="button" onClick={() => onChange(o)} disabled={!!motivo} title={motivo || undefined}
+            className={`flex items-center gap-1 rounded-lg pl-1.5 pr-2.5 min-h-9 py-1 text-left text-[13px] font-bold transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
               activa ? 'bg-red-500/20 ring-1 ring-tinte/50 text-peligro' : 'bg-superficie text-texto hover:bg-relleno-2'}`}>
             {o.sprite ? (
               <img src={o.sprite} alt=""
@@ -30,7 +32,7 @@ export default function ObjetivoSelector({ objetivos = [], valor = null, onChang
             ) : o.tipo !== 'otro' ? (
               <span className="w-5 h-5 rounded-full bg-relleno-2 text-texto text-[12px] font-black flex items-center justify-center">?</span>
             ) : <span className="w-1" />}
-            {o.nombre}
+            <span>{o.nombre}{motivo && <span className="block text-[11px] font-semibold text-peligro leading-tight">{motivo}</span>}</span>
           </button>
         )
       })}
@@ -39,7 +41,7 @@ export default function ObjetivoSelector({ objetivos = [], valor = null, onChang
 }
 
 /** Ventana previa al lanzar un movimiento: solo pide el objetivo */
-export function ObjetivoModal({ titulo, objetivos = [], onElegir, onClose }) {
+export function ObjetivoModal({ titulo, objetivos = [], onElegir, onClose, veto = null }) {
   return (
     <div className="fixed inset-0 z-[130] flex items-end sm:items-center justify-center sm:p-4 bg-black/50 animate-velo"
       onClick={e => { if (e.target === e.currentTarget) onClose() }}>
@@ -51,7 +53,7 @@ export function ObjetivoModal({ titulo, objetivos = [], onElegir, onClose }) {
           {titulo && <p className="text-[12px] text-texto-2 mt-0.5 truncate">{titulo}</p>}
         </div>
         <div className="px-4 py-4">
-          <ObjetivoSelector objetivos={objetivos} onChange={onElegir} />
+          <ObjetivoSelector objetivos={objetivos} onChange={onElegir} veto={veto} />
         </div>
       </div>
     </div>

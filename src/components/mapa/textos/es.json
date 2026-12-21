@@ -101,5 +101,16 @@
   "mapaALaVista": "A la vista de todos",
   "mostrarMapa": "Mostrar",
   "ocultarMapa": "Ocultar",
-  "oculto": "Oculto"
+  "oculto": "Oculto",
+  "fueraDeAlcance": "Fuera de alcance: está a {{ft}} ft y llega a {{max}} ft",
+  "areaCubreTambien": "{{titulo}} cubre también a {{nombres}}",
+  "area": {
+    "radio": "radio de {{ft}} ft",
+    "cono": "cono de {{ft}} ft",
+    "linea": "línea de {{ft}} ft",
+    "tocaHacia": "toca hacia dónde va",
+    "nadie": "No cubre a nadie",
+    "confirmar": "Lanzar aquí"
+  },
+  "cancelar": "Cancelar"
 }

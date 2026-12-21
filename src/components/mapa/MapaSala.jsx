@@ -14,11 +14,15 @@ import { Map as IconoMapa, Tv, ZoomIn, ZoomOut, Maximize, Grid3x3, PanelLeft, La
 import { useSala } from '../partidaRoom/salaContext'
 import { JugadorContext } from '../trainerPartida/jugadorContext'
 import { enCombate, participanteEnTurno } from '../../lib/turno'
-import { alcance, cabe, capaDeAlcance, casillaLibreCerca, claveTurno, dimensiones, huellaEnCapa, leerCapa, seSolapan } from '../../lib/mapa'
+import { alcance, cabe, capaDeAlcance, capaDeCasillas, casillaLibreCerca, casillasDeArea, casillasEntre, claveTurno, dimensiones, direccionHacia, huellaEnCapa, leerCapa, seSolapan } from '../../lib/mapa'
+import { ponerTablero, quitarTablero } from '../../lib/alcance'
 import { velocidadAMitad } from '../../lib/estados'
 import { casillasDe } from '../../lib/efectos'
 import { fichasDelMapa, sinLoTapado } from '../../lib/mapaFichas'
 import Boton from '../ui/Boton'
+import { PokemonHpCard, NpcHpCard } from '../partida/PokemonHpCard'
+import { colorTerreno } from '../../lib/terrenoColor'
+import { ClimaEfecto } from '../partida/WeatherEffects'
 import { useMapaSala, usePartyMapa } from './useMapaSala'
 import VistaMapa from './VistaMapa'
 import BibliotecaMapas from './BibliotecaMapas'
@@ -45,10 +49,17 @@ function FichaGrande({ ficha, onCerrar, onPokedex, onPokeball, onAtacar, atacant
   // Con un Pokémon fuera hay dos que pueden atacar: se pregunta con cuál
   const [eligiendo, setEligiendo] = useState(false)
   const delDm = ficha.tipo === 'campo' && ficha.especie === 'pokemon'
+  const deCampo = ficha.tipo === 'campo' && !!ficha.dato
   const hacer = (fn) => () => { onCerrar(); fn(ficha.dato) }
   return (
     <div className="absolute inset-0 z-40 grid place-items-center bg-black/60" onClick={onCerrar}>
       <div role="dialog" aria-label={ficha.nombre} className="flex flex-col items-center gap-3 p-4" onClick={e => e.stopPropagation()}>
+        {deCampo ? (
+          // Lo del DM, con su tarjeta de siempre: nombre, nivel, tipos, estados y barra de vida
+          <div className="rounded-[20px] bg-[#1B1B22] shadow-2xl" style={{ '--ancho-tarjeta': 'min(86vw, 19rem)' }}>
+            {ficha.especie === 'pokemon' ? <PokemonHpCard p={ficha.dato} /> : <NpcHpCard n={ficha.dato} />}
+          </div>
+        ) : (<>
         <span className="relative" style={{ width: 'min(46vmin, 13rem)', height: 'min(46vmin, 13rem)', containerType: 'inline-size' }}>
           <RetratoFicha ficha={ficha} />
         </span>
@@ -57,7 +68,9 @@ function FichaGrande({ ficha, onCerrar, onPokedex, onPokeball, onAtacar, atacant
           {/* Sin cifras: de lo ajeno el jugador ve cuánta vida queda (el aro), no los HP */}
           {!ficha.vida && <p className="text-[15px] font-bold text-white/85">HP ???</p>}
         </div>
+        {ficha.terreno && <p className="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/70 text-[13px] font-bold text-white"><span aria-hidden className="w-3 h-3 rounded-full" style={{ backgroundColor: colorTerreno(ficha.terreno) }} /> {ficha.terreno}</p>}
         <EstadosFicha ficha={ficha} />
+        </>)}
         {eligiendo && (
           <div role="group" aria-label={tm('conQuien')} className="flex flex-col items-center gap-2">
             <p className="text-[13px] font-bold text-white/85">{tm('conQuien')}</p>
@@ -143,9 +156,9 @@ function PanelDm({ mapa, visible, combate, onMapas, onQuitar, onEspectador, onPi
 export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas = true, onTarjetas = null, onPokedex = null, onPokeball = null, ballSprite = null, capturaUid = null, golpeados = null }) {
   const {
     id, user, isMaster, personajeId, pokemonInvocado, presentes, invocados, activePokemons, activeNpcs,
-    iniciativa, resync, onMapa, sendMapa, partyUpdatedAt, partyLocalAt,
+    iniciativa, resync, onMapa, sendMapa, partyUpdatedAt, partyLocalAt, clima,
   } = useSala()
-  const { mapa, visible, tokens, niebla, zonas, regla, listo, aviso, mover, quitar, deshacer, poner, mostrar, avisarCambio, pintar, medir } = useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad: (token, lista) => alOportunidadRef.current?.(token, lista) })
+  const { mapa, visible, tokens, niebla, zonas, regla, areaAjena, mostrarArea, listo, aviso, mover, quitar, deshacer, poner, mostrar, avisarCambio, pintar, medir } = useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad: (token, lista) => alOportunidadRef.current?.(token, lista) })
   const alOportunidadRef = useRef(null)
   const [oport, setOport] = useState(null)   // { turno, quien, nombre, ref, con: [{ clave, tipo, ref, nombre }] }: alguien se aleja de lo mío
   const [herr, setHerr] = useState(null)   // DM: null (mover tokens) | 'revelar' | 'tapar' | 'zona' | 'quitarZona' | 'medir'
@@ -275,6 +288,76 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
        { con: 'trainer', nombre: todas.find(f => f.mia && f.tipo === 'personaje')?.nombre || tm('entrenador') }]
     : null
 
+  // ── Alcance de los ataques y áreas (lib/alcance.js: los paneles de ataque preguntan aquí) ──
+  // De quién se habla: 'pokemon' | 'trainer' (lo propio del jugador) o { campo: uid } (lo del DM)
+  const fichaDe = (con) => (con?.campo != null
+    ? todas.find(f => f.tipo === 'campo' && String(f.ref) === String(con.campo))
+    : todas.find(f => f.mia && f.tipo === (con === 'pokemon' ? 'pokemon' : 'personaje'))) || null
+  // Y a quién: lo del DM (uid) visto por el jugador, o el entrenador / Pokémon de un jugador visto por el DM
+  const fichaObjetivo = (o) => (o.tipo === 'trainer' ? todas.find(f => f.tipo === 'personaje' && String(f.ref) === String(o.id_personaje))
+    : o.id_personaje_pokemon != null ? todas.find(f => f.tipo === 'pokemon' && String(f.ref) === String(o.id_personaje_pokemon))
+    : todas.find(f => f.tipo === 'campo' && String(f.ref) === String(o.uid))) || null
+  const [apunta, setApunta] = useState(null)   // { quien, alcance, titulo, dir, fuera: Set de claves desmarcadas, resolver }
+  const tableroRef = useRef(null)
+  useEffect(() => {
+    tableroRef.current = {
+      veto: (con, objetivo, al) => {
+        const a = fichaDe(con), b = fichaObjetivo(objetivo)
+        if (!a?.token || !b?.token) return null
+        const ft = casillasEntre({ ...a.token, lado: a.lado }, { ...b.token, lado: b.lado }) * (mapa?.ftCelda || 5)
+        return ft > al.ft ? tm('fueraDeAlcance', { ft, max: al.ft }) : null
+      },
+      apuntar: (con, al, titulo) => {
+        const quien = fichaDe(con)
+        if (isMaster || !quien?.token) return undefined   // sin token no hay desde dónde: sigue como siempre
+        setVerMapa(true); setSeleccion(null); setViendo(null)
+        return new Promise(resolver => setApunta({ quien: quien.clave, alcance: al, titulo, dir: null, fuera: new Set(), resolver }))
+      },
+    }
+  })
+  useEffect(() => {
+    if (mapaId == null) return
+    const t = { veto: (...a) => tableroRef.current.veto(...a), apuntar: (...a) => tableroRef.current.apuntar(...a) }
+    ponerTablero(t)
+    return () => quitarTablero(t)
+  }, [mapaId])
+  // Lo que cubre el área que se apunta, y a quién
+  const quienApunta = apunta ? fichas.find(f => f.clave === apunta.quien && f.token) || null : null
+  const areaPropia = quienApunta
+    ? { forma: apunta.alcance.forma, casillas: Math.floor(apunta.alcance.ft / (mapa?.ftCelda || 5)), origen: { ...quienApunta.token, lado: quienApunta.lado }, dir: apunta.dir }
+    : null
+  const casillasArea = areaPropia ? casillasDeArea({ ...areaPropia, cols: colsMapa, filas: filasMapa }) : null
+  const cubiertos = casillasArea
+    ? fichas.filter(f => f.token && f.clave !== apunta.quien && casillasArea.some(c => seSolapan(c, { ...f.token, lado: f.lado })))
+    : []
+  const areaVista = areaPropia || areaAjena
+  const bitsArea = useMemo(
+    () => (areaVista ? capaDeCasillas(casillasDeArea({ ...areaVista, cols: colsMapa, filas: filasMapa }), colsMapa, filasMapa) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- el área cambia con su dirección y su origen, no con el objeto
+    [areaVista?.forma, areaVista?.casillas, areaVista?.origen?.col, areaVista?.origen?.fila, areaVista?.origen?.lado, areaVista?.dir?.dx, areaVista?.dir?.dy, colsMapa, filasMapa])
+  // Los demás ven hacia dónde se apunta
+  const claveArea = areaPropia ? `${areaPropia.dir?.dx},${areaPropia.dir?.dy}` : null
+  useEffect(() => {
+    if (!areaPropia) return
+    mostrarArea(areaPropia)
+    return () => mostrarArea(null)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al cambiar de dirección o al terminar
+  }, [claveArea, mostrarArea])
+  const cerrarApunta = (confirma) => {
+    const a = apunta
+    setApunta(null)
+    if (!a) return
+    if (!confirma) return a.resolver(null)
+    const dentro = cubiertos.filter(f => !a.fuera.has(f.clave))
+    const lista = jugador?.partidaApiRef?.current?.getObjetivos?.() || []
+    const objetivos = dentro.filter(f => f.tipo === 'campo').map(f => lista.find(o => String(o.uid) === String(f.ref))).filter(Boolean)
+    const otros = dentro.filter(f => f.tipo !== 'campo').map(f => f.nombre)
+    a.resolver({ objetivos, nota: otros.length ? tm('areaCubreTambien', { titulo: a.titulo, nombres: otros.join(', ') }) : null })
+  }
+  // Si quien apunta desaparece del mapa (o el mapa se va), se cancela
+  useEffect(() => { if (apunta && !quienApunta) { apunta.resolver(null); setApunta(null) } }, [apunta, quienApunta])
+  useEffect(() => () => { tableroRef.current = { veto: () => null, apuntar: () => undefined } }, [])
+
   const HERRAMIENTAS = {
     revelar:    { tipo: 'rect', color: '#30D158', onRect: r => pintar('niebla', true, r) },
     tapar:      { tipo: 'rect', color: '#8E8E93', onRect: r => pintar('niebla', false, r) },
@@ -323,7 +406,11 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
       golpeados={golpeados}
       onMover={(f, col, fila) => mover(f.tipo, f.ref, col, fila, f.lado)} onOcupada={(texto) => setOcupada({ texto: texto || tm('casillaOcupada'), at: Date.now() })}
       niebla={bitsNiebla} velo={isMaster ? 'parcial' : 'total'} zonas={isMaster ? bitsZonas : null} reglasDe={reglasDe}
-      regla={regla} herramienta={herramienta} onVer={f => setViendo(f.clave)} pinPropias={!isMaster}
+      regla={regla} herramienta={herramienta} onVer={f => setViendo(f.clave)} pinPropias={!isMaster} area={bitsArea}
+      onApuntar={apunta && apunta.alcance.forma !== 'radio' && quienApunta ? (celda) => {
+        const d = direccionHacia({ ...quienApunta.token, lado: quienApunta.lado }, celda)
+        if (d && (d.dx !== apunta.dir?.dx || d.dy !== apunta.dir?.dy)) setApunta(a => (a ? { ...a, dir: d } : a))
+      } : apunta ? () => {} : null}
       controles={(v) => (
         <div className="absolute left-2 top-2 right-2 flex items-start justify-between gap-2 pointer-events-none">
           <div className={`${BARRA} pointer-events-auto`}>
@@ -360,6 +447,28 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
           <div role="status" aria-live="polite" key={cartel.at}
             className="pointer-events-auto px-3 py-1.5 rounded-full bg-[#3A1512] border border-peligro/60 text-[13px] font-semibold text-white shadow-lg">
             {cartel.texto}
+          </div>
+        )}
+        {apunta && quienApunta && (
+          <div role="dialog" aria-label={apunta.titulo} className={`${BARRA} pointer-events-auto max-w-full flex-wrap justify-center gap-1.5 py-1.5`}>
+            <span className="px-1 text-[13px] font-semibold">
+              <b>{apunta.titulo}</b> · {tm(`area.${apunta.alcance.forma}`, { ft: apunta.alcance.ft })}
+              {apunta.alcance.forma !== 'radio' && !apunta.dir && <span className="text-tinte"> · {tm('area.tocaHacia')}</span>}
+            </span>
+            {/* A quién cubre: todos marcados; se puede sacar a alguno antes de confirmar */}
+            {cubiertos.map(f => {
+              const dentro = !apunta.fuera.has(f.clave)
+              return (
+                <button key={f.clave} type="button" aria-pressed={dentro}
+                  onClick={() => setApunta(a => { const fuera = new Set(a.fuera); if (dentro) fuera.add(f.clave); else fuera.delete(f.clave); return { ...a, fuera } })}
+                  className={`shrink-0 h-8 pl-1 pr-2 inline-flex items-center gap-1 rounded-lg text-[12px] font-bold ${dentro ? 'bg-[#FF9F0A]/25 text-white' : 'bg-relleno text-texto-2 line-through'}`}>
+                  <Mini ficha={f} lado={22} /> <span className="max-w-24 truncate">{f.nombre}</span>
+                </button>
+              )
+            })}
+            {(apunta.alcance.forma === 'radio' || apunta.dir) && cubiertos.length === 0 && <span className="px-1 text-[12px] text-texto-2">{tm('area.nadie')}</span>}
+            <Boton tamano="sm" disabled={apunta.alcance.forma !== 'radio' && !apunta.dir} onClick={() => cerrarApunta(true)}>{tm('area.confirmar')}</Boton>
+            <Boton tamano="sm" variante="tintado" onClick={() => cerrarApunta(false)}>{tm('cancelar')}</Boton>
           </div>
         )}
         {oportunidad && (
@@ -413,7 +522,11 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   return verMapa
     // Deja libre la columna de iconos de la izquierda. El Pokémon propio (abajo,
     // con su vida y por donde se ataca) queda por encima del mapa.
-    ? <div className="modo-oscuro absolute left-14 right-2 top-1 bottom-2 z-[26] text-texto">{vista}</div>
+    ? <div className="modo-oscuro absolute left-14 right-2 top-1 bottom-2 z-[26] text-texto">
+        {vista}
+        {/* El clima cae sobre el mapa (el de la mesa queda detrás) */}
+        {clima && <div aria-hidden className="absolute inset-0 overflow-hidden rounded-xl pointer-events-none [&>div]:absolute!"><ClimaEfecto key={clima} clima={clima} /></div>}
+      </div>
     : (
       <button type="button" onClick={() => setVerMapa(true)}
         className="absolute left-1/2 -translate-x-1/2 top-2 z-[26] h-10 px-4 inline-flex items-center gap-2 rounded-full bg-acento text-white text-[14px] font-bold shadow-lg">

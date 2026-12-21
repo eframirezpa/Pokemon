@@ -1,5 +1,6 @@
 // Paneles de combate del entrenador y del Pokémon invocado, con sus ventanas de recursos y dados.
 // Salió de TrainerPartida.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
+import { leerAlcance, vetoDeAlcance } from '../../lib/alcance'
 import { useJugador } from './jugadorContext'
 import i18next from 'i18next'
 import { X, Minus, Plus, Dices } from 'lucide-react'
@@ -15,7 +16,7 @@ import { desgloseAtaque, desgloseDano } from '../../lib/desglose'
 
 export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alAprenderTm, alCurar, ataque, charData, charNombre, charProfs, charSkills, closeControl, dadoBatalla, especialidades, gastarBond, gastarRecurso, guardarRecurso, hdPoke, hdTrainer, heldOpen, openControl, persistChar, persistPoke, recursoEdit, recursoVal, recursos, recursosFeat, recursosRasgos, recursosTitulo, returnPokemon, setDadoBatalla, setHeldOpen, setRecursoEdit, setRecursoVal, usarDadoBatalla }) {
   const { objetivoDirecto, bloqueoAtaque, id, invocadoSprite, isInspirado, setEstadosPopup, setShowInspiradoInfo, user, charEstados, charEstadosMeta, nombrePj, openPokemonControl, openTrainerControl, partidaApiRef, personajeId, pokeData, pokeEstados, pokeEstadosMeta, pokemonInvocado } = useJugador()
-  const { abrirFormulaAtaque, abrirGestionPP, castCooldown, danoPend, efectividades, formulaMove, objetivoMove, ppMove, setObjetivoLanzado, setObjetivoMove } = ataque
+  const { abrirFormulaAtaque, abrirGestionPP, apuntando, apuntarAtaque, castCooldown, danoPend, efectividades, formulaMove, objetivoMove, ppMove, setObjetivoLanzado, setObjetivoMove } = ataque
   return (
     <>
       {/* Control del jugador */}
@@ -217,14 +218,17 @@ export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alApre
           // Con el objetivo ya elegido en la lista ("Contra"), se salta la ventana de objetivo
           bloqueoAtaque={bloqueoAtaque} soloMelee={objetivoDirecto?.oportunidad || null}
           // …y también si el panel se abrió atacando directo a alguien
+          vetoMovimiento={objetivoDirecto ? (m => vetoDeAlcance('pokemon', objetivoDirecto, leerAlcance(m.move_range))) : null}
           onCastRequest={(m, o = objetivoDirecto) => {
+            // Ataque de área con tablero a la vista: se apunta ahí y de ahí salen los objetivos
+            if (apuntarAtaque(m)) return
             if (o) { setObjetivoLanzado(o); abrirFormulaAtaque(m); return }
             setObjetivoMove({ m, objetivos: partidaApiRef.current?.getObjetivos?.() || [] })
           }}
           getObjetivos={() => partidaApiRef.current?.getObjetivos?.() || []}
           // Oculto: sus tipos no se delatan con la marca de efectividad
           // Un paso a la vez: mientras se elige objetivo, fórmula, PP o daño, el panel se esconde
-          oculto={!!(objetivoMove || formulaMove || ppMove || danoPend)}
+          oculto={!!(objetivoMove || formulaMove || ppMove || danoPend || apuntando)}
           onManagePP={abrirGestionPP}
           castDisabled={castCooldown}
           hitDice={hdPoke}

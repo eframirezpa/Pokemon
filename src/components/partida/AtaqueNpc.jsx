@@ -7,6 +7,7 @@ import Boton from '../ui/Boton'
 import Segmentado from '../ui/Segmentado'
 import BotonDado, { AvisoDesventaja } from '../dados/BotonDado'
 import ListaObjetivosDm from './ListaObjetivosDm'
+import { vetoDeAlcance } from '../../lib/alcance'
 import { useObjetivosDm } from '../../hooks/useObjetivosDm'
 import { useAutoConfirmar } from '../../hooks/useAutoConfirmar'
 import { fichaDeDetalle, fichaEfectiva, signo } from '../../lib/npcFicha'
@@ -263,7 +264,8 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
       <Hoja z="z-[126]" ancho="sm:max-w-md" onClose={onCerrar} pie={accionInicial ? null : pieAtras(() => setPaso('accion'))}
         titulo={<span className="flex items-center gap-2"><Crosshair size={18} className="text-tinte" /> {accion.nombre}</span>}>
         <p className="text-[13px] text-texto-2 -mt-1 mb-3">{npc.name}{npc.hidden ? i18next.t('sala:AtaqueNpc.oculto') : ''} {' '}{i18next.t('sala:AtaqueNpc.contraQuien')}</p>
-        <ListaObjetivosDm objetivos={objetivos} listo={listo} deshabilitado={cargando || !datos} onElegir={elegirObjetivo} />
+        <ListaObjetivosDm objetivos={objetivos} listo={listo} deshabilitado={cargando || !datos} onElegir={elegirObjetivo}
+          aviso={o => (accion.ataque?.alcance === 'melee' ? vetoDeAlcance({ campo: npc.uid }, o, { tipo: 'melee', ft: 5 }) : null)} />
         <div className="mt-3 flex items-center justify-between gap-2">
           <span className="flex items-center gap-1 text-[12px] text-texto-2"><Shield size={12} /> {' '}{i18next.t('sala:AtaqueNpc.laAcSeLee')}</span>
           <Boton variante="tintado" tamano="sm" onClick={() => { anunciar(`${nombreAtacante} ha usado ${accion.nombre}`, { objetivo: null }); onCerrar() }}>

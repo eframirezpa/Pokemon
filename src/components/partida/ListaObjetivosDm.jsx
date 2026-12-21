@@ -2,7 +2,8 @@ import { Heart } from 'lucide-react'
 import i18next from 'i18next'
 
 /** La lista de a quién puede atacar el DM (hooks/useObjetivosDm.js): entrenadores y, debajo, su Pokémon invocado. */
-export default function ListaObjetivosDm({ objetivos, listo, deshabilitado = false, onElegir }) {
+// `aviso(o)` → texto de algo que el DM debe saber de ese objetivo (no le impide elegirlo)
+export default function ListaObjetivosDm({ objetivos, listo, deshabilitado = false, onElegir, aviso = null }) {
   if (!listo) return <p className="text-[13px] text-texto-2">{i18next.t('sala:ListaObjetivosDm.cargandoLaParty')}</p>
   return (
     <ul className="rounded-xl bg-superficie divide-y divide-separador overflow-hidden">
@@ -17,6 +18,7 @@ export default function ListaObjetivosDm({ objetivos, listo, deshabilitado = fal
             <span className="flex-1 min-w-0">
               <span className="block text-[15px] font-semibold truncate">{o.nombre}</span>
               <span className="block text-[12px] text-texto-2">{o.tipo === 'pokemon' ? i18next.t('sala:ListaObjetivosDm.pokemonDe', { dueno: o.dueno }) : i18next.t('sala:ListaObjetivosDm.entrenador')}</span>
+              {aviso?.(o) && <span className="block text-[12px] font-semibold text-[#FF9F0A]">{aviso(o)}</span>}
             </span>
             <span className="flex items-center gap-1 text-[12px] text-texto-2 tabular-nums shrink-0">
               <Heart size={12} className="text-peligro" /> {o.hp}/{o.hpMax}

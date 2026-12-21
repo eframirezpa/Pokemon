@@ -14,6 +14,8 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
   const [estado, setEstado] = useState({ mapa: null, tokens: [], niebla: null, zonas: null, visible: true, listo: false })
   // La medida que el DM está tomando: { a, b } casillas. No se guarda: pasa y se va
   const [regla, setRegla] = useState(null)
+  // El área de un ataque que alguien está apuntando: { forma, casillas, origen, dir }. Tampoco se guarda
+  const [areaAjena, setAreaAjena] = useState(null)
   const [aviso, setAviso] = useState(null)   // { texto, at }
   const mapaId = estado.mapa?.id ?? null
   const mapaIdRef = useRef(null)
@@ -43,6 +45,7 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
     // Solo la niebla viaja por el canal: las zonas prohibidas no salen de la pantalla del DM
     else if (p.t === 'capa' && p.capa === 'niebla') setEstado(e => ({ ...e, niebla: p.datos ?? null }))
     else if (p.t === 'regla') setRegla(p.a && p.b ? { a: p.a, b: p.b } : null)
+    else if (p.t === 'area') setAreaAjena(p.area || null)
   }), [onMapa, cargar])
 
   const fallo = async (res) => {
@@ -157,7 +160,19 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
     if (m != null) sendMapa(r ? { t: 'regla', mapa: m, a: r.a, b: r.b } : { t: 'regla', mapa: m })
   }, [sendMapa])
 
-  return { ...estado, regla, aviso, mover, quitar, deshacer, poner, mostrar, avisarCambio, pintar, medir }
+  /** El área que se está apuntando (o null al terminar) se ve en todas las pantallas */
+  const mostrarArea = useCallback((area) => {
+    const m = mapaIdRef.current
+    if (m != null) sendMapa(area ? { t: 'area', mapa: m, area } : { t: 'area', mapa: m })
+  }, [sendMapa])
+  // Un área ajena que nadie cierra (se le cayó la conexión apuntando) no se queda para siempre
+  useEffect(() => {
+    if (!areaAjena) return
+    const t = setTimeout(() => setAreaAjena(null), 60000)
+    return () => clearTimeout(t)
+  }, [areaAjena])
+
+  return { ...estado, regla, areaAjena, mostrarArea, aviso, mover, quitar, deshacer, poner, mostrar, avisarCambio, pintar, medir }
 }
 
 /** Nombres, caras, vida y estados de la party, que la sala ya sabe pedir. Se relee cuando alguien avisa de un cambio. */

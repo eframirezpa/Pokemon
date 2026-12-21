@@ -1,5 +1,6 @@
 // Ataque del Pokémon invocado: objetivo, fórmula, PP, daño y lanzamiento, con «Atrás» en cada paso.
 // Salió de TrainerPartida.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
+import { apuntarArea, leerAlcance } from '../lib/alcance'
 import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../api'
 import { registrarIntervencion } from '../lib/xpMesa'
@@ -46,6 +47,22 @@ export function useAtaquePokemon({
   // Objetivos ofrecidos al empezar este lanzamiento: "Atrás" desde la fórmula
   // vuelve a esa ventana (null si el lanzamiento no la tuvo)
   const [objetivosLanzamiento, setObjetivosLanzamiento] = useState(null)
+  // Ataque de área apuntado en el tablero: { objetivos: [los del DM que cubre], nota } (null en los demás)
+  const [area, setArea] = useState(null)
+  const [apuntando, setApuntando] = useState(false)
+  /** Si el movimiento es de área y hay tablero, se apunta ahí. Devuelve si se hizo cargo. */
+  const apuntarAtaque = (m) => {
+    setArea(null)
+    const espera = apuntarArea('pokemon', leerAlcance(m.move_range), m.move_name)
+    if (!espera) return false
+    setApuntando(true)
+    espera.then(r => {
+      setApuntando(false)
+      if (!r) return
+      setArea(r); setObjetivosLanzamiento(null); setObjetivoLanzado(r.objetivos[0] || null); abrirFormulaAtaque(m)
+    })
+    return true
+  }
   // Tabla de efectividades (una consulta por sesión): tipos del objetivo y STAB
   const [efectividades, setEfectividades] = useState(null)
   useEffect(() => { getEffectivenessRows().then(setEfectividades) }, [])
@@ -141,18 +158,24 @@ export function useAtaquePokemon({
       if (t) partidaApiRef.current?.registrar?.(t, 'ataque')
     }
     // Experiencia en mesa: este Pokémon intervino contra el del DM
-    registrarIntervencion(id, objetivoLanzado, { personajeId, pokemonId: pokemonInvocado, tipo: 'ataque' })
-    // Etapa 7: el DM lo resuelve (AC, salvación de su Pokémon, vida)
-    partidaApiRef.current?.enviarAtaque?.({
-      quien: pokeData?.name || 'Tu Pokémon', move: m.move_name, tipoAtaque: 'move', moveType: m.move_type,
-      saveAttr: m.move_save_attribute || null, objetivo: objetivoLanzado ? { tipo: objetivoLanzado.tipo, uid: objetivoLanzado.uid } : null,
-      ataque, dificultad, critico, pifia, dano: dano?.total ?? null, curacion: !!dano?.curacion,
-      noLetal: !!dano?.noLetal,
-      // Estado que causa el movimiento (y la proficiencia, para la DC de
-      // Congelado): el DM lo aplica al resolver, igual que con sus ataques
-      estadoMov: estadoDeMovimiento(m), prof: Number(pokeData?.prof) || 2,
-      efecto: contraDm ? efectoMov : null,
-    })
+    // Un ataque de área va contra todos los que cubre: la misma tirada y el mismo daño para cada uno
+    const blancos = area?.objetivos?.length ? area.objetivos : [objetivoLanzado]
+    if (area?.nota) partidaApiRef.current?.registrar?.(area.nota, 'ataque')
+    setArea(null)
+    for (const blanco of blancos) {
+      registrarIntervencion(id, blanco, { personajeId, pokemonId: pokemonInvocado, tipo: 'ataque' })
+      // Etapa 7: el DM lo resuelve (AC, salvación de su Pokémon, vida)
+      partidaApiRef.current?.enviarAtaque?.({
+        quien: pokeData?.name || 'Tu Pokémon', move: m.move_name, tipoAtaque: 'move', moveType: m.move_type,
+        saveAttr: m.move_save_attribute || null, objetivo: blanco ? { tipo: blanco.tipo, uid: blanco.uid } : null,
+        ataque, dificultad, critico, pifia, dano: dano?.total ?? null, curacion: !!dano?.curacion,
+        noLetal: !!dano?.noLetal,
+        // Estado que causa el movimiento (y la proficiencia, para la DC de
+        // Congelado): el DM lo aplica al resolver, igual que con sus ataques
+        estadoMov: estadoDeMovimiento(m), prof: Number(pokeData?.prof) || 2,
+        efecto: contraDm ? efectoMov : null,
+      })
+    }
     setObjetivoLanzado(null)
     setCastCooldown(true)
     if (castTimerRef.current) clearTimeout(castTimerRef.current)
@@ -230,7 +253,7 @@ export function useAtaquePokemon({
   const volverAPP = (m, pp) => (gastaPP(m) ? () => { setPpMove(m); setPpCantidad(pp || 1); setPpError('') } : volverAFormula(m))
 
   return {
-    abrirFormulaAtaque, abrirGestionPP, abrirPP, castCooldown, confirmarGestionPP, confirmarPP,
+    abrirFormulaAtaque, abrirGestionPP, abrirPP, apuntando, apuntarAtaque, castCooldown, confirmarGestionPP, confirmarPP,
     danoPend, efectividades, formulaMove, gpBusy, gpCur, gpError, gpMax, gpMove, guardarDesglose, lanzar,
     objetivoLanzado, objetivoMove, ppCantidad, ppError, ppMove, relacionObjetivo, setAtaqueLanzado,
     setCriticoLanzado, setDanoPend, setDificultadLanzada, setFormulaMove, setGpCur, setGpMax,

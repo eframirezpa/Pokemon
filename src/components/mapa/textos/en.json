@@ -101,5 +101,16 @@
   "mapaALaVista": "Visible to everyone",
   "mostrarMapa": "Show",
   "ocultarMapa": "Hide",
-  "oculto": "Hidden"
+  "oculto": "Hidden",
+  "fueraDeAlcance": "Out of range: {{ft}} ft away, reaches {{max}} ft",
+  "areaCubreTambien": "{{titulo}} also covers {{nombres}}",
+  "area": {
+    "radio": "{{ft}} ft radius",
+    "cono": "{{ft}} ft cone",
+    "linea": "{{ft}} ft line",
+    "tocaHacia": "tap where it goes",
+    "nadie": "It covers no one",
+    "confirmar": "Cast here"
+  },
+  "cancelar": "Cancel"
 }

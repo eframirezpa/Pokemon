@@ -9,6 +9,7 @@ import { esCompatible, elementoDeProyectil } from '../../../lib/proyectiles'
 import { armaFx, spriteArma } from '../../../lib/armasFx'
 import { usaMunicion, dadosArma, GOLPE_SIN_ARMA, TIPO_GOLPE_SIN_ARMA } from '../../../lib/armaDano'
 import ObjetivoSelector from '../../ObjetivoSelector'
+import { alcanceDeArma, vetoDeAlcance } from '../../../lib/alcance'
 
 export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida, armasEquipadas, autoAtaque, avisoArma, bloqueo, bonus, botonAtacar, conProf, dado, elegirArma, eligiendoArma, eligiendoStat, estados, municionSel, municiones, objetivo, objetivos, onAtaque, profManual, recursos, setArmaSel, setAvisoArma, setBonus, setDado, setDanoPend, setEligiendoArma, setEligiendoStat, setMunicionSel, setMuniciones, setObjetivo, setProfManual, setStatManual, setVerFormula, statSel, statsRef, todasArmas, v, verFormula, weaponProfs }) {
   return (
@@ -328,7 +329,7 @@ export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida
 
                     {onAtaque && (
                       <div className="mt-3">
-                        <ObjetivoSelector objetivos={objetivos} valor={objetivo} onChange={setObjetivo} />
+                        <ObjetivoSelector objetivos={objetivos} valor={objetivo} onChange={setObjetivo} veto={o => vetoDeAlcance('trainer', o, alcanceDeArma(armaElegida))} />
                       </div>
                     )}
 

@@ -1,4 +1,5 @@
 // Piezas que comparten la vista del mapa y el editor de cuadrícula.
+import { colorTerreno } from '../../lib/terrenoColor'
 import { useEffect, useId, useRef } from 'react'
 import { dimensiones, distanciaFt, enCapa, esquinaDeCelda } from '../../lib/mapa'
 import { hpColor } from '../../lib/partidaShared'
@@ -66,6 +67,11 @@ export function RetratoFicha({ ficha, resaltado = false, golpeado = false }) {
   const late = v && !caido ? (pct <= 20 ? 'mapa-vida-baja' : pct <= 50 ? 'mapa-vida-media' : '') : ''
   return (
     <span className={`absolute inset-0 ${golpeado ? 'mapa-golpe' : ''}`}>
+      {/* El terreno en el que está: su «piso», como bajo los iconos de la mesa */}
+      {ficha.terreno && (
+        <span aria-hidden className="absolute left-[2%] right-[2%] bottom-[-7%] h-[34%] rounded-[50%] pointer-events-none"
+          style={{ background: `radial-gradient(ellipse at center, ${colorTerreno(ficha.terreno)} 0%, ${colorTerreno(ficha.terreno)}CC 60%, ${colorTerreno(ficha.terreno)}33 100%)`, boxShadow: `0 0 0 1.5cqw rgba(0,0,0,.55), 0 0 8cqw ${colorTerreno(ficha.terreno)}` }} />
+      )}
       {ficha.enTurno && !caido && <span className="mapa-turno absolute inset-[1%] rounded-full pointer-events-none" />}
       {resaltado && <span className="absolute inset-[-8%] rounded-full pointer-events-none" style={{ boxShadow: '0 0 0 3cqw #fff, 0 0 18cqw 8cqw #7F00B2' }} />}
       <svg viewBox="0 0 100 100" aria-hidden className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none">

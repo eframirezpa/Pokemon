@@ -1,0 +1,108 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { leerAlcance, alcanceDeArma, tieneTope, vetoDeAlcance, apuntarArea, ponerTablero, quitarTablero } from '../src/lib/alcance.js'
+import { casillasEntre, direccionHacia, casillasDeArea } from '../src/lib/mapa.js'
+
+// Todos los valores de move_range que hay en la base
+const VALORES = {
+  'Melee': { tipo: 'melee', ft: 5 }, '30ft': { tipo: 'distancia', ft: 30 }, 'Self': { tipo: 'propio' },
+  '40ft': { tipo: 'distancia', ft: 40 }, '60ft': { tipo: 'distancia', ft: 60 }, '50ft': { tipo: 'distancia', ft: 50 },
+  '80ft': { tipo: 'distancia', ft: 80 }, '100ft': { tipo: 'distancia', ft: 100 }, '20ft': { tipo: 'distancia', ft: 20 },
+  '15ft': { tipo: 'distancia', ft: 15 }, '120ft': { tipo: 'distancia', ft: 120 }, '10ft': { tipo: 'distancia', ft: 10 },
+  '150ft': { tipo: 'distancia', ft: 150 }, '5ft': { tipo: 'distancia', ft: 5 }, '45ft': { tipo: 'distancia', ft: 45 },
+  '240ft': { tipo: 'distancia', ft: 240 }, '25ft': { tipo: 'distancia', ft: 25 }, '35ft': { tipo: 'distancia', ft: 35 },
+  'Self (20ft radius)': { tipo: 'area', forma: 'radio', ft: 20 }, 'Self (30ft radius)': { tipo: 'area', forma: 'radio', ft: 30 },
+  'Self (15ft radius)': { tipo: 'area', forma: 'radio', ft: 15 }, 'Self (5ft radius)': { tipo: 'area', forma: 'radio', ft: 5 },
+  'Self (60ft radius)': { tipo: 'area', forma: 'radio', ft: 60 }, 'Self (50ft radius)': { tipo: 'area', forma: 'radio', ft: 50 },
+  'Self (40ft radius)': { tipo: 'area', forma: 'radio', ft: 40 }, 'Self (10ft radius)': { tipo: 'area', forma: 'radio', ft: 10 },
+  'Self (15 ft radius)': { tipo: 'area', forma: 'radio', ft: 15 }, 'Self (20 ft radius)': { tipo: 'area', forma: 'radio', ft: 20 },
+  'Self (100f radius)': { tipo: 'area', forma: 'radio', ft: 100 },
+  'Self (80ft line)': { tipo: 'area', forma: 'linea', ft: 80 }, 'Self (100ft line)': { tipo: 'area', forma: 'linea', ft: 100 },
+  'Self (50ft line)': { tipo: 'area', forma: 'linea', ft: 50 }, 'Self (60ft line)': { tipo: 'area', forma: 'linea', ft: 60 },
+  'Self (25ft line)': { tipo: 'area', forma: 'linea', ft: 25 }, 'Self (40ft line)': { tipo: 'area', forma: 'linea', ft: 40 },
+  'Self (30ft cone)': { tipo: 'area', forma: 'cono', ft: 30 }, 'Self (15ft cone)': { tipo: 'area', forma: 'cono', ft: 15 },
+  'Self (20ft cone)': { tipo: 'area', forma: 'cono', ft: 20 }, 'Self (60ft cone)': { tipo: 'area', forma: 'cono', ft: 60 },
+  'Self (40ft cone)': { tipo: 'area', forma: 'cono', ft: 40 },
+  'Melee (15ft reach)': { tipo: 'melee', ft: 15 }, 'Melee/20ft': { tipo: 'distancia', ft: 20 }, 'Melee/60ft': { tipo: 'distancia', ft: 60 },
+  '30ft, self': { tipo: 'distancia', ft: 30 }, 'Varies': { tipo: 'libre' },
+}
+
+test('leerAlcance entiende todos los move_range de la base', () => {
+  for (const [texto, esperado] of Object.entries(VALORES)) assert.deepEqual(leerAlcance(texto), esperado, texto)
+  assert.deepEqual(leerAlcance(null), { tipo: 'libre' })
+  assert.deepEqual(leerAlcance('algo raro'), { tipo: 'libre' })
+})
+
+test('alcanceDeArma: puño, cuerpo a cuerpo, arrojadiza, con alcance y a distancia', () => {
+  assert.deepEqual(alcanceDeArma(null), { tipo: 'melee', ft: 5 })
+  assert.deepEqual(alcanceDeArma({ weapon_type_is_melee: 1, weapon_type_range: null }), { tipo: 'melee', ft: 5 })
+  assert.deepEqual(alcanceDeArma({ weapon_type_is_melee: 1, weapon_type_range: '20/60' }), { tipo: 'distancia', ft: 60 })
+  assert.deepEqual(alcanceDeArma({ weapon_type_is_melee: 1, weapon_type_property_2: 'Reach' }), { tipo: 'melee', ft: 10 })
+  assert.deepEqual(alcanceDeArma({ weapon_type_is_ranged: 1, weapon_type_range: '80/320' }), { tipo: 'distancia', ft: 320 })
+  assert.deepEqual(alcanceDeArma({ weapon_type_is_ranged: 1, weapon_type_range: null }), { tipo: 'libre' })
+  assert.equal(tieneTope({ tipo: 'melee', ft: 5 }), true)
+  assert.equal(tieneTope({ tipo: 'area', forma: 'radio', ft: 20 }), false)
+  assert.equal(tieneTope({ tipo: 'libre' }), false)
+})
+
+test('sin tablero no se frena nada; con él responde el tablero', () => {
+  const o = { uid: 1 }
+  assert.equal(vetoDeAlcance('pokemon', o, { tipo: 'melee', ft: 5 }), null)
+  assert.equal(apuntarArea('pokemon', { tipo: 'area', forma: 'radio', ft: 20 }, 'x'), undefined)
+  const t = { veto: () => 'lejos', apuntar: () => 'promesa' }
+  ponerTablero(t)
+  assert.equal(vetoDeAlcance('pokemon', o, { tipo: 'melee', ft: 5 }), 'lejos')
+  assert.equal(vetoDeAlcance('pokemon', o, { tipo: 'libre' }), null)
+  assert.equal(vetoDeAlcance('pokemon', null, { tipo: 'melee', ft: 5 }), null)
+  assert.equal(apuntarArea('pokemon', { tipo: 'area', forma: 'radio', ft: 20 }, 'x'), 'promesa')
+  assert.equal(apuntarArea('pokemon', { tipo: 'melee', ft: 5 }, 'x'), undefined)
+  quitarTablero({})   // otro tablero no lo quita
+  assert.equal(vetoDeAlcance('pokemon', o, { tipo: 'melee', ft: 5 }), 'lejos')
+  quitarTablero(t)
+  assert.equal(vetoDeAlcance('pokemon', o, { tipo: 'melee', ft: 5 }), null)
+})
+
+test('casillasEntre: pegados 1 (diagonal también), con huellas grandes desde el borde', () => {
+  assert.equal(casillasEntre({ col: 2, fila: 2 }, { col: 2, fila: 2 }), 0)
+  assert.equal(casillasEntre({ col: 2, fila: 2 }, { col: 3, fila: 3 }), 1)
+  assert.equal(casillasEntre({ col: 2, fila: 2 }, { col: 6, fila: 3 }), 4)
+  assert.equal(casillasEntre({ col: 2, fila: 2, lado: 2 }, { col: 4, fila: 3 }), 1)
+  assert.equal(casillasEntre({ col: 0, fila: 0, lado: 3 }, { col: 5, fila: 5, lado: 2 }), 3)
+  assert.equal(casillasEntre({ col: 0, fila: 0, lado: 3 }, { col: 1, fila: 1 }), 0)
+})
+
+test('direccionHacia: las 8 direcciones', () => {
+  const o = { col: 5, fila: 5 }
+  assert.deepEqual(direccionHacia(o, { col: 9, fila: 5 }), { dx: 1, dy: 0 })
+  assert.deepEqual(direccionHacia(o, { col: 9, fila: 6 }), { dx: 1, dy: 0 })
+  assert.deepEqual(direccionHacia(o, { col: 8, fila: 8 }), { dx: 1, dy: 1 })
+  assert.deepEqual(direccionHacia(o, { col: 5, fila: 1 }), { dx: 0, dy: -1 })
+  assert.deepEqual(direccionHacia(o, { col: 2, fila: 2 }), { dx: -1, dy: -1 })
+  assert.equal(direccionHacia(o, { col: 5, fila: 5 }), null)
+})
+
+test('casillasDeArea: radio, línea y cono', () => {
+  const base = { cols: 20, filas: 20 }
+  const o = { col: 10, fila: 10, lado: 1 }
+  const clave = l => l.map(c => `${c.col},${c.fila}`).sort()
+  // Radio de 1 casilla: las 8 de alrededor; de 2, las 24
+  assert.equal(casillasDeArea({ ...base, forma: 'radio', casillas: 1, origen: o }).length, 8)
+  assert.equal(casillasDeArea({ ...base, forma: 'radio', casillas: 2, origen: o }).length, 24)
+  // En el borde se recorta al tablero
+  assert.equal(casillasDeArea({ ...base, forma: 'radio', casillas: 1, origen: { col: 0, fila: 0, lado: 1 } }).length, 3)
+  // Con huella 2×2: el anillo de alrededor
+  assert.equal(casillasDeArea({ ...base, forma: 'radio', casillas: 1, origen: { col: 10, fila: 10, lado: 2 } }).length, 12)
+  // Línea recta y en diagonal: tantas casillas como mide
+  assert.deepEqual(clave(casillasDeArea({ ...base, forma: 'linea', casillas: 3, origen: o, dir: { dx: 1, dy: 0 } })), ['11,10', '12,10', '13,10'])
+  assert.deepEqual(clave(casillasDeArea({ ...base, forma: 'linea', casillas: 3, origen: o, dir: { dx: -1, dy: -1 } })), ['7,7', '8,8', '9,9'])
+  // De una huella 2×2 sale de dos casillas de ancho
+  assert.equal(casillasDeArea({ ...base, forma: 'linea', casillas: 3, origen: { col: 10, fila: 10, lado: 2 }, dir: { dx: 0, dy: 1 } }).length, 6)
+  // Cono de 3: 1 + 3 + 3
+  assert.deepEqual(clave(casillasDeArea({ ...base, forma: 'cono', casillas: 3, origen: o, dir: { dx: 1, dy: 0 } })),
+    ['11,10', '12,10', '12,11', '12,9', '13,10', '13,11', '13,9'])
+  // Sin dirección, la línea y el cono no cubren nada
+  assert.equal(casillasDeArea({ ...base, forma: 'cono', casillas: 3, origen: o }).length, 0)
+  // El cono en diagonal no pisa lo que queda detrás
+  const diag = casillasDeArea({ ...base, forma: 'cono', casillas: 3, origen: o, dir: { dx: 1, dy: 1 } })
+  assert.ok(diag.length >= 5 && diag.every(c => c.col >= 10 && c.fila >= 10 && (c.col > 10 || c.fila > 10)))
+})

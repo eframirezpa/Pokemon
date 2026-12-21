@@ -35,6 +35,62 @@ export const calibracionValida = (cal) => {
 export const distanciaFt = (a, b, ftCelda = 5) =>
   Math.max(Math.abs(a.col - b.col), Math.abs(a.fila - b.fila)) * ftCelda
 
+/** Casillas entre dos huellas ({ col, fila, lado }): 0 si se pisan, 1 si están pegadas (diagonal incluida) */
+export const casillasEntre = (a, b) => {
+  const la = a.lado || 1, lb = b.lado || 1
+  const hueco = (a0, an, b0, bn) => Math.max(0, b0 - (a0 + an - 1), a0 - (b0 + bn - 1))
+  return Math.max(hueco(a.col, la, b.col, lb), hueco(a.fila, la, b.fila, lb))
+}
+
+/** Una de las 8 direcciones { dx, dy } hacia donde queda `celda` vista desde el centro de la huella; null si está encima */
+export const direccionHacia = (origen, celda) => {
+  const c = (origen.lado || 1) / 2
+  const vx = celda.col + 0.5 - (origen.col + c), vy = celda.fila + 0.5 - (origen.fila + c)
+  if (Math.abs(vx) < 0.01 && Math.abs(vy) < 0.01) return null
+  const paso = Math.round(Math.atan2(vy, vx) / (Math.PI / 4))
+  const DIR = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]]
+  const [dx, dy] = DIR[((paso % 8) + 8) % 8]
+  return { dx, dy }
+}
+
+/**
+ * Las casillas que cubre un área que sale de `origen` ({ col, fila, lado }).
+ * `casillas` = su tamaño en casillas. radio: todo lo que queda a esa distancia;
+ * linea: del ancho de la huella, hacia `dir`; cono: se abre hacia `dir` (tan
+ * ancho como lejos llega). La huella propia nunca cuenta.
+ * @returns [{ col, fila }]
+ */
+export const casillasDeArea = ({ forma, casillas, origen, dir = null, cols, filas }) => {
+  const lado = origen.lado || 1, n = Math.max(0, Math.floor(casillas))
+  const out = []
+  if (!n || (forma !== 'radio' && !dir)) return out
+  const cx = origen.col + lado / 2, cy = origen.fila + lado / 2
+  const norma = dir ? Math.hypot(dir.dx, dir.dy) : 1
+  for (let f = Math.max(0, origen.fila - n); f <= Math.min(filas - 1, origen.fila + lado - 1 + n); f++) {
+    for (let c = Math.max(0, origen.col - n); c <= Math.min(cols - 1, origen.col + lado - 1 + n); c++) {
+      const d = casillasEntre(origen, { col: c, fila: f })
+      if (d < 1 || d > n) continue
+      if (forma !== 'radio') {
+        const vx = c + 0.5 - cx, vy = f + 0.5 - cy
+        const a = (vx * dir.dx + vy * dir.dy) / norma            // a lo largo
+        const p = Math.abs(vx * dir.dy - vy * dir.dx) / norma    // a lo ancho
+        if (a <= 0) continue
+        if (forma === 'linea' && p > lado / 2 - 0.01) continue
+        if (forma === 'cono' && p > a / 2 + 0.01) continue
+      }
+      out.push({ col: c, fila: f })
+    }
+  }
+  return out
+}
+
+/** Una capa de bits con esas casillas encendidas */
+export const capaDeCasillas = (lista, cols, filas) => {
+  const bits = new Uint8Array(bytesDeCapa(cols, filas))
+  for (const { col, fila } of lista) { const j = fila * cols + col; bits[j >> 3] |= 1 << (j & 7) }
+  return bits
+}
+
 // ── Solo del cliente: de píxeles de la imagen a casillas y vuelta ──
 
 /** La casilla que contiene un punto de la imagen, o null si cae fuera del tablero */

@@ -82,7 +82,7 @@ export function fichasDelMapa({
       tipo: 'personaje', ref: c.id_personaje, nombre: c.nombre_personaje || pres?.user_name || '?',
       imagen: pres?.avatar_face_url || null, forma: 'retrato', color, mia: isMaster || propio, oculta: false,
       vida: vidaDe(c.personaje_current_hp ?? c.personaje_hp, c.personaje_hp), especie: 'persona', dato: null,
-      estadosTexto: c.personaje_estados, enTurno: turnoDe(c),
+      estadosTexto: c.personaje_estados, enTurno: turnoDe(c), terreno: c.personaje_terreno || null,
     })
     // Su Pokémon invocado, si tiene uno fuera
     const inv = igual(c.id_personaje, personajeId) ? pokemonInvocado
@@ -94,7 +94,7 @@ export function fichasDelMapa({
         imagen: (pk.pokemon_is_shiny && pk.pokemon_media_sprite_shiny) || pk.pokemon_media_sprite || pk.pokemon_media_main || null,
         forma: 'sprite', color, mia: isMaster || propio, oculta: false,
         vida: vidaDe(pk.pokemon_current_hp ?? pk.pokemon_hp, pk.pokemon_hp), especie: 'pokemon', dato: null,
-        talla: pk.pokemon_size, estadosTexto: pk.personaje_pokemon_estados, enTurno: turnoDe(c),
+        talla: pk.pokemon_size, estadosTexto: pk.personaje_pokemon_estados, enTurno: turnoDe(c), terreno: pk.personaje_pokemon_terreno || null,
       })
     }
   }

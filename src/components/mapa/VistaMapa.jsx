@@ -61,7 +61,7 @@ function Token({ ficha, cal, k, pin = false, seleccionado, arrastrando, punto, g
  *   herramienta → el DM pinta en vez de mover: { tipo: 'rect', color, onRect(rect) } o
  *                 { tipo: 'regla', onRegla({ a, b } | null) }. Con Mayús el arrastre mueve el mapa.
  */
-export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion = () => {}, onMover = () => {}, onOcupada, onVer = null, cuadricula = true, golpeados = null, tamNombre = 11, niebla, velo = 'total', zonas = null, reglasDe = null, regla = null, herramienta = null, pinPropias = false, children, controles }) {
+export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion = () => {}, onMover = () => {}, onOcupada, onVer = null, cuadricula = true, golpeados = null, tamNombre = 11, niebla, velo = 'total', zonas = null, reglasDe = null, regla = null, herramienta = null, pinPropias = false, area = null, onApuntar = null, children, controles }) {
   const [sobre, setSobre] = useState(null)       // esquina a la que iría lo que se mueve
   const [arrastre, setArrastre] = useState(null) // { clave, punto } mientras se arrastra un token
   const inicio = useRef(null)
@@ -97,6 +97,8 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
       const celda = celdaDePunto(mapa, p.x, p.y)
       if (!celda) return
       if (herramienta) return
+      // Apuntando un ataque de área: el toque dice hacia dónde va
+      if (onApuntar) { onApuntar(celda); return }
       if (elegida) { llevar(elegida, p); onSeleccion(null); return }
       const quien = enMapa.find(f => seSolapan(celda, { ...f.token, lado: f.lado }))
       if (quien && !quien.mia) onVer?.(quien)
@@ -107,7 +109,7 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
   // ── Arrastrar un token propio ──
   const alPulsar = (ficha) => (e) => {
     // Con una herramienta en la mano el DM pinta también por encima de los tokens
-    if (herramienta && !e.shiftKey) return
+    if ((herramienta && !e.shiftKey) || onApuntar) return
     if (e.pointerType === 'mouse' && e.button !== 0) return
     // Lo ajeno no se arrastra: el toque sigue al mapa, que lo muestra en grande
     // (o avisa de que la casilla está ocupada si hay algo elegido)
@@ -179,6 +181,7 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
         return
       }
       gestosVista.onPointerMove(e)
+      if (onApuntar && e.pointerType === 'mouse' && e.buttons === 0) { const celda = celdaDe(e); if (celda) onApuntar(celda) }
       if (elegida && e.pointerType === 'mouse' && !arrastre) {
         const p = puntoDe(e)
         setSobre(p ? anclaDePunto(mapa, p.x, p.y, elegida.lado) : null)
@@ -200,7 +203,7 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
   return (
     <div className="relative w-full h-full overflow-hidden rounded-xl bg-[#08080B] border border-separador">
       <div ref={ref} {...gestos}
-        className={`absolute inset-0 touch-none select-none ${elegida || herramienta ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}`}>
+        className={`absolute inset-0 touch-none select-none ${elegida || herramienta || onApuntar ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}`}>
         {v && (
           <div className="absolute left-0 top-0 origin-top-left will-change-transform"
             style={{ width: mapa.ancho, height: mapa.alto, transform: `translate(${v.x}px, ${v.y}px) scale(${v.k})` }}>
@@ -212,6 +215,8 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
             {niebla !== undefined && <CapaCasillas cal={mapa} bits={niebla} vacias borde rgba={velo === 'total' ? [8, 8, 11, 255] : [8, 8, 11, 150]} />}
             {/* Hasta dónde llega este turno quien se está moviendo */}
             {reglas?.alcance && <CapaCasillas cal={mapa} bits={reglas.alcance} rgba={[199, 125, 255, 95]} />}
+            {/* El área de un ataque que se está apuntando */}
+            {area && <CapaCasillas cal={mapa} bits={area} rgba={[255, 159, 10, 120]} />}
             {rectTrazo && (
               <div className="absolute pointer-events-none"
                 style={{

@@ -12,6 +12,7 @@ import { effectivenessByNames } from '../../lib/typeEffect'
 import { statModPokemon } from '../../lib/trainerStats'
 import { useObjetivosDm } from '../../hooks/useObjetivosDm'
 import ListaObjetivosDm from './ListaObjetivosDm'
+import { leerAlcance, vetoDeAlcance } from '../../lib/alcance'
 import { clavesEstados, cambiarEstados, desventajaAtaque, desventajaSalvacion, danoMenorDeDos, alternarEstado, esVolatil, enGracia, estadosInmunes, etiquetaEstado, leerEstados, ESTADOS } from '../../lib/estados'
 import { estadoDeMovimiento } from '../../lib/estadoMovimiento'
 import { ajusteDanoClima } from '../../lib/clima'
@@ -361,7 +362,8 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
     <Hoja z="z-[126]" ancho="sm:max-w-md" onClose={onCerrar}
       titulo={<span className="flex items-center gap-2"><Crosshair size={18} className="text-tinte" /> {move.move_name}</span>}>
       <p className="text-[13px] text-texto-2 -mt-1 mb-3">{atacante.name}{atacante.hidden ? i18next.t('sala:AtaqueDm.oculto') : ''} {' '}{i18next.t('sala:AtaqueDm.aQuienAtaca')}</p>
-      <ListaObjetivosDm objetivos={objetivos} listo={listo} deshabilitado={cargando || !datosAtacante} onElegir={elegir} />
+      <ListaObjetivosDm objetivos={objetivos} listo={listo} deshabilitado={cargando || !datosAtacante} onElegir={elegir}
+        aviso={o => vetoDeAlcance({ campo: atacante.uid }, o, leerAlcance(move.move_range))} />
       <div className="mt-3 flex items-center justify-between gap-2">
         <span className="flex items-center gap-1 text-[12px] text-texto-2"><Shield size={12} /> {' '}{i18next.t('sala:AtaqueDm.laAcSeLee')}</span>
         <Boton variante="tintado" tamano="sm" onClick={() => { anunciar(i18next.t('sala:AtaqueDm.haUsadoElMovimiento', { nombreAtacante, move_name: move.move_name }), { objetivo: null }); onCerrar() }}>
