@@ -20,6 +20,8 @@ export default defineConfig({
       // devuelve '/partida/<id>/spriteN.png' (en producción van a Supabase con
       // URL completa). Sin esto el front respondía con su index.html.
       '^/partida/': 'http://localhost:3001',
+      // Lo mismo para las imágenes de los mapas de combate ('/mapas/<id>/…')
+      '^/mapas/': 'http://localhost:3001',
     },
   },
   build: {

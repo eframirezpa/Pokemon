@@ -72,6 +72,8 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
   const [showParty, setShowParty]   = useState(false)
   const [terrenoTick, setTerrenoTick] = useState(0) // el máster no recibe su propio party_update
   const [showMapa, setShowMapa]     = useState(false)
+  // ¿La partida tiene mapas de combate? (plan-mapas-combate.md) Sin esto la sala es la de siempre.
+  const [conMapas, setConMapas]     = useState(false)
   const [showNotas, setShowNotas]   = useState(false)
   // Actividad: botón flotante abajo a la derecha que abre el registro encima
   const [logOpen, setLogOpen]       = useState(false)
@@ -141,7 +143,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
     terminarTurno,
   } = useDatosGuardadosSala({
     id, resync, sendIniciativa, setCapturaAuto, setClima, setClimaMeta, setIniciativaLocal,
-    setLogLocal, setMapaPin, setTurnoBusy,
+    setLogLocal, setMapaPin, setTurnoBusy, setConMapas,
   })
 
   // Efectos con duración (recordatorios) y casillas de acción del turno.
@@ -460,7 +462,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
   }
 
   // Lo común de la sala para sus piezas (partidaRoom/salaContext.js)
-  const sala = { ...presencia, id, user, isMaster, personajeId, pokemonInvocado }
+  const sala = { ...presencia, id, user, isMaster, personajeId, pokemonInvocado, conMapas }
 
   return (
     <SalaContext.Provider value={sala}>

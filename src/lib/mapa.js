@@ -1,0 +1,184 @@
+// Geometría del mapa de combate (plan-mapas-combate.md). Todo va por
+// casillas: la imagen se calibra una vez y de ahí en adelante se habla de
+// (columna, fila).
+//
+// La primera parte es la misma que back/src/lib/mapa.js: el cliente dibuja
+// con estas reglas y el servidor valida con ellas. Si cambia una, cambia la
+// otra. Sin nada del navegador: se prueba con node --test.
+
+export const CELDA_MIN = 8
+export const LADO_MAX = 400
+
+/** Cuántas casillas ENTERAS caben. Las cortadas por el borde no cuentan. */
+export const dimensiones = ({ ancho, alto, celda, offsetX = 0, offsetY = 0 }) => ({
+  cols:  Math.max(0, Math.floor((ancho - offsetX) / celda + 1e-9)),
+  filas: Math.max(0, Math.floor((alto - offsetY) / celda + 1e-9)),
+})
+
+/** ¿La casilla existe en este mapa? */
+export const dentro = (cal, col, fila) => {
+  const { cols, filas } = dimensiones(cal)
+  return Number.isInteger(col) && Number.isInteger(fila) && col >= 0 && fila >= 0 && col < cols && fila < filas
+}
+
+/** ¿Vale esta calibración? (mismos límites que el servidor) */
+export const calibracionValida = (cal) => {
+  if (!(cal?.celda >= CELDA_MIN) || !(cal.ancho > 0) || !(cal.alto > 0)) return false
+  const { cols, filas } = dimensiones(cal)
+  return cols >= 1 && filas >= 1 && cols <= LADO_MAX && filas <= LADO_MAX
+}
+
+/**
+ * Distancia en pies entre dos casillas. Regla base de 5e: la diagonal cuesta
+ * lo mismo que un paso recto, así que manda el eje más largo.
+ */
+export const distanciaFt = (a, b, ftCelda = 5) =>
+  Math.max(Math.abs(a.col - b.col), Math.abs(a.fila - b.fila)) * ftCelda
+
+// ── Solo del cliente: de píxeles de la imagen a casillas y vuelta ──
+
+/** La casilla que contiene un punto de la imagen, o null si cae fuera del tablero */
+export const celdaDePunto = (cal, x, y) => {
+  const col = Math.floor((x - (cal.offsetX || 0)) / cal.celda)
+  const fila = Math.floor((y - (cal.offsetY || 0)) / cal.celda)
+  return dentro(cal, col, fila) ? { col, fila } : null
+}
+
+/** Esquina superior izquierda de una casilla, en píxeles de la imagen */
+export const esquinaDeCelda = (cal, col, fila) => ({
+  x: (cal.offsetX || 0) + col * cal.celda,
+  y: (cal.offsetY || 0) + fila * cal.celda,
+})
+
+/** El desplazamiento siempre menor que una casilla: una casilla entera es la misma cuadrícula */
+export const normalizarOffset = (v, celda) => (celda > 0 ? ((v % celda) + celda) % celda : 0)
+
+/**
+ * Tamaño de casilla a partir de una medida sobre el mapa: "entre estos dos
+ * puntos hay tantos pies". Para mapas que no traen cuadrícula dibujada.
+ */
+export const celdaPorMedida = (a, b, pies, ftCelda = 5) => {
+  const px = Math.hypot(b.x - a.x, b.y - a.y)
+  const casillas = pies / ftCelda
+  return casillas > 0 && px > 0 ? px / casillas : null
+}
+
+// ── Tokens ──
+
+export const claveToken = (tipo, ref) => `${tipo}:${ref}`
+
+/** La lista con ese token puesto o movido (cada criatura tiene uno solo) */
+export const conToken = (tokens, token) => {
+  const k = claveToken(token.tipo, token.ref)
+  const resto = tokens.filter(t => claveToken(t.tipo, t.ref) !== k)
+  return [...resto, token]
+}
+
+export const sinToken = (tokens, tipo, ref) => {
+  const k = claveToken(tipo, ref)
+  return tokens.filter(t => claveToken(t.tipo, t.ref) !== k)
+}
+
+/** Lado en casillas del token más grande */
+export const LADO_TOKEN_MAX = 4
+
+/**
+ * Cuántas casillas de lado ocupa una criatura según su talla: Large 2×2,
+ * Huge 3×3, Gargantuan 4×4 y el resto (también "Varies" y lo desconocido), una.
+ * Igual que en el servidor, que es quien manda: lo guarda con el token.
+ */
+export const ladoDeTalla = (talla) =>
+  ({ large: 2, huge: 3, gargantuan: 4 })[String(talla || '').trim().toLowerCase()] || 1
+
+/** ¿Cabe entero en el mapa un token de `lado` casillas con su esquina en (col, fila)? */
+export const cabe = (cal, col, fila, lado = 1) =>
+  dentro(cal, col, fila) && dentro(cal, col + lado - 1, fila + lado - 1)
+
+/** ¿Se pisan dos tokens? Cada uno es { col, fila, lado } */
+export const seSolapan = (a, b) => {
+  const la = a.lado || 1, lb = b.lado || 1
+  return a.col < b.col + lb && b.col < a.col + la && a.fila < b.fila + lb && b.fila < a.fila + la
+}
+
+/**
+ * Con quién chocaría un token de `lado` casillas puesto en (col, fila), o null.
+ * `salvo` es la clave del que se está moviendo.
+ */
+export const ocupante = (tokens, col, fila, salvo = null, lado = 1) =>
+  tokens.find(t => claveToken(t.tipo, t.ref) !== salvo && seSolapan({ col, fila, lado }, t)) || null
+
+/**
+ * La esquina que le toca a un token de `lado` casillas para quedar centrado en
+ * un punto de la imagen, sin salirse del tablero. null si el punto cae fuera
+ * o el token no cabe en este mapa.
+ */
+export const anclaDePunto = (cal, x, y, lado = 1) => {
+  if (!celdaDePunto(cal, x, y)) return null
+  const { cols, filas } = dimensiones(cal)
+  if (lado > cols || lado > filas) return null
+  const eje = (v, off, max) => Math.min(max - lado, Math.max(0, Math.floor((v - off) / cal.celda - (lado - 1) / 2)))
+  return { col: eje(x, cal.offsetX || 0, cols), fila: eje(y, cal.offsetY || 0, filas) }
+}
+
+/** El sitio libre más cercano a una casilla para un token de `lado`, buscando en anillos; null si no hay */
+export const casillaLibreCerca = (cal, tokens, col, fila, lado = 1) => {
+  const { cols, filas } = dimensiones(cal)
+  for (let r = 0; r <= Math.max(cols, filas); r++) {
+    for (let df = -r; df <= r; df++) for (let dc = -r; dc <= r; dc++) {
+      if (Math.max(Math.abs(dc), Math.abs(df)) !== r) continue
+      const c = col + dc, f = fila + df
+      if (cabe(cal, c, f, lado) && !ocupante(tokens, c, f, null, lado)) return { col: c, fila: f }
+    }
+  }
+  return null
+}
+
+// ── Vista: zoom y arrastre. { x, y, k }: la imagen se dibuja en (x, y) a escala k ──
+
+export const ZOOM_MAX = 4
+
+/** Escala a la que el mapa entero cabe en la vista */
+export const escalaDeEncaje = (vista, mapa) =>
+  Math.min(vista.ancho / mapa.ancho, vista.alto / mapa.alto)
+
+/** El mapa entero, centrado */
+export const encajar = (vista, mapa) => {
+  const k = escalaDeEncaje(vista, mapa)
+  return { k, x: (vista.ancho - mapa.ancho * k) / 2, y: (vista.alto - mapa.alto * k) / 2 }
+}
+
+/**
+ * Vista inicial. Normalmente el mapa entero; pero si así las casillas quedan
+ * más chicas que `celdaMinPx` (un mapa grande en un celular), se acerca hasta
+ * ese tamaño, centrado en `foco` (píxeles de la imagen) o en el centro.
+ */
+export const vistaInicial = (vista, mapa, { celdaMinPx = 0, foco = null } = {}) => {
+  const todo = encajar(vista, mapa)
+  const k = Math.min(ZOOM_MAX, celdaMinPx / (mapa.celda || 1))
+  if (!(k > todo.k)) return todo
+  const c = foco || { x: mapa.ancho / 2, y: mapa.alto / 2 }
+  return acotar({ k, x: vista.ancho / 2 - c.x * k, y: vista.alto / 2 - c.y * k }, vista, mapa)
+}
+
+/**
+ * Que el mapa no se pierda de vista: si es más chico que la vista queda
+ * centrado; si es más grande, no deja hueco entre su borde y el de la vista.
+ */
+export const acotar = (v, vista, mapa) => {
+  const eje = (pos, tamVista, tamMapa) => {
+    const t = tamMapa * v.k
+    return t <= tamVista ? (tamVista - t) / 2 : Math.min(0, Math.max(tamVista - t, pos))
+  }
+  return { k: v.k, x: eje(v.x, vista.ancho, mapa.ancho), y: eje(v.y, vista.alto, mapa.alto) }
+}
+
+/** Zoom manteniendo quieto el punto de la pantalla bajo el cursor o entre los dedos */
+export const zoomEn = (v, punto, factor, vista, mapa) => {
+  const min = Math.min(1, escalaDeEncaje(vista, mapa))
+  const k = Math.min(ZOOM_MAX, Math.max(min, v.k * factor))
+  const r = k / v.k
+  return acotar({ k, x: punto.x - (punto.x - v.x) * r, y: punto.y - (punto.y - v.y) * r }, vista, mapa)
+}
+
+/** De un punto de la pantalla (relativo a la vista) a píxeles de la imagen */
+export const aImagen = (v, punto) => ({ x: (punto.x - v.x) / v.k, y: (punto.y - v.y) / v.k })

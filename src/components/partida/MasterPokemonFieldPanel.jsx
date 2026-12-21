@@ -33,7 +33,7 @@ function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, on
   const textoBola = i18next.t(`sala:MasterPokemonFieldPanel.${pokemon.inBall ? 'sacarDeLaPokebola' : 'guardarEnLaPokebola'}`)
   const textoSalvaje = i18next.t(`sala:MasterPokemonFieldPanel.${pokemon.salvaje === false ? 'deUnEntrenador' : 'salvaje'}`)
   return (
-    <div className={claseTarjetaDm(pokemon.hidden)}>
+    <div className={claseTarjetaDm(pokemon.hidden)} data-campo={pokemon.uid}>
       <NumerosFlotantes valor={pokemon.hp_current} />
       {/* Encabezado (toggle repliega/expande). La X va sola en su esquina,
           lejos del ojo: se quitaba a alguien queriendo ocultarlo. */}
@@ -137,7 +137,7 @@ function MasterPokemonCard({ pokemon, onHp, onRemove, onCast, onToggleHidden, on
 /* Panel de Pokémon del master — botón + grid de Pokémon (máx. según `max`).
    Se llama "FieldPanel" (y no "MasterPokemonPanel") para no chocar con
    src/components/MasterPokemonPanel.jsx, el modal "Mis Pokémon" del dashboard. */
-export function MasterPokemonFieldPanel({ pokemons, max = 4, onAdd, onHp, onRemove, onCast, onToggleHidden, onToggleSalvaje = null, onInspect, onToggleBall, onTransfer, onMoveInfo, onEstados = null, efectosPorClave = {}, ronda = null, onQuitarEfecto = null, capturaAuto = false, onCapturaAuto = null, danoAuto = true, onDanoAuto = null, turnoDelDm = false }) {
+export function MasterPokemonFieldPanel({ pokemons, max = 4, onAdd, onHp, onRemove, onCast, onToggleHidden, onToggleSalvaje = null, onInspect, onToggleBall, onTransfer, onMoveInfo, unaColumna = false, onEstados = null, efectosPorClave = {}, ronda = null, onQuitarEfecto = null, capturaAuto = false, onCapturaAuto = null, danoAuto = true, onDanoAuto = null, turnoDelDm = false }) {
   const full = pokemons.length >= max
   const [collapsed, setCollapsed] = useState(false)
   return (
@@ -203,7 +203,7 @@ export function MasterPokemonFieldPanel({ pokemons, max = 4, onAdd, onHp, onRemo
       {/* Sin alto fijo: la rejilla crece con las tarjetas y solo hace scroll al
           pasar de 75vh. Sigue siendo redimensionable con el borde inferior. */}
       {!collapsed && pokemons.length > 0 && (
-        <div className="mt-2 grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-2 overflow-auto resize-y content-start max-h-[75vh]">
+        <div className={`mt-2 grid grid-cols-1 ${unaColumna ? '' : 'md:grid-cols-2 2xl:grid-cols-3'} gap-2 overflow-auto resize-y content-start max-h-[75vh]`}>
           {pokemons.map(p => (
             <MasterPokemonCard
               key={p.uid}

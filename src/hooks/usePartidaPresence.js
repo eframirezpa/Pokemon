@@ -93,6 +93,17 @@ export function usePartidaPresence(partidaId, userInfo) {
   const countersRef = useRef({ up: 0, down: 0 })
   const fightRef = useRef({ active: false, players: [] })
   const subscribedRef = useRef(false)
+  // Mapa de combate: quien lo use se apunta aquí para recibir sus eventos. Van
+  // por oyentes y no por estado porque dos movimientos seguidos tienen que
+  // llegar los dos, y un estado se quedaría solo con el último.
+  const mapaOyentesRef = useRef(new Set())
+  const onMapa = useCallback((fn) => {
+    mapaOyentesRef.current.add(fn)
+    return () => { mapaOyentesRef.current.delete(fn) }
+  }, [])
+  const sendMapa = useCallback((payload) => {
+    channelRef.current?.send({ type: 'broadcast', event: 'mapa', payload })
+  }, [])
 
   // En un efecto de layout, no durante el render: queda al día antes de que
   // corra cualquier otro efecto o llegue un evento del canal
@@ -308,13 +319,17 @@ export function usePartidaPresence(partidaId, userInfo) {
         const miClave = `u${userInfoRef.current?.user_id}`
         if (payload?.paraClave === miClave) setSwapRespuesta({ ...payload, at: Date.now() })
       })
+      .on('broadcast', { event: 'mapa' }, ({ payload }) => {
+        mapaOyentesRef.current.forEach(fn => { try { fn(payload) } catch { /* un oyente roto no tumba el canal */ } })
+      })
       .subscribe(async (status) => {
         if (status === 'SUBSCRIBED') {
           subscribedRef.current = true
           setConexion('ok')
           // Volvió tras una caída: se relee todo lo guardado
           if (caidaRef.current) { caidaRef.current = false; setResync(n => n + 1); setPartyUpdatedAt(Date.now()) }
-          await channel.track(buildTrack())
+          // Quien solo mira (la pantalla del espectador) no figura entre los presentes
+          if (!userInfoRef.current?.pasivo) await channel.track(buildTrack())
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
           subscribedRef.current = false
           caidaRef.current = true
@@ -349,7 +364,7 @@ export function usePartidaPresence(partidaId, userInfo) {
 
   // Re-publica la presencia cuando cambia el personaje activo (se resuelve después de entrar)
   useEffect(() => {
-    if (subscribedRef.current && channelRef.current) {
+    if (subscribedRef.current && channelRef.current && !userInfoRef.current?.pasivo) {
       channelRef.current.track(buildTrack()).catch(() => {})
     }
   }, [userInfo?.personaje_id, userInfo?.pokemon_invocado])
@@ -373,5 +388,5 @@ export function usePartidaPresence(partidaId, userInfo) {
     setPartyUpdatedAt, setUltimaTirada,
   })
 
-  return { conexion, resync, climaMeta, setClimaMeta, efectosAt, sendEfectos, fxMesa, sendFxMesa, presentes, log, setLogLocal, ultimaTirada, sendTirada, masterMessage, sendMasterMessage, activePokemons, sendPokemons, setPokemonsLocal, activeNpcs, sendNpcs, setNpcsLocal, lastAttack, sendAttack, sendActivity, partyUpdatedAt, partyLocalAt, sendPartyUpdate, sendPartyUpdateTotal, invocados, sendInvocado, background, sendBackground, eventActive, eventFlashAt, sendEventState, sendEventFlash, counters, changeCounter, fight, sendFight, clearFight, prize, sendPrize, captura, sendCaptura, eventIntroAt, sendEventIntro, hitAt, sendHitFlash, healAt, sendHealFlash, mapaPin, setMapaPin, sendMapaPin, clima, setClima, sendClima, capturaAuto, setCapturaAuto, sendCapturaAuto, capturaFx, setCapturaFx, sendCapturaFx, removePokemonLocal, iniciativa, setIniciativa, sendIniciativa, setIniciativaLocal, swapPropuesta, setSwapPropuesta, sendSwapPropuesta, swapRespuesta, sendSwapRespuesta, salvacionPedida, setSalvacionPedida, sendSalvacionPedida, salvacionResultado, sendSalvacionResultado, ataquesJugador, sendAtaqueJugador, sendAtaqueResultado, consumirAtaqueJugador, resultadoAtaque, setResultadoAtaque }
+  return { conexion, resync, climaMeta, setClimaMeta, efectosAt, sendEfectos, fxMesa, sendFxMesa, presentes, log, setLogLocal, ultimaTirada, sendTirada, masterMessage, sendMasterMessage, activePokemons, sendPokemons, setPokemonsLocal, activeNpcs, sendNpcs, setNpcsLocal, lastAttack, sendAttack, sendActivity, partyUpdatedAt, partyLocalAt, sendPartyUpdate, sendPartyUpdateTotal, invocados, sendInvocado, background, sendBackground, eventActive, eventFlashAt, sendEventState, sendEventFlash, counters, changeCounter, fight, sendFight, clearFight, prize, sendPrize, captura, sendCaptura, eventIntroAt, sendEventIntro, hitAt, sendHitFlash, healAt, sendHealFlash, mapaPin, setMapaPin, sendMapaPin, clima, setClima, sendClima, capturaAuto, setCapturaAuto, sendCapturaAuto, capturaFx, setCapturaFx, sendCapturaFx, removePokemonLocal, iniciativa, setIniciativa, sendIniciativa, setIniciativaLocal, swapPropuesta, setSwapPropuesta, sendSwapPropuesta, swapRespuesta, sendSwapRespuesta, salvacionPedida, setSalvacionPedida, sendSalvacionPedida, salvacionResultado, sendSalvacionResultado, ataquesJugador, sendAtaqueJugador, sendAtaqueResultado, consumirAtaqueJugador, resultadoAtaque, setResultadoAtaque, onMapa, sendMapa }
 }

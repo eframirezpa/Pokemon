@@ -10,7 +10,7 @@ import { claseTarjetaDm } from '../../lib/tarjetaDm'
 /* Tarjeta de un NPC en el panel del master: vida, ojo para revelarlo, ficha y ataque */
 function MasterNpcCard({ npc, onHp, onRemove, onToggleHidden, onAttack, onEstados, onFicha }) {
   return (
-    <div className={claseTarjetaDm(npc.hidden)}>
+    <div className={claseTarjetaDm(npc.hidden)} data-campo={npc.uid}>
       <NumerosFlotantes valor={npc.hp_current} />
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -64,7 +64,7 @@ function MasterNpcCard({ npc, onHp, onRemove, onToggleHidden, onAttack, onEstado
 }
 
 /* Sección de NPC invocados, debajo de la de Pokémon */
-export function MasterNpcFieldPanel({ npcs, max, onAdd, onHp, onRemove, onToggleHidden, onAttack, onEstados = null, onFicha = null }) {
+export function MasterNpcFieldPanel({ npcs, max, onAdd, onHp, onRemove, onToggleHidden, onAttack, unaColumna = false, onEstados = null, onFicha = null }) {
   const full = npcs.length >= max
   const [collapsed, setCollapsed] = useState(false)
   return (
@@ -85,7 +85,7 @@ export function MasterNpcFieldPanel({ npcs, max, onAdd, onHp, onRemove, onToggle
         </button>
       </div>
       {!collapsed && npcs.length > 0 && (
-        <div className="mt-2 grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-2 overflow-auto resize-y content-start max-h-[75vh]">
+        <div className={`mt-2 grid grid-cols-1 ${unaColumna ? '' : 'md:grid-cols-2 2xl:grid-cols-3'} gap-2 overflow-auto resize-y content-start max-h-[75vh]`}>
           {npcs.map(n => (
             <MasterNpcCard key={n.uid} npc={n} onHp={onHp} onRemove={onRemove}
               onToggleHidden={onToggleHidden} onAttack={onAttack} onEstados={onEstados} onFicha={onFicha} />

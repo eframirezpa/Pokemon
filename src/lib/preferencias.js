@@ -25,8 +25,13 @@ export const cambiarPreferencias = (patch) => {
   oyentes.forEach(f => f(actual))
 }
 
+// Silencio solo de esta pestaña, sin tocar la preferencia guardada: la pantalla
+// del espectador se abre en el mismo equipo que la del DM, que ya suena
+let pestanaMuda = false
+export const silenciarPestana = (v = true) => { pestanaMuda = !!v }
+
 /** Volumen efectivo de 0 a 1 (0 si está en silencio). */
-export const volumenActual = () => (actual.silencio ? 0 : Math.max(0, Math.min(1, Number(actual.volumen) || 0)))
+export const volumenActual = () => (actual.silencio || pestanaMuda ? 0 : Math.max(0, Math.min(1, Number(actual.volumen) || 0)))
 
 /** ¿Hay que evitar el movimiento? Por la preferencia de la app o la del sistema. */
 export const sinMovimiento = () => !!actual.menosAnimaciones

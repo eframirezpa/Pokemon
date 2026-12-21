@@ -33,6 +33,8 @@ const DashboardEspectador  = lazy(() => import('./pages/DashboardEspectador'))
 const TrainerPartida       = lazy(() => import('./pages/TrainerPartida'))
 const MasterPartida        = lazy(() => import('./pages/MasterPartida'))
 const EspectadorPartida    = lazy(() => import('./pages/EspectadorPartida'))
+// Pantalla del espectador del mapa de combate (plan-mapas-combate.md)
+const MapaTv               = lazy(() => import('./components/mapa/MapaTv'))
 const PartidaLobby         = lazy(() => import('./pages/PartidaLobby'))
 const CuentaEnlace         = lazy(() => import('./pages/CuentaEnlace'))
 
@@ -94,6 +96,9 @@ export default function App() {
         } />
         <Route path="master-partida/:id" element={
           <ProtectedRoute role="master"><MasterPartida /></ProtectedRoute>
+        } />
+        <Route path="master-partida/:id/tv" element={
+          <ProtectedRoute role="master"><MapaTv /></ProtectedRoute>
         } />
         <Route path="espectador-partida/:id" element={
           <ProtectedRoute role="espectador"><EspectadorPartida /></ProtectedRoute>

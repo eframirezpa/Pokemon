@@ -5,7 +5,7 @@ import { apiFetch } from '../api'
 
 export function useDatosGuardadosSala({
   id, resync, sendIniciativa, setCapturaAuto, setClima, setClimaMeta, setIniciativaLocal,
-  setLogLocal, setMapaPin, setTurnoBusy,
+  setLogLocal, setMapaPin, setTurnoBusy, setConMapas,
 }) {
   // ── Pin de la party en el mapa ──
   // El broadcast solo alcanza a quien ya está conectado, así que al entrar se
@@ -13,9 +13,10 @@ export function useDatosGuardadosSala({
   useEffect(() => {
     if (!id) return
     apiFetch(`/partida/${id}/mapa-pin`).then(r => r.json())
-      .then(d => setMapaPin(d?.pin ?? null))
+      // De paso dice si la partida tiene mapas de combate (plan-mapas-combate.md)
+      .then(d => { setMapaPin(d?.pin ?? null); setConMapas(d?.mapas === true) })
       .catch(() => {})
-  }, [id, resync, setMapaPin])
+  }, [id, resync, setMapaPin, setConMapas])
 
   // El clima de combate, igual que el pin: guardado en la partida
   useEffect(() => {

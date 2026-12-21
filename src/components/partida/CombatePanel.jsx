@@ -25,7 +25,7 @@ import ValoresPanel from './combatePanel/ValoresPanel'
 import TablasFicha from './combatePanel/TablasFicha'
 
 export function CombatePanel({ oculto = false, estados = null, estadosMeta = null, title, switchSprite = null, switchLabel = '', onSwitch, onHeldItems = null, onAtaque = null, onTmAprendido = null, recursosFeat = [],
-                       elementos = [], weaponProfs = null, attackBonos = [], bonoRuta = { total: 0, detalle: [] }, recursosTrainer = [], initial, moves, pasivas = [], skills = [], onCastRequest, onManagePP, castDisabled = false, onPersist, onReturn, onClose, recursos = null, recursosTitulo = '', recursosRasgos = [], especialidades = [], getObjetivos = null, onSpendRecurso, onManageRecurso, hitDice = null, onManageHitDice, personajeId = null, recursosPokemon = null, onSpendBond, onManageBond, inspirado = false, onInspiradoInfo = null, onEstados = null, estadosTitle = 'Estados', partidaId = null, onCurado = null, getPresentes = null }) {
+                       elementos = [], weaponProfs = null, attackBonos = [], bonoRuta = { total: 0, detalle: [] }, recursosTrainer = [], initial, moves, pasivas = [], skills = [], onCastRequest, onManagePP, castDisabled = false, onPersist, onReturn, onClose, recursos = null, recursosTitulo = '', recursosRasgos = [], especialidades = [], getObjetivos = null, objetivoInicial = null, onSpendRecurso, onManageRecurso, hitDice = null, onManageHitDice, personajeId = null, recursosPokemon = null, onSpendBond, onManageBond, inspirado = false, onInspiradoInfo = null, onEstados = null, estadosTitle = 'Estados', partidaId = null, onCurado = null, getPresentes = null }) {
   const [tabPanel, setTabPanel] = useState('moves')
   const [teclado, setTeclado] = useState(false) // cambiar la vida de una vez
   const [v, setV] = useState(initial)
@@ -161,7 +161,10 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
     else setTabPanel('stats')
     setDado(''); setStatManual(null); setProfManual(null); setEligiendoStat(false)
     setBonus(String(bonoRuta.total || 0))
-    setObjetivos(getObjetivos?.() || [])
+    const lista = getObjetivos?.() || []
+    setObjetivos(lista)
+    // Panel abierto atacando directo a alguien: ya entra con ese objetivo
+    if (objetivoInicial) setObjetivo(lista.find(o => o.clave === objetivoInicial.clave) || null)
     // El panel está centrado y su altura depende del contenido, así que el
     // borde solo se sabe midiendo en el momento de abrir.
     setVerFormula(Math.max(0, Math.round(panelRef.current?.getBoundingClientRect().top ?? 0)))

@@ -1,0 +1,49 @@
+/* Animaciones de los tokens del mapa de combate. Viajan con el trozo del mapa:
+   una partida que no lo tiene encendido no las descarga. Las medidas en cqw
+   son relativas al token, así que valen igual en el mapa y en la vista grande. */
+
+/* Es su turno: un aro dorado que late */
+@keyframes mapa-turno {
+  0%, 100% { box-shadow: 0 0 0 2cqw #FFD60A, 0 0 10cqw 2cqw rgba(255, 214, 10, .5); }
+  50%      { box-shadow: 0 0 0 4cqw #FFD60A, 0 0 22cqw 8cqw rgba(255, 214, 10, .85); }
+}
+.mapa-turno { animation: mapa-turno 1.6s ease-in-out infinite; }
+
+/* Poca vida: el retrato late como las tarjetas de la mesa (amarillo hasta la
+   mitad, rojo y más rápido por debajo del 20 %) */
+@keyframes mapa-vida-media {
+  0%, 50%, 100% { background-color: rgba(161, 128, 8, 0); box-shadow: inset 0 0 0 0 rgba(255, 214, 10, 0); }
+  35%, 70%      { background-color: rgba(214, 170, 10, .42); box-shadow: inset 0 0 14cqw 3cqw rgba(255, 214, 10, .9); }
+}
+@keyframes mapa-vida-baja {
+  0%, 50%, 100% { background-color: rgba(176, 40, 34, 0); box-shadow: inset 0 0 0 0 rgba(255, 69, 58, 0); }
+  35%, 70%      { background-color: rgba(220, 40, 34, .5); box-shadow: inset 0 0 16cqw 4cqw rgba(255, 69, 58, .95); }
+}
+.mapa-vida-media { animation: mapa-vida-media 1.4s ease-in-out infinite; }
+.mapa-vida-baja  { animation: mapa-vida-baja 1s ease-in-out infinite; }
+
+/* Recibió un golpe: se sacude */
+@keyframes mapa-golpe {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-9%, 3%) rotate(-6deg); }
+  40% { transform: translate(8%, -3%) rotate(5deg); }
+  60% { transform: translate(-6%, 2%) rotate(-3deg); }
+  80% { transform: translate(4%, 0); }
+}
+.mapa-golpe { animation: mapa-golpe .45s ease-in-out; }
+
+/* Avisos de la pantalla del espectador: entran, se quedan y se van */
+@keyframes mapa-aviso {
+  0%   { opacity: 0; transform: translateY(14px) scale(.96); }
+  8%   { opacity: 1; transform: none; }
+  88%  { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-10px); }
+}
+.mapa-aviso { animation: mapa-aviso var(--dura, 4s) ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mapa-turno { animation: none; box-shadow: 0 0 0 3cqw #FFD60A; }
+  .mapa-vida-media { animation: none; background-color: rgba(214, 170, 10, .35); }
+  .mapa-vida-baja { animation: none; background-color: rgba(220, 40, 34, .42); }
+  .mapa-golpe, .mapa-aviso { animation: none; }
+}

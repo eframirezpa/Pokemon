@@ -1,0 +1,167 @@
+// El mapa con su cuadrícula y sus tokens. Se mueve con zoom y arrastre; un
+// token propio se arrastra a otra casilla, o se toca y luego se toca el
+// destino (que es como se juega en el celular).
+import { useRef, useState } from 'react'
+import { anclaDePunto, celdaDePunto, esquinaDeCelda, ocupante, seSolapan } from '../../lib/mapa'
+import { claveCampo, clavePersonaje, clavePokemon } from '../../lib/efectos'
+import { useVistaMapa } from './useVistaMapa'
+import { Cuadricula, RetratoFicha } from './piezas'
+import { urlImagen } from './utiles'
+
+const UMBRAL = 6
+
+// La clave con la que el resto de la sala nombra a cada figura (lib/efectos.js):
+// por ella se miden en pantalla el origen y el destino de un ataque
+const figDe = (f) => (f.tipo === 'campo' ? claveCampo(f.ref) : f.tipo === 'pokemon' ? clavePokemon(f.ref) : clavePersonaje(f.ref))
+
+function Token({ ficha, cal, k, seleccionado, arrastrando, punto, golpeado, tamNombre, onPointerDown, onPointerMove, onPointerUp, onPointerCancel }) {
+  // Una criatura grande ocupa de verdad sus casillas: 2×2, 3×3 o 4×4
+  const lado = cal.celda * ficha.lado
+  const pos = arrastrando && punto
+    ? { x: punto.x - lado / 2, y: punto.y - lado / 2 }
+    : esquinaDeCelda(cal, ficha.token.col, ficha.token.fila)
+  return (
+    // data-throw-target: la pokébola lanzada vuela hasta aquí (hooks/useCaptura.js)
+    <div data-token={ficha.clave} data-fig={figDe(ficha)} data-throw-target={ficha.tipo === 'campo' ? ficha.ref : undefined}
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}
+      className={`absolute ${ficha.mia ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
+      style={{
+        left: pos.x, top: pos.y, width: lado, height: lado, zIndex: arrastrando ? 30 : seleccionado ? 20 : 10, containerType: 'inline-size',
+        transition: arrastrando ? 'none' : 'left 180ms ease-out, top 180ms ease-out',
+      }}>
+      <RetratoFicha ficha={ficha} resaltado={seleccionado} golpeado={golpeado} />
+      {/* El nombre, siempre a la vista. Mide lo mismo en pantalla a cualquier zoom. */}
+      <span className="absolute left-1/2 top-full pointer-events-none whitespace-nowrap overflow-hidden text-ellipsis rounded-md bg-black/75 text-white font-semibold leading-tight"
+        style={{ transform: 'translateX(-50%)', fontSize: tamNombre / k, padding: `${1 / k}px ${5 / k}px`, marginTop: 1 / k, maxWidth: (tamNombre * 11) / k }}>
+        {ficha.nombre}
+      </span>
+    </div>
+  )
+}
+
+/**
+ * `golpeados` → claves de figura (lib/efectos.js) que se sacuden; `tamNombre` → px en pantalla del nombre.
+ * Sin fichas propias (`mia`) queda de solo mirar: zoom y arrastre del mapa.
+ */
+export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion = () => {}, onMover = () => {}, onOcupada, onVer = null, cuadricula = true, golpeados = null, tamNombre = 11, children, controles }) {
+  const [sobre, setSobre] = useState(null)       // esquina a la que iría lo que se mueve
+  const [arrastre, setArrastre] = useState(null) // { clave, punto } mientras se arrastra un token
+  const inicio = useRef(null)
+  const enMapa = fichas.filter(f => f.token)
+  const tokens = enMapa.map(f => ({ tipo: f.tipo, ref: f.ref, col: f.token.col, fila: f.token.fila, lado: f.lado }))
+  const elegida = seleccion ? fichas.find(f => f.clave === seleccion && f.mia) : null
+  const propia = enMapa.find(f => f.mia && f.tipo === 'personaje') || enMapa.find(f => f.mia) || null
+
+  /** Lleva una ficha a donde apunta `p` (píxeles de la imagen): queda centrada ahí, entera dentro del mapa */
+  const llevar = (ficha, p) => {
+    const celda = p ? anclaDePunto(mapa, p.x, p.y, ficha.lado) : null
+    if (!celda) return
+    if (ficha.token && ficha.token.col === celda.col && ficha.token.fila === celda.fila) return
+    if (ocupante(tokens, celda.col, celda.fila, ficha.clave, ficha.lado)) { onOcupada?.(); return }
+    onMover(ficha, celda.col, celda.fila)
+  }
+  const centroDe = (f) => {
+    const e = esquinaDeCelda(mapa, f.token.col, f.token.fila)
+    return { x: e.x + (mapa.celda * f.lado) / 2, y: e.y + (mapa.celda * f.lado) / 2 }
+  }
+
+  const { ref, v, zoom, verTodo, puntoDe, gestos: gestosVista } = useVistaMapa({
+    clave: mapa.id, ancho: mapa.ancho, alto: mapa.alto, celda: mapa.celda,
+    // En el celular se abre cerca de lo propio, no con el mapa entero en miniatura
+    foco: propia ? centroDe(propia) : null,
+    // Toque en el mapa con algo elegido: va a esa casilla
+    // o, sin nada elegido, tocar a alguien que no es tuyo lo muestra en grande
+    onToque: (p) => {
+      const celda = celdaDePunto(mapa, p.x, p.y)
+      if (!celda) return
+      if (elegida) { llevar(elegida, p); onSeleccion(null); return }
+      const quien = enMapa.find(f => seSolapan(celda, { ...f.token, lado: f.lado }))
+      if (quien && !quien.mia) onVer?.(quien)
+    },
+  })
+  const k = v?.k || 1
+
+  // ── Arrastrar un token propio ──
+  const alPulsar = (ficha) => (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    // Lo ajeno no se arrastra: el toque sigue al mapa, que lo muestra en grande
+    // (o avisa de que la casilla está ocupada si hay algo elegido)
+    if (!ficha.mia || (elegida && elegida.clave !== ficha.clave)) return
+    e.stopPropagation()   // que no empiece a arrastrarse el mapa
+    try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* puntero ya soltado */ }
+    inicio.current = { id: e.pointerId, clave: ficha.clave, x: e.clientX, y: e.clientY, movido: false }
+  }
+  const alMover = (e) => {
+    const i = inicio.current
+    if (!i || i.id !== e.pointerId) return
+    e.stopPropagation()
+    if (!i.movido && Math.hypot(e.clientX - i.x, e.clientY - i.y) < UMBRAL) return
+    i.movido = true
+    const punto = puntoDe(e)
+    if (!punto) return
+    setArrastre({ clave: i.clave, punto })
+    setSobre(anclaDePunto(mapa, punto.x, punto.y, fichas.find(f => f.clave === i.clave)?.lado || 1))
+  }
+  const alSoltar = (ficha, cuenta) => (e) => {
+    const i = inicio.current
+    if (!i || i.id !== e.pointerId) return
+    e.stopPropagation()
+    inicio.current = null
+    setArrastre(null); setSobre(null)
+    if (!cuenta) return
+    if (i.movido) {
+      const p = puntoDe(e)
+      if (p) llevar(ficha, p)
+      onSeleccion(null)
+    } else onSeleccion(seleccion === ficha.clave ? null : ficha.clave)
+  }
+
+  // Con algo elegido, el ratón va marcando a qué casilla iría
+  const gestos = {
+    ...gestosVista,
+    onPointerMove: (e) => {
+      gestosVista.onPointerMove(e)
+      if (elegida && e.pointerType === 'mouse' && !arrastre) {
+        const p = puntoDe(e)
+        setSobre(p ? anclaDePunto(mapa, p.x, p.y, elegida.lado) : null)
+      }
+    },
+    onPointerLeave: () => { if (!arrastre) setSobre(null) },
+  }
+
+  const quienMueve = arrastre ? fichas.find(f => f.clave === arrastre.clave) : elegida
+  const marca = sobre && quienMueve
+    ? { ...esquinaDeCelda(mapa, sobre.col, sobre.fila), lado: mapa.celda * quienMueve.lado, libre: !ocupante(tokens, sobre.col, sobre.fila, quienMueve.clave, quienMueve.lado) }
+    : null
+
+  return (
+    <div className="relative w-full h-full overflow-hidden rounded-xl bg-[#08080B] border border-separador">
+      <div ref={ref} {...gestos}
+        className={`absolute inset-0 touch-none select-none ${elegida ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}`}>
+        {v && (
+          <div className="absolute left-0 top-0 origin-top-left will-change-transform"
+            style={{ width: mapa.ancho, height: mapa.alto, transform: `translate(${v.x}px, ${v.y}px) scale(${v.k})` }}>
+            <img src={urlImagen(mapa.imagen)} alt={mapa.nombre} width={mapa.ancho} height={mapa.alto} draggable={false}
+              className="block max-w-none pointer-events-none" />
+            {cuadricula && <Cuadricula cal={mapa} k={k} />}
+            {marca && (
+              <div className="absolute pointer-events-none"
+                style={{
+                  left: marca.x, top: marca.y, width: marca.lado, height: marca.lado,
+                  background: marca.libre ? 'rgba(127,0,178,.35)' : 'rgba(255,69,58,.35)',
+                  outline: `${2 / k}px solid ${marca.libre ? '#C77DFF' : '#FF453A'}`,
+                }} />
+            )}
+            {enMapa.map(f => (
+              <Token key={f.clave} ficha={f} cal={mapa} k={k} tamNombre={tamNombre} golpeado={!!golpeados?.has(figDe(f))}
+                seleccionado={seleccion === f.clave} arrastrando={arrastre?.clave === f.clave} punto={arrastre?.punto}
+                onPointerDown={alPulsar(f)} onPointerMove={alMover} onPointerUp={alSoltar(f, true)} onPointerCancel={alSoltar(f, false)} />
+            ))}
+          </div>
+        )}
+      </div>
+      {controles?.({ zoom, verTodo })}
+      {children}
+    </div>
+  )
+}

@@ -89,6 +89,8 @@ export default function TrainerPartida() {
     return () => clearTimeout(t)
   }, [summonFx])
   const [openControl, setOpenControl] = useState(null) // 'trainer' | 'pokemon' | null (solo uno a la vez)
+  // Objetivo ya elegido al abrir el panel desde el propio objetivo ("atacar directo")
+  const [objetivoDirecto, setObjetivoDirecto] = useState(null)
   const [cargandoPanel, setCargandoPanel] = useState(null) // panel que se está pidiendo, o null
   const [charProfs, setCharProfs] = useState(null) // proficiencias del entrenador (de /full)
   const [heldOpen, setHeldOpen] = useState(false)   // popup de objetos equipados del Pokémon
@@ -340,6 +342,7 @@ export default function TrainerPartida() {
   // Cierra el control y avisa a los demás
   const closeControl = () => {
     setOpenControl(null)
+    setObjetivoDirecto(null)
     notifyParty()
   }
 
@@ -405,7 +408,10 @@ export default function TrainerPartida() {
   const hideBottomIcons = fight.active && !fight.players.some(p => String(p.id_personaje) === String(personajeId))
 
   // Lo que comparten las piezas de la sala del jugador (trainerPartida/jugadorContext.js)
-  const jugador = { id, user, personajeId, pokemonInvocado, partidaApiRef, nombrePj, charEstados, charEstadosMeta, pokeEstados, pokeEstadosMeta, pokeData, invocadoSprite, clima, isEditable, isInspirado, turnoDelPokemon, openTrainerControl, openPokemonControl, refreshRenames, setShowBelt, setShowChar, setShowEquip, setShowMochila, setShowPC, setShowPokedex, setShowInspiradoInfo, setEstadosPopup, setAvisoEditar, setPokedexListo }
+  // Atacar directo a algo del DM: abre el panel de quien ataca (el Pokémon
+  // invocado, o el entrenador si no hay) con ese objetivo ya puesto
+  const atacarA = (o) => { setObjetivoDirecto(o); (pokemonInvocado ? openPokemonControl : openTrainerControl)() }
+  const jugador = { atacarA, objetivoDirecto, id, user, personajeId, pokemonInvocado, partidaApiRef, nombrePj, charEstados, charEstadosMeta, pokeEstados, pokeEstadosMeta, pokeData, invocadoSprite, clima, isEditable, isInspirado, turnoDelPokemon, openTrainerControl, openPokemonControl, refreshRenames, setShowBelt, setShowChar, setShowEquip, setShowMochila, setShowPC, setShowPokedex, setShowInspiradoInfo, setEstadosPopup, setAvisoEditar, setPokedexListo }
 
   return (
     <JugadorContext.Provider value={jugador}>
