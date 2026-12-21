@@ -129,3 +129,20 @@ test('en su turno se marcan el entrenador y su Pokémon; en el del DM, todo lo s
   const con3 = fichasDelMapa({ party, presentes, isMaster: true, tokens: [{ tipo: 'personaje', ref: 3, col: 0, fila: 0 }], turno: { user_id: 10, personaje_id: 1 } })
   assert.deepEqual(con3.filter(f => f.enTurno).map(f => f.clave).sort(), ['personaje:1', 'pokemon:100'])
 })
+
+// ── Etapa 3: la niebla esconde lo del DM, no a la party ──
+import { sinLoTapado } from '../src/lib/mapaFichas.js'
+import { pintarCapa } from '../src/lib/mapa.js'
+
+test('bajo la niebla el jugador no ve lo del DM; a los suyos sí', () => {
+  const tokens = [
+    { tipo: 'campo', ref: 50, col: 0, fila: 0, lado: 1 }, { tipo: 'campo', ref: 51, col: 5, fila: 5, lado: 2 },
+    { tipo: 'personaje', ref: 2, col: 9, fila: 9, lado: 1 }]
+  const fs = fichasDelMapa({ party, presentes, ...campo, userId: 10, personajeId: 1, tokens })
+  const ver = (bits) => claves(sinLoTapado(fs, bits, 10)).filter(c => c.startsWith('campo') && fs.find(f => f.clave === c).token)
+  assert.deepEqual(ver(null), [])
+  assert.deepEqual(ver(pintarCapa(null, 10, 10, { col: 0, fila: 0, ancho: 1, alto: 1 }, true)), ['campo:50'])
+  // Basta una casilla revelada de las cuatro que ocupa
+  assert.deepEqual(ver(pintarCapa(null, 10, 10, { col: 6, fila: 6, ancho: 1, alto: 1 }, true)), ['campo:51'])
+  assert.ok(claves(sinLoTapado(fs, null, 10)).includes('personaje:2'))
+})

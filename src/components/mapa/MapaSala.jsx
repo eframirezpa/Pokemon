@@ -10,12 +10,12 @@
 // puede esconder para volver a verla.
 import { useContext, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Map as IconoMapa, Tv, ZoomIn, ZoomOut, Maximize, Grid3x3, PanelLeft, Layers, X, Trash2, BookOpen, CircleDot, Swords } from 'lucide-react'
+import { Map as IconoMapa, Tv, ZoomIn, ZoomOut, Maximize, Grid3x3, PanelLeft, Layers, X, Trash2, BookOpen, CircleDot, Swords, MousePointer2, Eye, EyeOff, Ban, Eraser, Ruler } from 'lucide-react'
 import { useSala } from '../partidaRoom/salaContext'
 import { JugadorContext } from '../trainerPartida/jugadorContext'
 import { enCombate, participanteEnTurno } from '../../lib/turno'
-import { casillaLibreCerca, dimensiones } from '../../lib/mapa'
-import { fichasDelMapa } from '../../lib/mapaFichas'
+import { casillaLibreCerca, dimensiones, huellaEnCapa, leerCapa } from '../../lib/mapa'
+import { fichasDelMapa, sinLoTapado } from '../../lib/mapaFichas'
 import Boton from '../ui/Boton'
 import { useMapaSala, usePartyMapa } from './useMapaSala'
 import VistaMapa from './VistaMapa'
@@ -84,7 +84,7 @@ function FichaGrande({ ficha, onCerrar, onPokedex, onPokeball, onAtacar, ballSpr
   )
 }
 
-function PanelDm({ mapa, combate, onMapas, onQuitar, onEspectador }) {
+function PanelDm({ mapa, combate, onMapas, onQuitar, onEspectador, onPintar }) {
   const { cols, filas } = mapa ? dimensiones(mapa) : {}
   return (
     <div className="shrink-0 px-4 pt-3">
@@ -102,6 +102,15 @@ function PanelDm({ mapa, combate, onMapas, onQuitar, onEspectador }) {
           <Boton tamano="sm" variante="tintado" onClick={onEspectador} title={tm('espectadorAyuda')}><Tv size={14} /> {tm('espectador')}</Boton>
           {mapa && <Boton tamano="sm" variante="peligro" onClick={onQuitar}>{tm('quitarDeMesa')}</Boton>}
         </div>
+        {/* La niebla entera de una vez; por partes se pinta con las herramientas del mapa */}
+        {mapa && (
+          <div className="flex flex-wrap items-center gap-2 mt-2 pt-2 border-t border-separador">
+            <span className="text-[12px] font-black uppercase tracking-widest text-texto-2">{tm('niebla')}</span>
+            <Boton tamano="sm" variante="tintado" onClick={() => onPintar('niebla', true)}><Eye size={14} /> {tm('revelarTodo')}</Boton>
+            <Boton tamano="sm" variante="tintado" onClick={() => onPintar('niebla', false)}><EyeOff size={14} /> {tm('taparTodo')}</Boton>
+            <Boton tamano="sm" variante="tintado" onClick={() => onPintar('zonas', false)}><Eraser size={14} /> {tm('quitarZonas')}</Boton>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -112,12 +121,13 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
     id, user, isMaster, personajeId, pokemonInvocado, presentes, invocados, activePokemons, activeNpcs,
     iniciativa, resync, onMapa, sendMapa, partyUpdatedAt, partyLocalAt,
   } = useSala()
-  const { mapa, tokens, listo, aviso, mover, quitar, poner, avisarCambio } = useMapaSala({ id, resync, onMapa, sendMapa })
+  const { mapa, tokens, niebla, zonas, regla, listo, aviso, mover, quitar, poner, avisarCambio, pintar, medir } = useMapaSala({ id, resync, onMapa, sendMapa })
+  const [herr, setHerr] = useState(null)   // DM: null (mover tokens) | 'revelar' | 'tapar' | 'zona' | 'quitarZona' | 'medir'
   const [seleccion, setSeleccion] = useState(null)
   const [cuadricula, setCuadricula] = useState(true)
   const [biblioteca, setBiblioteca] = useState(false)
   const [verMapa, setVerMapa] = useState(true)   // jugador: el mapa o la mesa de siempre
-  const [ocupada, setOcupada] = useState(0)
+  const [ocupada, setOcupada] = useState(null)   // { texto, at }: no se pudo soltar ahí
   const [viendo, setViendo] = useState(null)     // clave de la ficha ajena que se mira en grande
   const mapaId = mapa?.id ?? null
   // Solo en la sala del jugador: de ahí sale el atacar directo
@@ -147,10 +157,27 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   }, [isMaster, seleccion])
 
   const turno = participanteEnTurno(iniciativa)
-  const fichas = useMemo(() => fichasDelMapa({
+  const todas = useMemo(() => fichasDelMapa({
     party, presentes, invocados, activePokemons, activeNpcs, tokens,
     isMaster, userId: user?.user_id, personajeId, pokemonInvocado, avatarPropio: user?.avatar_face_url || null, turno,
   }), [party, presentes, invocados, activePokemons, activeNpcs, tokens, isMaster, user?.user_id, user?.avatar_face_url, personajeId, pokemonInvocado, turno])
+
+  // Niebla y zonas, ya en bits. El jugador no ve lo del DM que esté en lo tapado
+  // ni puede soltar lo suyo ahí (las zonas prohibidas se las frena el servidor).
+  const { cols: colsMapa = 0, filas: filasMapa = 0 } = mapa ? dimensiones(mapa) : {}
+  const bitsNiebla = useMemo(() => leerCapa(niebla, colsMapa, filasMapa), [niebla, colsMapa, filasMapa])
+  const bitsZonas = useMemo(() => leerCapa(zonas, colsMapa, filasMapa), [zonas, colsMapa, filasMapa])
+  const fichas = useMemo(() => (isMaster ? todas : sinLoTapado(todas, bitsNiebla, colsMapa)), [isMaster, todas, bitsNiebla, colsMapa])
+  const vedada = isMaster ? null
+    : (col, fila, lado) => (huellaEnCapa(bitsNiebla, colsMapa, col, fila, lado, true) ? null : tm('sinRevelar'))
+  const HERRAMIENTAS = {
+    revelar:    { tipo: 'rect', color: '#30D158', onRect: r => pintar('niebla', true, r) },
+    tapar:      { tipo: 'rect', color: '#8E8E93', onRect: r => pintar('niebla', false, r) },
+    zona:       { tipo: 'rect', color: '#FF453A', onRect: r => pintar('zonas', true, r) },
+    quitarZona: { tipo: 'rect', color: '#FF9F0A', onRect: r => pintar('zonas', false, r) },
+    medir:      { tipo: 'regla', onRegla: medir },
+  }
+  const herramienta = isMaster && herr ? HERRAMIENTAS[herr] : null
 
   const elegida = fichas.find(f => f.clave === seleccion && f.mia) || null
   const bandeja = fichas.filter(f => f.mia && !f.token)
@@ -160,7 +187,7 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   // Avisos cortos: lo que rechazó el servidor, o una casilla ocupada
   const [cartel, setCartel] = useState(null)
   useEffect(() => { if (aviso) setCartel({ texto: aviso.texto, at: aviso.at }) }, [aviso])
-  useEffect(() => { if (ocupada) setCartel({ texto: tm('casillaOcupada'), at: ocupada }) }, [ocupada])
+  useEffect(() => { if (ocupada) setCartel(ocupada) }, [ocupada])
   useEffect(() => {
     if (!cartel) return
     const t = setTimeout(() => setCartel(null), 2200)
@@ -175,7 +202,7 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   }
 
   const panel = isMaster && huecoPanel && listo
-    ? createPortal(<PanelDm mapa={mapa} combate={combate} onMapas={() => setBiblioteca(true)} onQuitar={() => poner(null)}
+    ? createPortal(<PanelDm mapa={mapa} combate={combate} onMapas={() => setBiblioteca(true)} onQuitar={() => poner(null)} onPintar={pintar}
       onEspectador={() => window.open(`/master-partida/${id}/tv`, '_blank', 'noopener')} />, huecoPanel)
     : null
   // Al body: sin mapa en la mesa esta pieza vive en un hueco escondido
@@ -188,7 +215,9 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   const vista = (
     <VistaMapa mapa={mapa} fichas={fichas} seleccion={seleccion} onSeleccion={setSeleccion} cuadricula={cuadricula}
       golpeados={golpeados}
-      onMover={(f, col, fila) => mover(f.tipo, f.ref, col, fila, f.lado)} onOcupada={() => setOcupada(Date.now())} onVer={f => setViendo(f.clave)}
+      onMover={(f, col, fila) => mover(f.tipo, f.ref, col, fila, f.lado)} onOcupada={(texto) => setOcupada({ texto: texto || tm('casillaOcupada'), at: Date.now() })}
+      niebla={bitsNiebla} velo={isMaster ? 'parcial' : 'total'} zonas={isMaster ? bitsZonas : null} vedada={vedada}
+      regla={regla} herramienta={herramienta} onVer={f => setViendo(f.clave)}
       controles={(v) => (
         <div className="absolute left-2 top-2 right-2 flex items-start justify-between gap-2 pointer-events-none">
           <div className={`${BARRA} pointer-events-auto`}>
@@ -199,6 +228,16 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
             <BotonMapa title={tm('acercar')} onClick={() => v.zoom(1.3)}><ZoomIn size={16} /></BotonMapa>
             <BotonMapa title={tm('verTodo')} onClick={v.verTodo}><Maximize size={16} /></BotonMapa>
             <BotonMapa title={tm('cuadricula')} activo={cuadricula} aria-pressed={cuadricula} onClick={() => setCuadricula(c => !c)}><Grid3x3 size={16} /></BotonMapa>
+            {/* DM: qué hace el arrastre sobre el mapa */}
+            {isMaster && (
+              <span className="flex items-center gap-0.5 ml-1 pl-1 border-l border-separador" title={tm('herrPista')}>
+                {[[null, 'herrMover', MousePointer2], ['revelar', 'herrRevelar', Eye], ['tapar', 'herrTapar', EyeOff],
+                  ['zona', 'herrZona', Ban], ['quitarZona', 'herrQuitarZona', Eraser], ['medir', 'herrMedir', Ruler]].map(([clave, texto, Icono]) => (
+                  <BotonMapa key={texto} title={tm(texto)} activo={herr === clave} aria-pressed={herr === clave}
+                    onClick={() => { setHerr(clave); setSeleccion(null) }}><Icono size={16} /></BotonMapa>
+                ))}
+              </span>
+            )}
           </div>
           <div className={`${BARRA} pointer-events-auto max-w-[55%]`}>
             <span className="hidden sm:inline px-2 text-[13px] font-bold truncate">{mapa.nombre}</span>

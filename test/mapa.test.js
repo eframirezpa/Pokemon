@@ -159,3 +159,25 @@ test('la casilla libre más cercana cuenta con el tamaño del que llega', () => 
   const libre = casillaLibreCerca(cal, ts, 5, 5, 2)
   assert.ok(libre && !ocupante(ts, libre.col, libre.fila, null, 2) && cabe(cal, libre.col, libre.fila, 2))
 })
+
+// ── Etapa 3: capas por casilla (niebla y zonas) ──
+import { leerCapa, escribirCapa, enCapa, capaEntera, pintarCapa, huellaEnCapa, rectDeCeldas } from '../src/lib/mapa.js'
+
+test('una capa se pinta por rectángulos y va y vuelve de base64', () => {
+  const bits = pintarCapa(null, 5, 3, { col: 1, fila: 1, ancho: 2, alto: 5 }, true)
+  assert.ok(enCapa(bits, 5, 1, 1) && enCapa(bits, 5, 2, 2) && !enCapa(bits, 5, 0, 1) && !enCapa(bits, 5, 3, 1))
+  assert.deepEqual([...leerCapa(escribirCapa(bits), 5, 3)], [...bits])
+  // El mismo formato que guarda el servidor (Buffer → base64)
+  assert.equal(escribirCapa(bits), Buffer.from(bits).toString('base64'))
+  assert.equal(escribirCapa(pintarCapa(bits, 5, 3, { col: 0, fila: 0, ancho: 5, alto: 3 }, false)), null)
+  assert.equal(leerCapa(escribirCapa(capaEntera(5, 3, true)), 10, 10), null)
+  assert.equal(leerCapa('%%%', 5, 3), null)
+  assert.equal(enCapa(null, 5, 0, 0), false)
+})
+
+test('huella de un token en una capa y rectángulo entre dos casillas', () => {
+  const bits = pintarCapa(null, 6, 6, { col: 0, fila: 0, ancho: 3, alto: 3 }, true)
+  assert.ok(huellaEnCapa(bits, 6, 1, 1, 2, true) && !huellaEnCapa(bits, 6, 2, 2, 2, true))
+  assert.ok(huellaEnCapa(bits, 6, 2, 2, 2, false) && !huellaEnCapa(bits, 6, 3, 3, 2, false))
+  assert.deepEqual(rectDeCeldas({ col: 5, fila: 1 }, { col: 2, fila: 4 }), { col: 2, fila: 1, ancho: 4, alto: 4 })
+})

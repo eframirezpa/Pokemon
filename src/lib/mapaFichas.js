@@ -3,7 +3,7 @@
 // uno, el campo del DM) con las posiciones guardadas.
 //
 // Sin nada del navegador: se prueba con node --test.
-import { claveToken, ladoDeTalla } from './mapa.js'
+import { claveToken, ladoDeTalla, huellaEnCapa } from './mapa.js'
 import { clavesEstados } from './estados.js'
 import { colorJugador } from './actorTurno.js'
 import { siluetaDe } from './siluetas.js'
@@ -120,3 +120,11 @@ export function fichasDelMapa({
   }
   return out
 }
+
+/**
+ * Lo que ve un jugador con niebla: de lo del DM, solo lo que pisa alguna
+ * casilla revelada. Los entrenadores y sus Pokémon se ven siempre (la party
+ * sabe dónde está cada uno). `niebla` son los bits de lo revelado (null = todo tapado).
+ */
+export const sinLoTapado = (fichas, niebla, cols) => fichas.filter(f =>
+  f.tipo !== 'campo' || !f.token || huellaEnCapa(niebla, cols, f.token.col, f.token.fila, f.lado, false))

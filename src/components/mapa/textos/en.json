@@ -71,5 +71,17 @@
     "mensajeDm": "Message from the DM",
     "exploracion": "Exploration"
   },
-  "atacar": "Attack"
+  "atacar": "Attack",
+  "herrMover": "Move tokens",
+  "herrRevelar": "Reveal fog",
+  "herrTapar": "Cover with fog",
+  "herrZona": "Mark forbidden zone",
+  "herrQuitarZona": "Remove forbidden zone",
+  "herrMedir": "Measure distance",
+  "herrPista": "Drag over the map. Hold Shift to pan the map instead.",
+  "niebla": "Fog",
+  "revelarTodo": "Reveal all",
+  "taparTodo": "Cover all",
+  "quitarZonas": "Clear zones",
+  "sinRevelar": "That part of the map has not been revealed yet"
 }

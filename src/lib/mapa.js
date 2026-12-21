@@ -133,6 +133,71 @@ export const casillaLibreCerca = (cal, tokens, col, fila, lado = 1) => {
   return null
 }
 
+// ── Capas por casilla (niebla, zonas prohibidas) ──
+// Un bit por casilla, fila a fila, en base64: igual que back/src/lib/mapa.js.
+// `bits` es un Uint8Array o null (capa vacía: ningún bit puesto).
+
+const bytesDeCapa = (cols, filas) => Math.ceil((cols * filas) / 8)
+
+/** De base64 a bits; null si no hay nada o no es de este tamaño de tablero */
+export const leerCapa = (b64, cols, filas) => {
+  if (typeof b64 !== 'string' || !b64) return null
+  let s
+  try { s = atob(b64) } catch { return null }
+  if (s.length !== bytesDeCapa(cols, filas)) return null
+  const bits = new Uint8Array(s.length)
+  for (let i = 0; i < s.length; i++) bits[i] = s.charCodeAt(i)
+  return bits
+}
+
+export const escribirCapa = (bits) => {
+  if (!bits || !bits.some(b => b !== 0)) return null
+  let s = ''
+  for (let i = 0; i < bits.length; i++) s += String.fromCharCode(bits[i])
+  return btoa(s)
+}
+
+export const enCapa = (bits, cols, col, fila) => {
+  if (!bits) return false
+  const i = fila * cols + col
+  return ((bits[i >> 3] >> (i & 7)) & 1) === 1
+}
+
+export const capaEntera = (cols, filas, valor) => {
+  const bits = new Uint8Array(bytesDeCapa(cols, filas))
+  if (valor) for (let i = 0; i < cols * filas; i++) bits[i >> 3] |= 1 << (i & 7)
+  return bits
+}
+
+/** Copia de la capa con un rectángulo { col, fila, ancho, alto } puesto a `valor` */
+export const pintarCapa = (bits, cols, filas, rect, valor) => {
+  const out = bits ? Uint8Array.from(bits) : new Uint8Array(bytesDeCapa(cols, filas))
+  const c0 = Math.max(0, rect.col), f0 = Math.max(0, rect.fila)
+  const c1 = Math.min(cols, rect.col + rect.ancho), f1 = Math.min(filas, rect.fila + rect.alto)
+  for (let f = f0; f < f1; f++) for (let c = c0; c < c1; c++) {
+    const i = f * cols + c
+    if (valor) out[i >> 3] |= 1 << (i & 7)
+    else out[i >> 3] &= ~(1 << (i & 7))
+  }
+  return out
+}
+
+/** De las casillas que ocupa un token: ¿tienen todas el bit puesto? (`todas`) ¿o alguna? */
+export const huellaEnCapa = (bits, cols, col, fila, lado, todas) => {
+  let alguna = false, toda = true
+  for (let f = fila; f < fila + lado; f++) for (let c = col; c < col + lado; c++) {
+    if (enCapa(bits, cols, c, f)) alguna = true
+    else toda = false
+  }
+  return todas ? toda : alguna
+}
+
+/** El rectángulo de casillas entre dos esquinas cualesquiera */
+export const rectDeCeldas = (a, b) => ({
+  col: Math.min(a.col, b.col), fila: Math.min(a.fila, b.fila),
+  ancho: Math.abs(a.col - b.col) + 1, alto: Math.abs(a.fila - b.fila) + 1,
+})
+
 // ── Vista: zoom y arrastre. { x, y, k }: la imagen se dibuja en (x, y) a escala k ──
 
 export const ZOOM_MAX = 4

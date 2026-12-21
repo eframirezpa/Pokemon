@@ -1,6 +1,6 @@
 // Piezas que comparten la vista del mapa y el editor de cuadrícula.
-import { useId } from 'react'
-import { dimensiones } from '../../lib/mapa'
+import { useEffect, useId, useRef } from 'react'
+import { dimensiones, distanciaFt, enCapa, esquinaDeCelda } from '../../lib/mapa'
 import { hpColor } from '../../lib/partidaShared'
 import { ESTADOS } from '../../lib/estados'
 import './mapa.css'
@@ -103,5 +103,64 @@ export function EstadosFicha({ ficha, className = '' }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+/**
+ * Una capa por casilla pintada sobre el mapa: la niebla (se pintan las casillas
+ * SIN bit: lo no revelado) o las zonas prohibidas (las que lo tienen).
+ * Es un canvas de un píxel por casilla estirado sobre la cuadrícula: da igual
+ * que el mapa tenga 600 casillas o 160 000.
+ *
+ * `borde` añade un anillo de una casilla alrededor que copia a su vecina: tapa
+ * también las casillas cortadas del borde de la imagen, que no son del tablero.
+ */
+export function CapaCasillas({ cal, bits, vacias = false, rgba, borde = false }) {
+  const ref = useRef(null)
+  const { cols, filas } = dimensiones(cal)
+  const m = borde ? 1 : 0
+  const [r, g, b, a] = rgba
+  useEffect(() => {
+    const cv = ref.current
+    if (!cv || !cols || !filas) return
+    const w = cols + 2 * m, h = filas + 2 * m
+    cv.width = w; cv.height = h
+    const ctx = cv.getContext('2d')
+    const img = ctx.createImageData(w, h)
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const c = Math.min(cols - 1, Math.max(0, x - m)), f = Math.min(filas - 1, Math.max(0, y - m))
+      if (enCapa(bits, cols, c, f) === vacias) continue
+      const i = (y * w + x) * 4
+      img.data[i] = r; img.data[i + 1] = g; img.data[i + 2] = b; img.data[i + 3] = a
+    }
+    ctx.putImageData(img, 0, 0)
+  }, [bits, cols, filas, m, vacias, r, g, b, a])
+  const c = cal.celda
+  return (
+    <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden>
+      <canvas ref={ref} className="absolute max-w-none"
+        style={{ left: (cal.offsetX || 0) - m * c, top: (cal.offsetY || 0) - m * c, width: (cols + 2 * m) * c, height: (filas + 2 * m) * c, imageRendering: 'pixelated' }} />
+    </div>
+  )
+}
+
+/** La regla de medir: una línea de centro a centro de casilla con los pies que hay (la diagonal cuenta como un paso) */
+export function Regla({ cal, a, b, k = 1 }) {
+  const centro = (p) => { const e = esquinaDeCelda(cal, p.col, p.fila); return { x: e.x + cal.celda / 2, y: e.y + cal.celda / 2 } }
+  const p = centro(a), q = centro(b)
+  const px = 1 / (k || 1)
+  return (
+    <>
+      <svg width={cal.ancho} height={cal.alto} className="absolute left-0 top-0 pointer-events-none overflow-visible" aria-hidden>
+        <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="#000" strokeOpacity="0.7" strokeWidth={px * 7} strokeLinecap="round" />
+        <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="#FFD60A" strokeWidth={px * 3} strokeLinecap="round" strokeDasharray={`${px * 10} ${px * 7}`} />
+        <circle cx={p.x} cy={p.y} r={px * 6} fill="#FFD60A" stroke="#000" strokeWidth={px * 2} />
+        <circle cx={q.x} cy={q.y} r={px * 6} fill="#FFD60A" stroke="#000" strokeWidth={px * 2} />
+      </svg>
+      <span className="absolute pointer-events-none whitespace-nowrap rounded-lg bg-black/85 text-[#FFD60A] font-black tabular-nums"
+        style={{ left: q.x, top: q.y, transform: `translate(${14 * px}px, ${-34 * px}px)`, fontSize: 18 * px, padding: `${2 * px}px ${8 * px}px`, zIndex: 40 }}>
+        {distanciaFt(a, b, cal.ftCelda || 5)} ft
+      </span>
+    </>
   )
 }

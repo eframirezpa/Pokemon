@@ -71,5 +71,17 @@
     "mensajeDm": "Mensaje del DM",
     "exploracion": "Exploración"
   },
-  "atacar": "Atacar"
+  "atacar": "Atacar",
+  "herrMover": "Mover tokens",
+  "herrRevelar": "Revelar niebla",
+  "herrTapar": "Tapar con niebla",
+  "herrZona": "Marcar zona prohibida",
+  "herrQuitarZona": "Quitar zona prohibida",
+  "herrMedir": "Medir distancia",
+  "herrPista": "Arrastra sobre el mapa. Con Mayús, el arrastre mueve el mapa.",
+  "niebla": "Niebla",
+  "revelarTodo": "Revelar todo",
+  "taparTodo": "Tapar todo",
+  "quitarZonas": "Quitar zonas",
+  "sinRevelar": "Esa parte del mapa aún no está revelada"
 }

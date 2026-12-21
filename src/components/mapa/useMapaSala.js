@@ -3,11 +3,14 @@
 // iniciativa o el clima). Al entrar o reconectar se relee.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api'
-import { conToken, sinToken } from '../../lib/mapa'
+import { capaEntera, conToken, dimensiones, escribirCapa, leerCapa, pintarCapa, sinToken } from '../../lib/mapa'
 import { tm } from './textos'
 
 export function useMapaSala({ id, resync, onMapa, sendMapa }) {
-  const [estado, setEstado] = useState({ mapa: null, tokens: [], listo: false })
+  // niebla y zonas van como llegan (base64 o null); zonas solo le llega al DM
+  const [estado, setEstado] = useState({ mapa: null, tokens: [], niebla: null, zonas: null, listo: false })
+  // La medida que el DM está tomando: { a, b } casillas. No se guarda: pasa y se va
+  const [regla, setRegla] = useState(null)
   const [aviso, setAviso] = useState(null)   // { texto, at }
   const mapaId = estado.mapa?.id ?? null
   const mapaIdRef = useRef(null)
@@ -18,7 +21,7 @@ export function useMapaSala({ id, resync, onMapa, sendMapa }) {
       const res = await apiFetch(`/partida/${id}/mapa`)
       if (!res.ok) return
       const d = await res.json()
-      setEstado({ mapa: d.mapa ?? null, tokens: d.tokens || [], listo: true })
+      setEstado({ mapa: d.mapa ?? null, tokens: d.tokens || [], niebla: d.niebla ?? null, zonas: d.zonas ?? null, listo: true })
     } catch { /* sin red: se relee al volver (resync) */ }
   }, [id])
 
@@ -31,6 +34,9 @@ export function useMapaSala({ id, resync, onMapa, sendMapa }) {
     if (p?.mapa == null || p.mapa !== mapaIdRef.current) return
     if (p.t === 'token' && p.token) setEstado(e => ({ ...e, tokens: conToken(e.tokens, p.token) }))
     else if (p.t === 'quita') setEstado(e => ({ ...e, tokens: sinToken(e.tokens, p.tipo, p.ref) }))
+    // Solo la niebla viaja por el canal: las zonas prohibidas no salen de la pantalla del DM
+    else if (p.t === 'capa' && p.capa === 'niebla') setEstado(e => ({ ...e, niebla: p.datos ?? null }))
+    else if (p.t === 'regla') setRegla(p.a && p.b ? { a: p.a, b: p.b } : null)
   }), [onMapa, cargar])
 
   const fallo = async (res) => {
@@ -72,7 +78,7 @@ export function useMapaSala({ id, resync, onMapa, sendMapa }) {
       const res = await apiFetch(`/partida/${id}/mapa/activo`, { method: 'PATCH', body: JSON.stringify({ id_mapa }) })
       if (!res.ok) return false
       const d = await res.json()
-      setEstado({ mapa: d.mapa ?? null, tokens: d.tokens || [], listo: true })
+      setEstado({ mapa: d.mapa ?? null, tokens: d.tokens || [], niebla: d.niebla ?? null, zonas: d.zonas ?? null, listo: true })
       sendMapa({ t: 'recargar' })
       return true
     } catch { return false }
@@ -81,7 +87,45 @@ export function useMapaSala({ id, resync, onMapa, sendMapa }) {
   /** DM: cambió algo del mapa puesto (cuadrícula, borrado): todos lo releen */
   const avisarCambio = useCallback(() => { sendMapa({ t: 'recargar' }); return cargar() }, [sendMapa, cargar])
 
-  return { ...estado, aviso, mover, quitar, poner, avisarCambio }
+  // Si el DM se desconecta a media medida, la regla no se queda colgada en las demás pantallas
+  useEffect(() => {
+    if (!regla) return
+    const t = setTimeout(() => setRegla(null), 20000)
+    return () => clearTimeout(t)
+  }, [regla])
+  useEffect(() => { setRegla(null) }, [mapaId])
+
+  /**
+   * DM: pinta una capa. `capa` 'niebla' (valor true = revelar) o 'zonas' (true = prohibir);
+   * `rect` { col, fila, ancho, alto }, o sin él la capa entera. Se ve de inmediato y lo confirma el servidor.
+   */
+  const pintar = useCallback(async (capa, valor, rect = null) => {
+    const m = mapaIdRef.current
+    if (m == null) return
+    setEstado(e => {
+      if (!e.mapa) return e
+      const { cols, filas } = dimensiones(e.mapa)
+      const bits = rect ? pintarCapa(leerCapa(e[capa], cols, filas), cols, filas, rect, valor) : capaEntera(cols, filas, valor)
+      return { ...e, [capa]: escribirCapa(bits) }
+    })
+    try {
+      const res = await apiFetch(`/partida/${id}/mapa/capa`, { method: 'PUT', body: JSON.stringify(rect ? { capa, valor, rect } : { capa, valor, todo: true }) })
+      if (!res.ok) return fallo(res)
+      const d = await res.json()
+      if (d.mapa !== mapaIdRef.current) return
+      setEstado(e => ({ ...e, [capa]: d.datos ?? null }))
+      if (capa === 'niebla') sendMapa({ t: 'capa', mapa: m, capa, datos: d.datos ?? null })
+    } catch { cargar() }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- fallo solo usa cargar y setAviso
+  }, [id, sendMapa, cargar])
+
+  /** DM: lo que va midiendo ({ a, b } casillas, o null al soltar) se ve en todas las pantallas */
+  const medir = useCallback((r) => {
+    const m = mapaIdRef.current
+    if (m != null) sendMapa(r ? { t: 'regla', mapa: m, a: r.a, b: r.b } : { t: 'regla', mapa: m })
+  }, [sendMapa])
+
+  return { ...estado, regla, aviso, mover, quitar, poner, avisarCambio, pintar, medir }
 }
 
 /** Nombres, caras, vida y estados de la party, que la sala ya sabe pedir. Se relee cuando alguien avisa de un cambio. */

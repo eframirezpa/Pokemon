@@ -2,10 +2,10 @@
 // token propio se arrastra a otra casilla, o se toca y luego se toca el
 // destino (que es como se juega en el celular).
 import { useRef, useState } from 'react'
-import { anclaDePunto, celdaDePunto, esquinaDeCelda, ocupante, seSolapan } from '../../lib/mapa'
+import { anclaDePunto, celdaDePunto, esquinaDeCelda, ocupante, rectDeCeldas, seSolapan } from '../../lib/mapa'
 import { claveCampo, clavePersonaje, clavePokemon } from '../../lib/efectos'
 import { useVistaMapa } from './useVistaMapa'
-import { Cuadricula, RetratoFicha } from './piezas'
+import { CapaCasillas, Cuadricula, Regla, RetratoFicha } from './piezas'
 import { urlImagen } from './utiles'
 
 const UMBRAL = 6
@@ -42,11 +42,22 @@ function Token({ ficha, cal, k, seleccionado, arrastrando, punto, golpeado, tamN
 /**
  * `golpeados` → claves de figura (lib/efectos.js) que se sacuden; `tamNombre` → px en pantalla del nombre.
  * Sin fichas propias (`mia`) queda de solo mirar: zoom y arrastre del mapa.
+ *
+ * Etapa 3:
+ *   niebla      → undefined: sin niebla. Si no, los bits de lo revelado (null = todo tapado)
+ *   velo        → 'total' (jugador y espectador: no se ve nada debajo) o 'parcial' (el DM la ve traslúcida)
+ *   zonas       → bits de las casillas prohibidas (solo el DM las recibe)
+ *   vedada      → (col, fila, lado) => texto si quien mira no puede ponerse ahí (o null)
+ *   regla       → { a, b } casillas: la medida que se está tomando, para todas las pantallas
+ *   herramienta → el DM pinta en vez de mover: { tipo: 'rect', color, onRect(rect) } o
+ *                 { tipo: 'regla', onRegla({ a, b } | null) }. Con Mayús el arrastre mueve el mapa.
  */
-export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion = () => {}, onMover = () => {}, onOcupada, onVer = null, cuadricula = true, golpeados = null, tamNombre = 11, children, controles }) {
+export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion = () => {}, onMover = () => {}, onOcupada, onVer = null, cuadricula = true, golpeados = null, tamNombre = 11, niebla, velo = 'total', zonas = null, vedada = null, regla = null, herramienta = null, children, controles }) {
   const [sobre, setSobre] = useState(null)       // esquina a la que iría lo que se mueve
   const [arrastre, setArrastre] = useState(null) // { clave, punto } mientras se arrastra un token
   const inicio = useRef(null)
+  const [trazo, setTrazo] = useState(null)       // { a, b } casillas mientras el DM pinta o mide
+  const trazando = useRef(null)
   const enMapa = fichas.filter(f => f.token)
   const tokens = enMapa.map(f => ({ tipo: f.tipo, ref: f.ref, col: f.token.col, fila: f.token.fila, lado: f.lado }))
   const elegida = seleccion ? fichas.find(f => f.clave === seleccion && f.mia) : null
@@ -58,6 +69,8 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
     if (!celda) return
     if (ficha.token && ficha.token.col === celda.col && ficha.token.fila === celda.fila) return
     if (ocupante(tokens, celda.col, celda.fila, ficha.clave, ficha.lado)) { onOcupada?.(); return }
+    const veto = vedada?.(celda.col, celda.fila, ficha.lado)
+    if (veto) { onOcupada?.(veto); return }
     onMover(ficha, celda.col, celda.fila)
   }
   const centroDe = (f) => {
@@ -74,6 +87,7 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
     onToque: (p) => {
       const celda = celdaDePunto(mapa, p.x, p.y)
       if (!celda) return
+      if (herramienta) return
       if (elegida) { llevar(elegida, p); onSeleccion(null); return }
       const quien = enMapa.find(f => seSolapan(celda, { ...f.token, lado: f.lado }))
       if (quien && !quien.mia) onVer?.(quien)
@@ -83,6 +97,8 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
 
   // ── Arrastrar un token propio ──
   const alPulsar = (ficha) => (e) => {
+    // Con una herramienta en la mano el DM pinta también por encima de los tokens
+    if (herramienta && !e.shiftKey) return
     if (e.pointerType === 'mouse' && e.button !== 0) return
     // Lo ajeno no se arrastra: el toque sigue al mapa, que lo muestra en grande
     // (o avisa de que la casilla está ocupada si hay algo elegido)
@@ -117,9 +133,42 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
   }
 
   // Con algo elegido, el ratón va marcando a qué casilla iría
+  // Con una herramienta, el arrastre pinta un rectángulo de casillas o mide
+  // (Mayús lo deja en lo de siempre: mover el mapa)
+  const celdaDe = (e) => { const p = puntoDe(e); return p ? celdaDePunto(mapa, p.x, p.y) : null }
   const gestos = {
     ...gestosVista,
+    onPointerDown: (e) => {
+      const celda = herramienta && !e.shiftKey && !(e.pointerType === 'mouse' && e.button !== 0) ? celdaDe(e) : null
+      if (!celda) { gestosVista.onPointerDown(e); return }
+      try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* puntero ya soltado */ }
+      trazando.current = { id: e.pointerId, a: celda, b: celda }
+      setTrazo({ a: celda, b: celda })
+      if (herramienta.tipo === 'regla') herramienta.onRegla?.({ a: celda, b: celda })
+    },
+    onPointerUp: (e) => {
+      const t = trazando.current
+      if (!t || t.id !== e.pointerId) { gestosVista.onPointerUp(e); return }
+      trazando.current = null; setTrazo(null)
+      if (herramienta?.tipo === 'regla') herramienta.onRegla?.(null)
+      else herramienta?.onRect?.(rectDeCeldas(t.a, t.b))
+    },
+    onPointerCancel: (e) => {
+      const t = trazando.current
+      if (!t || t.id !== e.pointerId) { gestosVista.onPointerCancel(e); return }
+      trazando.current = null; setTrazo(null)
+      if (herramienta?.tipo === 'regla') herramienta.onRegla?.(null)
+    },
     onPointerMove: (e) => {
+      const t = trazando.current
+      if (t && t.id === e.pointerId) {
+        const celda = celdaDe(e)
+        if (!celda || (celda.col === t.b.col && celda.fila === t.b.fila)) return
+        t.b = celda
+        setTrazo({ a: t.a, b: celda })
+        if (herramienta?.tipo === 'regla') herramienta.onRegla?.({ a: t.a, b: celda })
+        return
+      }
       gestosVista.onPointerMove(e)
       if (elegida && e.pointerType === 'mouse' && !arrastre) {
         const p = puntoDe(e)
@@ -131,19 +180,33 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
 
   const quienMueve = arrastre ? fichas.find(f => f.clave === arrastre.clave) : elegida
   const marca = sobre && quienMueve
-    ? { ...esquinaDeCelda(mapa, sobre.col, sobre.fila), lado: mapa.celda * quienMueve.lado, libre: !ocupante(tokens, sobre.col, sobre.fila, quienMueve.clave, quienMueve.lado) }
+    ? { ...esquinaDeCelda(mapa, sobre.col, sobre.fila), lado: mapa.celda * quienMueve.lado, libre: !ocupante(tokens, sobre.col, sobre.fila, quienMueve.clave, quienMueve.lado) && !vedada?.(sobre.col, sobre.fila, quienMueve.lado) }
     : null
+
+  const rectTrazo = trazo && herramienta?.tipo === 'rect' ? rectDeCeldas(trazo.a, trazo.b) : null
+  const medida = trazo && herramienta?.tipo === 'regla' ? trazo : regla
 
   return (
     <div className="relative w-full h-full overflow-hidden rounded-xl bg-[#08080B] border border-separador">
       <div ref={ref} {...gestos}
-        className={`absolute inset-0 touch-none select-none ${elegida ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}`}>
+        className={`absolute inset-0 touch-none select-none ${elegida || herramienta ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}`}>
         {v && (
           <div className="absolute left-0 top-0 origin-top-left will-change-transform"
             style={{ width: mapa.ancho, height: mapa.alto, transform: `translate(${v.x}px, ${v.y}px) scale(${v.k})` }}>
             <img src={urlImagen(mapa.imagen)} alt={mapa.nombre} width={mapa.ancho} height={mapa.alto} draggable={false}
               className="block max-w-none pointer-events-none" />
             {cuadricula && <Cuadricula cal={mapa} k={k} />}
+            {zonas && <CapaCasillas cal={mapa} bits={zonas} rgba={[255, 69, 58, 105]} />}
+            {/* La niebla va debajo de los tokens: el propio se ve aunque esté en lo tapado */}
+            {niebla !== undefined && <CapaCasillas cal={mapa} bits={niebla} vacias borde rgba={velo === 'total' ? [8, 8, 11, 255] : [8, 8, 11, 150]} />}
+            {rectTrazo && (
+              <div className="absolute pointer-events-none"
+                style={{
+                  ...(({ x, y }) => ({ left: x, top: y }))(esquinaDeCelda(mapa, rectTrazo.col, rectTrazo.fila)),
+                  width: rectTrazo.ancho * mapa.celda, height: rectTrazo.alto * mapa.celda,
+                  background: `${herramienta.color}44`, outline: `${2 / k}px solid ${herramienta.color}`, zIndex: 35,
+                }} />
+            )}
             {marca && (
               <div className="absolute pointer-events-none"
                 style={{
@@ -157,6 +220,7 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
                 seleccionado={seleccion === f.clave} arrastrando={arrastre?.clave === f.clave} punto={arrastre?.punto}
                 onPointerDown={alPulsar(f)} onPointerMove={alMover} onPointerUp={alSoltar(f, true)} onPointerCancel={alSoltar(f, false)} />
             ))}
+            {medida && <Regla cal={mapa} a={medida.a} b={medida.b} k={k} />}
           </div>
         )}
       </div>
