@@ -3,11 +3,10 @@ import i18next from 'i18next'
 import Hoja from '../ui/Hoja'
 import Boton from '../ui/Boton'
 import LoteArea from './LoteArea'
+import DanoMoveModal from '../DanoMoveModal'
 import { useObjetivosDm } from '../../hooks/useObjetivosDm'
 import { loteDeZona, desventajaPorLluvia } from '../../lib/zonasMapa'
 import { ponerEstadoAParty, ponerEstadoACampo } from '../../lib/estadoAObjetivo'
-import { tirarDanoLote } from '../../lib/loteArea'
-import { dadosPorNivel, parseDados } from '../../lib/danoMove'
 import { apiFetch } from '../../api'
 import { ajusteDanoClima } from '../../lib/clima'
 
@@ -103,14 +102,10 @@ export default function ZonaResolver({ partidaId, pedido, presentes = [], invoca
 /** Una zona que cura (Grassy Terrain, Lunar Blessing): cada quien con su tirada, que el DM puede cambiar antes de aplicar */
 function CuraZona({ zona, move, regla, ficha, motivo, nivel, mod, o, ent, npc, cargarObjetivo, onHpPokemon, onHpNpc, onAnunciar, onAplicado, onCerrar }) {
   // Lunar Blessing: sus dados + el «Move» de quien la lanzó. Grassy Terrain: la proficiencia de quien se cura
-  const [cantidad, setCantidad] = useState(() => {
-    if (regla.prof) return null
-    const dados = parseDados(dadosPorNivel(move, nivel))
-    return tirarDanoLote(move, nivel, dados, { modMove: mod }).total
-  })
+  const [cantidad, setCantidad] = useState(null)
   const [aplicando, setAplicando] = useState(false)
   // La ficha de quien se cura: su vida máxima (para no pasarse) y su proficiencia
-  const [tope, setTope] = useState(null)
+  const [topeLeido, setTope] = useState(null)
   useEffect(() => {
     let vigente = true
     const poner = (n) => { if (vigente && regla.prof) setCantidad(Number(n) || 2) }
@@ -122,10 +117,13 @@ function CuraZona({ zona, move, regla, ficha, motivo, nivel, mod, o, ent, npc, c
   // eslint-disable-next-line react-hooks/exhaustive-deps -- una sola vez, al abrir
   }, [])
   const n = Math.max(0, Math.floor(Number(cantidad) || 0))
-  const aplicar = async () => {
-    if (aplicando || !n) return
+  const aplicar = async (total = n) => {
+    const n = Math.max(0, Math.floor(Number(total) || 0))   // (la de la ventana de dados llega aquí)
+    if (aplicando || !n) return onCerrar()
     setAplicando(true)
     if (o) {
+      // el máximo de vida, por si la ficha aún no había llegado
+      const tope = topeLeido ?? await cargarObjetivo(o).then(f => Number(f.hpMax) || null).catch(() => null)
       const url = o.tipo === 'trainer' ? `/personaje/${o.id_personaje}/combate` : `/personaje/${o.id_personaje}/pokemon/${o.id_personaje_pokemon}/combate`
       const ok = await apiFetch(url, { method: 'PATCH', body: JSON.stringify(tope ? { delta_hp: n, tope_hp: tope } : { delta_hp: n }) }).then(x => x.ok).catch(() => false)
       if (ok) onAplicado?.()
@@ -133,6 +131,11 @@ function CuraZona({ zona, move, regla, ficha, motivo, nivel, mod, o, ent, npc, c
     else if (npc) onHpNpc?.(npc.uid, n)
     onAnunciar?.(t('fraseCura', { zona: zona.nombre, nombre: ficha.nombre, n }) + (regla.quitaEstados ? t('estadosAMano') : ''))
     onCerrar()
+  }
+  // Con dados (Lunar Blessing): la ventana de dados de siempre, con el «Move» de quien la lanzó
+  if (!regla.prof) {
+    return <DanoMoveModal move={move} nivel={nivel} power={{ nombre: 'Move', mod }} objetivo={ficha.nombre}
+      onConfirmar={(r) => aplicar(r.total)} onOmitir={onCerrar} />
   }
   return (
     <Hoja z="z-[126]" ancho="sm:max-w-sm" titulo={t('titulo', { nombre: zona.nombre })} onClose={aplicando ? undefined : onCerrar}>
@@ -143,7 +146,7 @@ function CuraZona({ zona, move, regla, ficha, motivo, nivel, mod, o, ent, npc, c
       </label>
       <div className="mt-4 flex justify-between gap-2">
         <Boton variante="plano" tamano="sm" disabled={aplicando} onClick={onCerrar}>{t('noCura')}</Boton>
-        <Boton disabled={aplicando || !n || (!!o && tope == null && cantidad == null)} onClick={aplicar}>{t('curar', { n })}</Boton>
+        <Boton disabled={aplicando || !n} onClick={() => aplicar()}>{t('curar', { n })}</Boton>
       </div>
     </Hoja>
   )
