@@ -6,7 +6,7 @@ import FuegoFx from '../partida/FuegoFx'
 import TipoFx from '../partida/TipoFx'
 import { TYPE_COLORS } from '../../lib/partidaShared'
 
-const CON_LIENZO = ['Water', 'Ice', 'Electric', 'Grass', 'Poison', 'Ground', 'Rock']
+import { TIPOS_CON_LIENZO as CON_LIENZO } from '../../lib/tiposFx'
 
 /** Un tiro, que arranca tras su `retraso` y avisa al acabar */
 function Tiro({ tiro, onFin }) {

@@ -1,13 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { sonar } from '../lib/sonidos'
+import { sonar, sonarTipo } from '../lib/sonidos'
 import { sinMovimiento } from '../lib/preferencias'
 import { TYPE_COLORS as COLORES_TIPO } from '../lib/partidaShared'
 import { marcarMapa, MARCA_DE_TIPO } from '../lib/marcasMapa'
 
 // Ataques con animación propia en vez de la bola de color (components/partida/FuegoFx.jsx)
-// Tipos con animación propia (FuegoFx, TipoFx) en vez de la bola de color. La lista de TipoFx se repite aquí
-// para no traer el componente al hook.
-const CON_FX = ['Fire', 'Water', 'Ice', 'Electric', 'Grass', 'Poison', 'Ground', 'Rock']
+// Tipos con animación propia (FuegoFx, TipoFx) en vez de la bola de color
+import { TIPOS_CON_FX as CON_FX } from '../lib/tiposFx'
 // (los de área no vuelan objetivo por objetivo: se rematan al final con la ráfaga del mapa)
 const esDeFuego = (a) => CON_FX.includes(a?.type) && !a.enArea && !a.curacion && !a.pifia && !!a.objetivoClave
 const centroDe = (clave) => {
@@ -92,7 +91,7 @@ export function useFxSala({ lastAttack, isMaster, iniciativa, user, log, masterM
       if (!hasta) return
       const desde = centroDe(a.origenClave) || { x: window.innerWidth / 2, y: window.innerHeight / 2 }
       setFuego({ ...desde, dx: hasta.x - desde.x, dy: hasta.y - desde.y, id: Date.now(), tipo: a.type })
-      if (a.type === 'Fire') sonar('fuego')
+      sonarTipo(a.type)
     }, 600)]
     return () => ts.forEach(clearTimeout)
   }, [lastAttack])

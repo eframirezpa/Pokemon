@@ -1,4 +1,4 @@
-import { volumenActual } from './preferencias'
+import { volumenActual } from './preferencias.js'
 // Efectos de sonido con WebAudio, sin archivos. Si el navegador no deja
 // reproducir (no hubo interacción todavía, o no hay audio), no pasa nada.
 
@@ -159,13 +159,61 @@ const SONIDOS = {
   mensaje: (c, s) => { nota(c, s, { f: RE5, dur: 0.12, vol: 0.12 }); nota(c, s, { f: LA4 * 2, t: 0.1, dur: 0.2, vol: 0.12 }) },
 }
 
+// ── El sonido de cada tipo de ataque ──
+// El vuelo dura 0,46 s (como la animación) y ahí cae el golpe. Fire usa 'fuego', de arriba.
+const G = 0.46
+const vuelo = (c, s, frecuencia, vol = 0.16) => soplo(c, s, { dur: G, vol, frecuencia, tipo: 'bandpass' })
+const SONIDOS_TIPO = {
+  // Chorro, salpicón y unas gotas
+  Water: (c, s) => { vuelo(c, s, 700, 0.2); soplo(c, s, { t: G, dur: 0.45, vol: 0.4, frecuencia: 1300 }); [900, 1200, 760].forEach((f, i) => nota(c, s, { f, f2: f * 0.5, t: G + 0.12 + i * 0.09, dur: 0.09, vol: 0.1 })) },
+  // Cristal que se rompe: chasquido agudo y tintineo
+  Ice: (c, s) => { vuelo(c, s, 3200, 0.1); soplo(c, s, { t: G, dur: 0.12, vol: 0.35, frecuencia: 3800, tipo: 'highpass' }); [2637, 3136, 3951, 2349, 3520].forEach((f, i) => nota(c, s, { tipo: 'triangle', f, t: G + 0.03 + i * 0.06, dur: 0.16, vol: 0.09 })) },
+  // Chisporroteo mientras carga y el latigazo
+  Electric: (c, s) => {
+    for (let i = 0; i < 6; i++) soplo(c, s, { t: i * 0.06, dur: 0.03, vol: 0.14, frecuencia: 5000, tipo: 'highpass' })
+    nota(c, s, { tipo: 'sawtooth', f: 2400, f2: 140, t: G - 0.08, dur: 0.22, vol: 0.2 })
+    nota(c, s, { tipo: 'square', f: 95, f2: 60, t: G, dur: 0.3, vol: 0.16 })
+    for (let i = 0; i < 5; i++) soplo(c, s, { t: G + 0.08 + i * 0.07, dur: 0.03, vol: 0.12, frecuencia: 4200 + i * 400, tipo: 'highpass' })
+  },
+  // Hojas: roces cortos y secos
+  Grass: (c, s) => { for (let i = 0; i < 5; i++) soplo(c, s, { t: i * 0.08, dur: 0.07, vol: 0.12, frecuencia: 3400 + (i % 3) * 600, tipo: 'bandpass' }); soplo(c, s, { t: G, dur: 0.3, vol: 0.28, frecuencia: 2600, tipo: 'bandpass' }); for (let i = 0; i < 4; i++) soplo(c, s, { t: G + 0.18 + i * 0.09, dur: 0.06, vol: 0.09, frecuencia: 3000, tipo: 'bandpass' }) },
+  // Plaf viscoso y burbujas
+  Poison: (c, s) => { vuelo(c, s, 500, 0.14); soplo(c, s, { t: G, dur: 0.28, vol: 0.4, frecuencia: 520 }); [210, 280, 240, 330, 260].forEach((f, i) => nota(c, s, { f, f2: f * 1.5, t: G + 0.1 + i * 0.1, dur: 0.07, vol: 0.13 })) },
+  // Temblor grave que corre por el suelo
+  Ground: (c, s) => { soplo(c, s, { dur: 0.9, vol: 0.4, frecuencia: 180 }); nota(c, s, { f: 62, f2: 34, dur: 0.9, vol: 0.4, ataque: 0.05 }); nota(c, s, { tipo: 'triangle', f: 90, f2: 40, t: G, dur: 0.35, vol: 0.35 }) },
+  // Silbido de la roca, el golpazo y los cascotes
+  Rock: (c, s) => { nota(c, s, { f: 520, f2: 260, dur: G, vol: 0.07 }); nota(c, s, { tipo: 'triangle', f: 120, f2: 42, t: G, dur: 0.3, vol: 0.45 }); soplo(c, s, { t: G, dur: 0.2, vol: 0.45, frecuencia: 600 }); for (let i = 0; i < 6; i++) soplo(c, s, { t: G + 0.14 + i * 0.07, dur: 0.05, vol: 0.14, frecuencia: 700 + (i % 3) * 300 }) },
+  // Zumbido que sube, dos voces apenas desafinadas, y un destello
+  Psychic: (c, s) => { nota(c, s, { f: 380, f2: 1150, dur: G + 0.05, vol: 0.13, ataque: 0.08 }); nota(c, s, { f: 386, f2: 1170, dur: G + 0.05, vol: 0.11, ataque: 0.08 }); [DO6, MI5 * 2, SOL5 * 2].forEach((f, i) => nota(c, s, { f, t: G + i * 0.07, dur: 0.4, vol: 0.09 })) },
+  // Lamento que cae, hueco
+  Ghost: (c, s) => { nota(c, s, { f: 520, f2: 170, dur: 0.9, vol: 0.13, ataque: 0.1 }); nota(c, s, { f: 533, f2: 176, dur: 0.9, vol: 0.11, ataque: 0.12 }); soplo(c, s, { t: G, dur: 0.6, vol: 0.14, frecuencia: 400 }) },
+  // Rugido ronco y el estampido
+  Dragon: (c, s) => { nota(c, s, { tipo: 'sawtooth', f: 150, f2: 78, dur: 0.6, vol: 0.2, ataque: 0.06 }); nota(c, s, { tipo: 'sawtooth', f: 157, f2: 82, dur: 0.6, vol: 0.16, ataque: 0.06 }); soplo(c, s, { dur: 0.55, vol: 0.2, frecuencia: 500, tipo: 'bandpass' }); nota(c, s, { f: 110, f2: 38, t: G, dur: 0.5, vol: 0.4 }); soplo(c, s, { t: G, dur: 0.4, vol: 0.35, frecuencia: 900 }) },
+  // Golpe sordo y un tajo
+  Dark: (c, s) => { nota(c, s, { tipo: 'square', f: 112, f2: 52, dur: G, vol: 0.12, ataque: 0.1 }); soplo(c, s, { t: G - 0.04, dur: 0.1, vol: 0.3, frecuencia: 2600, tipo: 'highpass' }); nota(c, s, { tipo: 'triangle', f: 150, f2: 50, t: G, dur: 0.3, vol: 0.35 }) },
+  // Campanitas que suben
+  Fairy: (c, s) => { [SOL5 * 2, DO6 * 2, MI5 * 4, SOL5 * 4].forEach((f, i) => nota(c, s, { tipo: 'triangle', f, t: i * 0.1, dur: 0.22, vol: 0.08 })); [DO6 * 2, MI5 * 4, SOL5 * 4, DO6 * 4].forEach((f, i) => nota(c, s, { f, t: G + i * 0.05, dur: 0.35, vol: 0.07 })) },
+  // Silbido y un golpe de metal contra metal
+  Steel: (c, s) => { vuelo(c, s, 2600, 0.1); soplo(c, s, { t: G, dur: 0.05, vol: 0.4, frecuencia: 3000, tipo: 'highpass' }); [1244, 1865, 2489, 3322].forEach((f, i) => nota(c, s, { tipo: 'square', f, t: G, dur: 0.5 - i * 0.08, vol: 0.07 - i * 0.012, ataque: 0.003 })) },
+  // El aire del puño y dos golpes
+  Fighting: (c, s) => { vuelo(c, s, 1200, 0.14); [0, 0.13].forEach(d => { soplo(c, s, { t: G + d, dur: 0.09, vol: 0.45, frecuencia: 800 }); nota(c, s, { tipo: 'triangle', f: 190, f2: 60, t: G + d, dur: 0.13, vol: 0.35 }) }) },
+  // Ráfaga de viento
+  Flying: (c, s) => { soplo(c, s, { dur: 0.7, vol: 0.26, frecuencia: 1500, tipo: 'bandpass' }); soplo(c, s, { t: 0.2, dur: 0.6, vol: 0.18, frecuencia: 2600, tipo: 'bandpass' }); soplo(c, s, { t: G, dur: 0.12, vol: 0.25, frecuencia: 3200, tipo: 'highpass' }) },
+  // Zumbido de alas y un chasquido
+  Bug: (c, s) => { for (let i = 0; i < 11; i++) nota(c, s, { tipo: 'sawtooth', f: 190 + (i % 2) * 26, t: i * 0.042, dur: 0.04, vol: 0.1, ataque: 0.004 }); soplo(c, s, { t: G, dur: 0.08, vol: 0.3, frecuencia: 2200, tipo: 'highpass' }); nota(c, s, { tipo: 'square', f: 420, f2: 200, t: G, dur: 0.1, vol: 0.1 }) },
+  // Un golpe limpio
+  Normal: (c, s) => { vuelo(c, s, 1000, 0.1); soplo(c, s, { t: G, dur: 0.1, vol: 0.4, frecuencia: 900 }); nota(c, s, { tipo: 'triangle', f: 200, f2: 80, t: G, dur: 0.15, vol: 0.32 }) },
+}
+/** Los tipos que tienen sonido propio */
+export const TIPOS_CON_SONIDO = ['Fire', ...Object.keys(SONIDOS_TIPO)]
+
 export const NOMBRES_SONIDO = Object.keys(SONIDOS)
 
 /** Reproduce un sonido de la mesa por su nombre. */
-export const sonar = (nombre) => {
+export const sonar = (nombre, tabla = SONIDOS) => {
   try {
     const vol = volumenActual()
-    const fn = SONIDOS[nombre]
+    const fn = tabla[nombre]
     if (!fn || vol <= 0) return
     const ctx = obtenerContexto()
     if (!ctx) return
@@ -174,4 +222,12 @@ export const sonar = (nombre) => {
     salida.connect(ctx.destination)
     fn(ctx, salida)
   } catch { /* sin sonido */ }
+}
+
+/** El sonido propio del tipo de un ataque. Devuelve false si ese tipo no tiene (Typeless): que suene el golpe de siempre. */
+export const sonarTipo = (tipo) => {
+  if (tipo === 'Fire') { sonar('fuego'); return true }
+  if (!SONIDOS_TIPO[tipo]) return false
+  sonar(tipo, SONIDOS_TIPO)
+  return true
 }

@@ -6,7 +6,7 @@ import { anclaDePunto, casillasDeArea, celdaDePunto, dimensiones, esquinaDeCelda
 import { claveCampo, clavePersonaje, clavePokemon, rondasRestantes } from '../../lib/efectos'
 import { alMarcarMapa, MARCA_DE_TIPO } from '../../lib/marcasMapa'
 import { sinMovimiento } from '../../lib/preferencias'
-import { sonar } from '../../lib/sonidos'
+import { sonar, sonarTipo } from '../../lib/sonidos'
 import RafagaArea from './RafagaArea'
 import NumerosFlotantes from '../NumerosFlotantes'
 import { Hourglass } from 'lucide-react'
@@ -17,8 +17,6 @@ import { TERRENOS_EXTRA, urlImagen } from './utiles'
 const UMBRAL = 6
 const MANTENER_MS = 500
 const DURA_QUEMADURA = 9000
-// Sonido propio de cada tipo de ataque (lib/sonidos.js); los demás, el golpe de siempre
-const SONIDO_DE_TIPO = { Fire: 'fuego' }
 
 // Azar repetible a partir de la semilla de la marca: cada una sale distinta, pero no cambia al repintarse
 const azarDe = (semilla) => { let x = (semilla * 9301 + 49297) % 233280; return () => { x = (x * 9301 + 49297) % 233280; return x / 233280 } }
@@ -432,7 +430,7 @@ export default function VistaMapa({ nubes = null, onQuitarNube = null, areaFx = 
       const relojes = []
       if (!sinMovimiento()) {
         setTiros(l => [...l, ...golpeados.map((f, i) => { const h = aPantalla(centro(f.token, f.lado)); return { id: `${areaFx.id}-${i}`, tipo, x: desde.x, y: desde.y, dx: h.x - desde.x, dy: h.y - desde.y, retraso: i * 60, ligero: true } })])
-        sonar(SONIDO_DE_TIPO[tipo] || 'golpe')
+        if (!sonarTipo(tipo)) sonar('golpe')
       }
       const deja = MARCA_DE_TIPO[tipo]
       if (deja) relojes.push(setTimeout(() => {
@@ -470,7 +468,7 @@ export default function VistaMapa({ nubes = null, onQuitarNube = null, areaFx = 
       const desde = aPantalla({ x: e0.x + medio * lado, y: e0.y + medio * lado })
       const nuevos = blancos.map((b, i) => { const h = aPantalla(b); return { id: `${areaFx.id}-${i}`, tipo, x: desde.x, y: desde.y, dx: h.x - desde.x, dy: h.y - desde.y, retraso: i * 110, ligero: true } })
       setTiros(l => [...l, ...nuevos])
-      sonar(SONIDO_DE_TIPO[tipo] || 'golpe')
+      if (!sonarTipo(tipo)) sonar('golpe')
       relojes.push(setTimeout(() => sonar('golpe'), 110 * n + 300))
     }
     const deja = MARCA_DE_TIPO[tipo]
