@@ -3,7 +3,8 @@
 // DM en otra pestaña desde su panel del mapa.
 //
 // Muestra lo que vería un jugador —lo oculto del DM sale como silueta, sin
-// vida ni estados— y no deja mover nada: solo zoom y arrastre del mapa.
+// vida ni estados— y no deja mover nada: solo zoom y arrastre del mapa. Sin
+// cuadrícula, como los jugadores: las distancias las mide el DM con su regla.
 //
 // Se conecta al canal de la partida SIN anunciarse (`pasivo`): no figura entre
 // los presentes y, aunque la abre el DM, entra con otro rol, así que no
@@ -27,8 +28,10 @@ import AtaqueCentroFx from '../partida/AtaqueCentroFx'
 import CapturaFx from '../CapturaFx'
 import { useMapaSala, usePartyMapa } from './useMapaSala'
 import VistaMapa from './VistaMapa'
+import Revelacion from './Revelacion'
+import { useRevelacion } from './useRevelacion'
 import { BotonMapa } from './piezas'
-import { BARRA } from './utiles'
+import { BARRA, urlImagen } from './utiles'
 import { tm } from './textos'
 
 const nada = () => {}
@@ -66,7 +69,6 @@ export default function MapaTv() {
   const { id } = useParams()
   const { user } = useAuth()
   const [conMapas, setConMapas] = useState(null)   // null: aún no se sabe
-  const [cuadricula] = useState(true)
 
   // El DM ya suena en su pestaña: esta no repite los sonidos
   useEffect(() => { silenciarPestana(true); return () => silenciarPestana(false) }, [])
@@ -87,14 +89,16 @@ export default function MapaTv() {
   })
 
   // Mientras el DM lo prepara (oculto), aquí tampoco se ve: esta pestaña se proyecta
-  const { mapa: mapaPuesto, visible, tokens, niebla, dificil, regla, areaAjena, listo } = useMapaSala({ id, resync, onMapa, sendMapa })
+  const { mapa: mapaPuesto, visible, tokens, niebla, dificil, muro, figuras, regla, areaAjena, revelacion, listo } = useMapaSala({ id, resync, onMapa, sendMapa })
   const mapa = visible ? mapaPuesto : null
+  const rev = useRevelacion({ partida: id, mapa, visible, listo, senal: revelacion })
   const party = usePartyMapa({ id, activo: mapa != null, resync, partyUpdatedAt, presentes })
   const turno = participanteEnTurno(iniciativa)
   // Como un jugador: lo del DM que está bajo la niebla no sale
   const { cols = 0, filas = 0 } = mapa ? dimensiones(mapa) : {}
   const bitsNiebla = useMemo(() => leerCapa(niebla, cols, filas), [niebla, cols, filas])
   const bitsDificil = useMemo(() => (dificil ? leerCapa(dificil, cols, filas) : null), [dificil, cols, filas])
+  const bitsMuro = useMemo(() => (muro ? leerCapa(muro, cols, filas) : null), [muro, cols, filas])
   const bitsArea = useMemo(() => (areaAjena ? capaDeCasillas(casillasDeArea({ ...areaAjena, cols, filas }), cols, filas) : null), [areaAjena, cols, filas])
   const fichas = useMemo(() => sinLoTapado(fichasDelMapa({ party, presentes, invocados, activePokemons, activeNpcs, tokens, turno }), bitsNiebla, cols),
     [party, presentes, invocados, activePokemons, activeNpcs, tokens, turno, bitsNiebla, cols])
@@ -120,7 +124,7 @@ export default function MapaTv() {
   return (
     <div className="modo-oscuro fixed inset-0 bg-[#08080B] text-white overflow-hidden">
       {mapa ? (
-        <VistaMapa mapa={mapa} fichas={fichas} cuadricula={cuadricula} golpeados={golpeados} tamNombre={15} niebla={bitsNiebla} regla={regla} area={bitsArea} dificil={bitsDificil}
+        <VistaMapa mapa={mapa} fichas={fichas} cuadricula={false} golpeados={golpeados} tamNombre={15} niebla={bitsNiebla} regla={regla} area={bitsArea} dificil={bitsDificil} muro={bitsMuro} muroTenue sinCasillas revelando={rev.estallo} figuras={figuras}
           controles={(v) => (
             <div className={`${BARRA} absolute left-3 bottom-3 z-20 opacity-25 hover:opacity-100 focus-within:opacity-100 transition-opacity`}>
               <BotonMapa title={tm('alejar')} onClick={() => v.zoom(1 / 1.3)}><ZoomOut size={16} /></BotonMapa>
@@ -131,7 +135,9 @@ export default function MapaTv() {
                 <Maximize2 size={16} />
               </BotonMapa>
             </div>
-          )} />
+          )}>
+          {rev.tanda != null && <Revelacion key={rev.tanda} imagen={urlImagen(mapa.imagen)} nombre={mapa.nombre} onEstallido={rev.alEstallar} onFin={rev.terminar} />}
+        </VistaMapa>
       ) : (
         conMapas && listo && <p className="absolute inset-0 grid place-items-center text-2xl font-bold text-white/50">{tm('tv.esperando')}</p>
       )}

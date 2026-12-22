@@ -9,9 +9,11 @@ import { esCompatible, elementoDeProyectil } from '../../../lib/proyectiles'
 import { armaFx, spriteArma } from '../../../lib/armasFx'
 import { usaMunicion, dadosArma, GOLPE_SIN_ARMA, TIPO_GOLPE_SIN_ARMA } from '../../../lib/armaDano'
 import ObjetivoSelector from '../../ObjetivoSelector'
-import { alcanceDeArma, vetoDeAlcance } from '../../../lib/alcance'
+import { alcanceDeArma, desventajaDeAlcance, vetoDeAlcance } from '../../../lib/alcance'
 
 export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida, armasEquipadas, autoAtaque, avisoArma, bloqueo, bonus, botonAtacar, conProf, dado, elegirArma, eligiendoArma, eligiendoStat, estados, municionSel, municiones, objetivo, objetivos, onAtaque, profManual, recursos, setArmaSel, setAvisoArma, setBonus, setDado, setDanoPend, setEligiendoArma, setEligiendoStat, setMunicionSel, setMuniciones, setObjetivo, setProfManual, setStatManual, setVerFormula, statSel, statsRef, todasArmas, v, verFormula, weaponProfs }) {
+  // Desventaja al atacar: por un estado, o por tirar más allá del alcance normal del arma
+  const motivoDesventaja = desventajaAtaque(estados) || desventajaDeAlcance('trainer', objetivo, alcanceDeArma(armaElegida))
   return (
     <>
       {/* Fórmula del ataque con habilidad. Cada término va en su propia ficha y
@@ -144,7 +146,7 @@ export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida
                           critico ? 'border-tinte/60' : 'border-separador'}`} />
                       {/* Solo el d20: el resto lo suma la fórmula */}
                       <BotonDado inspirable notacion="1d20" usar="dado" etiqueta={i18next.t('sala:FormulaEntrenador.ataque')} className="w-9 h-9 rounded-xl"
-                        modo={desventajaAtaque(estados) ? 'desventaja' : null} motivo={desventajaAtaque(estados)}
+                        modo={motivoDesventaja ? 'desventaja' : null} motivo={motivoDesventaja}
                         onResultado={v => { setDado(String(v)); autoAtaque.armar() }} />
 
                       <span className="text-texto-2 font-black shrink-0 text-xs">+</span>
@@ -231,7 +233,7 @@ export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida
                         {i18next.t('sala:FormulaEntrenador.golpeCritico')}
                       </p>
                     )}
-                    {onAtaque && <AvisoDesventaja motivo={desventajaAtaque(estados)} texto={i18next.t('sala:FormulaEntrenador.ataqueConDesventaja')} className="mt-2" />}
+                    {onAtaque && <AvisoDesventaja motivo={motivoDesventaja} texto={i18next.t('sala:FormulaEntrenador.ataqueConDesventaja')} className="mt-2" />}
 
                     {/* Atacar cierra la fórmula y lo anuncia a la partida. Pide el
                         dado: sin tirada no hay ataque, y un 'poder de 0' en el
@@ -338,7 +340,7 @@ export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida
                           autoAtaque.desarmar()
                           const municion = usaMunicion(armaElegida) ? municionElegida : null
                           const datos = { critico, arma: armaElegida, pifia: n20 === 1, objetivo, municion,
-                            desglose: { d20: n20, stat: statSel?.key || null, mod: modStat, prof: bonoProf, bono: extra, desventaja: desventajaAtaque(estados) } }
+                            desglose: { d20: n20, stat: statSel?.key || null, mod: modStat, prof: bonoProf, bono: extra, desventaja: motivoDesventaja } }
                           // La munición gastada sale de la lista de inmediato
                           if (municion) {
                             setMuniciones(ms => ms.map(m => m.id_personaje_equipo === municion.id_personaje_equipo

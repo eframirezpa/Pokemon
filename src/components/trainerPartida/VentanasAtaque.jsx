@@ -12,7 +12,7 @@ import PokeballSpinner from '../PokeballSpinner'
 import { esCuracion } from '../../lib/danoMove'
 import DanoMoveModal from '../DanoMoveModal'
 import { ObjetivoModal } from '../ObjetivoSelector'
-import { leerAlcance, vetoDeAlcance } from '../../lib/alcance'
+import { leerAlcance, rangoDe, vetoDeAlcance } from '../../lib/alcance'
 
 // Bono de ataque de la ruta para este objetivo: al fijo (Ace Trainer, Type
 // Master…) se le suma el de Ranger nv 9 (Partners) si el Pokémon es el
@@ -106,7 +106,7 @@ export default function VentanasAtaque({ ataque }) {
       {objetivoMove && (
         <ObjetivoModal titulo={`${pokeData?.name || i18next.t('sala:VentanasAtaque.pokemon')} · ${objetivoMove.m.move_name}`}
           objetivos={objetivoMove.objetivos}
-          veto={o => vetoDeAlcance('pokemon', o, leerAlcance(objetivoMove.m.move_range))}
+          veto={o => vetoDeAlcance('pokemon', o, leerAlcance(rangoDe(objetivoMove.m)))}
           onClose={() => { setObjetivoMove(null); setObjetivosLanzamiento(null) }}
           onElegir={o => { const { m, objetivos } = objetivoMove; setObjetivoMove(null); setObjetivosLanzamiento(objetivos); setObjetivoLanzado(o); abrirFormulaAtaque(m) }} />
       )}

@@ -93,6 +93,8 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
     setPlegadas(s)
     try { localStorage.setItem(clavePlegadas, JSON.stringify([...s])) } catch { /* sin almacenamiento */ }
   }
+  // Al abrirse el mapa del jugador se esconden (sin tocar su preferencia guardada): él decide si los saca
+  const esconderIconos = useCallback(() => setOcultarIconos(true), [])
   const alternarIconos = () => setOcultarIconos(v => {
     try { localStorage.setItem('partida.iconosOcultos', v ? '0' : '1') } catch { /* sin almacenamiento */ }
     return !v
@@ -461,8 +463,19 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
     sendAttack({ pokemonName: pokemon.name, moveName, type: moveType, hidden: !!pokemon.hidden, sprite: pokemon.sprite, talla: pokemon.talla, origenClave: `campo-${pokemon.uid}` })
   }
 
+  // Ataque de oportunidad del DM (lo pide el mapa): la criatura `uid` contra la ficha que se aleja
+  // ({ tipo: 'personaje' | 'pokemon', ref, nombre }). Un Pokémon elige entre sus movimientos cuerpo a cuerpo; un NPC, entre sus acciones.
+  const [oportDm, setOportDm] = useState(null)
+  const atacarOportunidadDm = (uid, objetivo) => {
+    const pk = presencia.activePokemons.find(x => String(x.uid) === String(uid))
+    if (pk) { setOportDm({ atacante: pk, objetivo }); return true }
+    const npc = presencia.activeNpcs.find(x => String(x.uid) === String(uid))
+    if (npc && npc.master_npc_id != null) { setAtaqueNpc({ npc, accion: null, detalle: null, oportunidad: objetivo }); return true }
+    return false
+  }
+
   // Lo común de la sala para sus piezas (partidaRoom/salaContext.js)
-  const sala = { ...presencia, id, user, isMaster, personajeId, pokemonInvocado, conMapas }
+  const sala = { ...presencia, id, user, isMaster, personajeId, pokemonInvocado, conMapas, setEstadoCampo, esconderIconos, atacarOportunidadDm }
 
   return (
     <SalaContext.Provider value={sala}>
@@ -498,7 +511,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
 
       {conexion === 'caida' && isMaster && <AvisoConexion enFlujo />}
 
-      <VentanasCombate anunciarAtaqueNpc={anunciarAtaqueNpc} ataqueNpc={ataqueNpc} fichaNpc={fichaNpc} handleNpcAttack={handleNpcAttack} setAtaqueNpc={setAtaqueNpc} setFichaNpc={setFichaNpc} abrirCerrarLog={abrirCerrarLog} alternarIconos={alternarIconos} anotarDeshacer={anotarDeshacer} aplicarEstadosTurno={aplicarEstadosTurno} ataqueDm={ataqueDm} avisoBloqueo={avisoBloqueo} cambiarEtiquetas={cambiarEtiquetas} colaEstadosTurno={colaEstadosTurno} confirmarSalir={confirmarSalir} danoAuto={danoAuto} entEstadosCampo={entEstadosCampo} estadosCampo={estadosCampo} etiquetas={etiquetas} handleHpChange={handleHpChange} handleNpcHp={handleNpcHp} inmunesEstadosCampo={inmunesEstadosCampo} isPhoneLandscape={isPhoneLandscape} logEndRef={logEndRef} logOpen={logOpen} navigate={navigate} nuevasLog={nuevasLog} ocultarIconos={ocultarIconos} ponerEfecto={ponerEfecto} setAtaqueDm={setAtaqueDm} setAvisoBloqueo={setAvisoBloqueo} setColaEstadosTurno={setColaEstadosTurno} setConfirmarSalir={setConfirmarSalir} setEstadoCampo={setEstadoCampo} setEstadosCampo={setEstadosCampo} setShowAyuda={setShowAyuda} setShowPendientes={setShowPendientes} showAyuda={showAyuda} showPendientes={showPendientes} totalPendientes={totalPendientes} xpPendientes={xpPendientes} xpRevisar={xpRevisar} />
+      <VentanasCombate oportDm={oportDm} setOportDm={setOportDm} anunciarAtaqueNpc={anunciarAtaqueNpc} ataqueNpc={ataqueNpc} fichaNpc={fichaNpc} handleNpcAttack={handleNpcAttack} setAtaqueNpc={setAtaqueNpc} setFichaNpc={setFichaNpc} abrirCerrarLog={abrirCerrarLog} alternarIconos={alternarIconos} anotarDeshacer={anotarDeshacer} aplicarEstadosTurno={aplicarEstadosTurno} ataqueDm={ataqueDm} avisoBloqueo={avisoBloqueo} cambiarEtiquetas={cambiarEtiquetas} colaEstadosTurno={colaEstadosTurno} confirmarSalir={confirmarSalir} danoAuto={danoAuto} entEstadosCampo={entEstadosCampo} estadosCampo={estadosCampo} etiquetas={etiquetas} handleHpChange={handleHpChange} handleNpcHp={handleNpcHp} inmunesEstadosCampo={inmunesEstadosCampo} isPhoneLandscape={isPhoneLandscape} logEndRef={logEndRef} logOpen={logOpen} navigate={navigate} nuevasLog={nuevasLog} ocultarIconos={ocultarIconos} ponerEfecto={ponerEfecto} setAtaqueDm={setAtaqueDm} setAvisoBloqueo={setAvisoBloqueo} setColaEstadosTurno={setColaEstadosTurno} setConfirmarSalir={setConfirmarSalir} setEstadoCampo={setEstadoCampo} setEstadosCampo={setEstadosCampo} setShowAyuda={setShowAyuda} setShowPendientes={setShowPendientes} showAyuda={showAyuda} showPendientes={showPendientes} totalPendientes={totalPendientes} xpPendientes={xpPendientes} xpRevisar={xpRevisar} />
 
       <AvisosEvento fightChars={fightChars} fightMsg={fightMsg} introPhase={introPhase} isPhone={isPhone} isPhoneLandscape={isPhoneLandscape} onClima={onClima} onIniciativa={onIniciativa} showHeal={showHeal} showHit={showHit} showPrize={showPrize} terminarTurno={terminarTurno} turnoBusy={turnoBusy} />
 

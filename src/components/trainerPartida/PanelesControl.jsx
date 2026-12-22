@@ -1,7 +1,8 @@
 // Paneles de combate del entrenador y del Pokémon invocado, con sus ventanas de recursos y dados.
 // Salió de TrainerPartida.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
-import { leerAlcance, soloALaVista, vetoDeAlcance } from '../../lib/alcance'
+import { leerAlcance, rangoDe, soloALaVista, vetoDeAlcance } from '../../lib/alcance'
 import { useJugador } from './jugadorContext'
+import { casillaDeTiempo } from '../../lib/efectos'
 import i18next from 'i18next'
 import { X, Minus, Plus, Dices } from 'lucide-react'
 import { apiFetch } from '../../api'
@@ -15,8 +16,11 @@ import { proyectilParaAtaque } from '../../lib/proyectiles'
 import { desgloseAtaque, desgloseDano } from '../../lib/desglose'
 
 export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alAprenderTm, alCurar, ataque, charData, charNombre, charProfs, charSkills, closeControl, dadoBatalla, especialidades, gastarBond, gastarRecurso, guardarRecurso, hdPoke, hdTrainer, heldOpen, openControl, persistChar, persistPoke, recursoEdit, recursoVal, recursos, recursosFeat, recursosRasgos, recursosTitulo, returnPokemon, setDadoBatalla, setHeldOpen, setRecursoEdit, setRecursoVal, usarDadoBatalla }) {
-  const { objetivoDirecto, bloqueoAtaque, id, invocadoSprite, isInspirado, setEstadosPopup, setShowInspiradoInfo, user, charEstados, charEstadosMeta, nombrePj, openPokemonControl, openTrainerControl, partidaApiRef, personajeId, pokeData, pokeEstados, pokeEstadosMeta, pokemonInvocado } = useJugador()
+  const { objetivoDirecto, bloqueoAtaque: bloqueoTurno, casillasGastadas = '', id, invocadoSprite, isInspirado, setEstadosPopup, setShowInspiradoInfo, user, charEstados, charEstadosMeta, nombrePj, openPokemonControl, openTrainerControl, partidaApiRef, personajeId, pokeData, pokeEstados, pokeEstadosMeta, pokemonInvocado } = useJugador()
   const { abrirFormulaAtaque, abrirGestionPP, apuntando, apuntarAtaque, castCooldown, danoPend, efectividades, formulaMove, objetivoMove, ppMove, setObjetivoLanzado, setObjetivoMove } = ataque
+  // Con la casilla ya gastada no se ataca: el arma usa la acción; cada movimiento, la de su tiempo
+  const gastada = (casilla) => (casilla && casillasGastadas.split(',').includes(casilla) ? i18next.t(`sala:CombatePanel.gastada.${casilla}`) : null)
+  const bloqueoAtaque = bloqueoTurno
   return (
     <>
       {/* Control del jugador */}
@@ -29,7 +33,7 @@ export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alApre
           switchLabel="Ir al Pokémon"
           onSwitch={openPokemonControl}
           getObjetivos={() => soloALaVista(partidaApiRef.current?.getObjetivos?.())}
-          objetivoInicial={objetivoDirecto} bloqueoAtaque={bloqueoAtaque} soloMelee={objetivoDirecto?.oportunidad || null}
+          objetivoInicial={objetivoDirecto} bloqueoAtaque={bloqueoAtaque || gastada('accion')} soloMelee={objetivoDirecto?.oportunidad || null}
           onAtaque={(poder, { critico = false, arma = null, pifia = false, dano = null, municion = null, objetivo = null, desglose = null } = {}) => {
             const quien = nombrePj || i18next.t('sala:PanelesControl.elEntrenador')
             partidaApiRef.current?.gastarCasilla?.('accion', arma ? arma.weapon_type_name : i18next.t('sala:PanelesControl.ataqueSinArma'))
@@ -220,7 +224,7 @@ export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alApre
           bloqueoAtaque={bloqueoAtaque} soloMelee={objetivoDirecto?.oportunidad || null}
           // …y también si el panel se abrió atacando directo a alguien
           soloAtaque={!!objetivoDirecto}
-          vetoMovimiento={objetivoDirecto && !objetivoDirecto.oportunidad ? (m => vetoDeAlcance('pokemon', objetivoDirecto, leerAlcance(m.move_range))) : null}
+          vetoMovimiento={m => gastada(casillaDeTiempo(m.move_time)) || (objetivoDirecto && !objetivoDirecto.oportunidad ? vetoDeAlcance('pokemon', objetivoDirecto, leerAlcance(rangoDe(m))) : null)}
           onCastRequest={(m, o = objetivoDirecto) => {
             // Ataque de área con tablero a la vista: se apunta ahí y de ahí salen los objetivos
             if (apuntarAtaque(m)) return

@@ -1,5 +1,6 @@
 // Lista de movimientos y pasivas del Pokémon en el panel de combate.
 // Salió de CombatePanel.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
+import { esMelee } from '../../../lib/alcance'
 import Sigla from '../../ui/Sigla'
 import i18next from 'i18next'
 import { Pencil } from 'lucide-react'
@@ -17,7 +18,7 @@ export default function ListaMovimientos({ attackBonos, bloqueo, soloMelee = nul
           const pp = Number(m.personaje_pokemon_moves_current_pp) || 0
           const disabled = !unlimited && pp <= 0
           // Ataque que solo puede ser cuerpo a cuerpo: los demás movimientos no se lanzan
-          const veto = bloqueo || (soloMelee && String(m.move_range || '').trim().toLowerCase() !== 'melee' ? soloMelee : null)
+          const veto = bloqueo || (soloMelee && !esMelee(m) ? soloMelee : null)
             || vetoMovimiento?.(m) || null   // p. ej. el objetivo ya elegido queda fuera de su alcance
           return (
             <div key={i} className="flex items-center justify-between gap-2 bg-superficie rounded-lg pl-2.5 pr-1.5 py-1.5">

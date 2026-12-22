@@ -51,6 +51,9 @@ export function fichasDelMapa({
       vel: t?.vel ?? null, usado: t?.usado ?? 0, turnoMov: t?.turno ?? null, prev: !!t?.prev,
       // Etapa 6: con qué modos se mueve ([{ modo, ft }]), si corrió en `turnoMov`, y si su estado no le deja moverse
       vels: t?.vels || [], corrio: !!t?.corrio,
+      // Etapa 8: se retiró este turno, diagonales que arrastra (5-10-5), ronda en la que lo del DM gastó la reacción
+      retiro: !!t?.retiro, diag: t?.diag || 0, reac: t?.reac ?? null,
+      derribado: clavesEstados(estadosTexto).includes('derribado'),
       estados: clavesEstados(estadosTexto),
       inmovil: (() => { const cs = clavesEstados(estadosTexto); return cs.includes('dormido') || cs.includes('congelado') || (cs.includes('paralizado') && !!estadosMeta?.paralizado?.incapacitado) })(),
     })

@@ -1,6 +1,6 @@
 // Ataque del Pokémon invocado: objetivo, fórmula, PP, daño y lanzamiento, con «Atrás» en cada paso.
 // Salió de TrainerPartida.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
-import { apuntarArea, leerAlcance } from '../lib/alcance'
+import { apuntarArea, leerAlcance, rangoDe } from '../lib/alcance'
 import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../api'
 import { registrarIntervencion } from '../lib/xpMesa'
@@ -53,7 +53,7 @@ export function useAtaquePokemon({
   /** Si el movimiento es de área y hay tablero, se apunta ahí. Devuelve si se hizo cargo. */
   const apuntarAtaque = (m) => {
     setArea(null)
-    const espera = apuntarArea('pokemon', leerAlcance(m.move_range), m.move_name)
+    const espera = apuntarArea('pokemon', leerAlcance(rangoDe(m)), m.move_name)
     if (!espera) return false
     setApuntando(true)
     espera.then(r => {

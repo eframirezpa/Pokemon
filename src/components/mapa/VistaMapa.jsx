@@ -5,7 +5,7 @@ import { useRef, useState } from 'react'
 import { anclaDePunto, celdaDePunto, esquinaDeCelda, ocupante, rectDeCeldas, seSolapan } from '../../lib/mapa'
 import { claveCampo, clavePersonaje, clavePokemon } from '../../lib/efectos'
 import { useVistaMapa } from './useVistaMapa'
-import { CapaCasillas, Cuadricula, Regla, RetratoFicha } from './piezas'
+import { CapaCasillas, CapaIconos, Cuadricula, Figuras, Regla, RetratoFicha } from './piezas'
 import { urlImagen } from './utiles'
 
 const UMBRAL = 6
@@ -14,7 +14,7 @@ const UMBRAL = 6
 // por ella se miden en pantalla el origen y el destino de un ataque
 const figDe = (f) => (f.tipo === 'campo' ? claveCampo(f.ref) : f.tipo === 'pokemon' ? clavePokemon(f.ref) : clavePersonaje(f.ref))
 
-function Token({ ficha, cal, k, pin = false, seleccionado, arrastrando, punto, golpeado, tamNombre, onPointerDown, onPointerMove, onPointerUp, onPointerCancel }) {
+function Token({ ficha, cal, k, pin = false, seleccionado, arrastrando, punto, golpeado, tamNombre, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onDoubleClick }) {
   // Una criatura grande ocupa de verdad sus casillas: 2×2, 3×3 o 4×4
   const lado = cal.celda * ficha.lado
   const pos = arrastrando && punto
@@ -23,7 +23,7 @@ function Token({ ficha, cal, k, pin = false, seleccionado, arrastrando, punto, g
   return (
     // data-throw-target: la pokébola lanzada vuela hasta aquí (hooks/useCaptura.js)
     <div data-token={ficha.clave} data-fig={figDe(ficha)} data-throw-target={ficha.tipo === 'campo' ? ficha.ref : undefined}
-      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onDoubleClick={onDoubleClick}
       className={`absolute ${ficha.mia ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
       style={{
         left: pos.x, top: pos.y, width: lado, height: lado, zIndex: arrastrando ? 30 : seleccionado ? 20 : 10, containerType: 'inline-size',
@@ -58,10 +58,13 @@ function Token({ ficha, cal, k, pin = false, seleccionado, arrastrando, punto, g
  *   reglasDe    → (ficha) => null (libre) o { veto(col, fila) → texto si no puede ponerse ahí, alcance → bits de las
  *                 casillas a las que llega este turno (se iluminan mientras se mueve) }
  *   regla       → { a, b } casillas: la medida que se está tomando, para todas las pantallas
+ *   muroTenue   → los muros casi no se ven (jugador y espectador), salvo los de `reglas.muroCerca`
+ *   sinCasillas → jugador y espectador: sin cuadrícula y con las zonas difuminadas, para que no se cuenten casillas
+ *   revelando   → el mapa entra con el empujón de la revelación (Revelacion.jsx)
  *   herramienta → el DM pinta en vez de mover: { tipo: 'rect', color, onRect(rect) } o
  *                 { tipo: 'regla', onRegla({ a, b } | null) }. Con Mayús el arrastre mueve el mapa.
  */
-export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion = () => {}, onMover = () => {}, onOcupada, onVer = null, cuadricula = true, golpeados = null, tamNombre = 11, niebla, velo = 'total', zonas = null, reglasDe = null, regla = null, herramienta = null, pinPropias = false, area = null, onApuntar = null, dificil = null, children, controles }) {
+export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion = () => {}, onMover = () => {}, onOcupada, onVer = null, cuadricula = true, golpeados = null, tamNombre = 11, niebla, velo = 'total', zonas = null, reglasDe = null, regla = null, herramienta = null, pinPropias = false, area = null, onApuntar = null, dificil = null, muro = null, muroTenue = false, sinCasillas = false, revelando = false, figuras = null, children, controles }) {
   const [sobre, setSobre] = useState(null)       // esquina a la que iría lo que se mueve
   const [arrastre, setArrastre] = useState(null) // { clave, punto } mientras se arrastra un token
   const inicio = useRef(null)
@@ -203,22 +206,35 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
   return (
     <div className="relative w-full h-full overflow-hidden rounded-xl bg-[#08080B] border border-separador">
       <div ref={ref} {...gestos}
-        className={`absolute inset-0 touch-none select-none ${elegida || herramienta || onApuntar ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}`}>
+        className={`absolute inset-0 touch-none select-none ${revelando ? 'mapa-revelando' : ''} ${elegida || herramienta || onApuntar ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}`}>
         {v && (
           <div className="absolute left-0 top-0 origin-top-left will-change-transform"
             style={{ width: mapa.ancho, height: mapa.alto, transform: `translate(${v.x}px, ${v.y}px) scale(${v.k})` }}>
             <img src={urlImagen(mapa.imagen)} alt={mapa.nombre} width={mapa.ancho} height={mapa.alto} draggable={false}
               className="block max-w-none pointer-events-none" />
-            {cuadricula && <Cuadricula cal={mapa} k={k} />}
+            {cuadricula && !sinCasillas && <Cuadricula cal={mapa} k={k} />}
             {/* Terreno difícil: cuesta el doble; lo ven todos */}
-            {dificil && <CapaCasillas cal={mapa} bits={dificil} rgba={[160, 110, 40, 110]} />}
+            {dificil && <CapaCasillas cal={mapa} bits={dificil} rgba={[160, 110, 40, sinCasillas ? 150 : 110]} suave={sinCasillas} />}
+            {dificil && <CapaIconos cal={mapa} bits={dificil} dibujo="rocas" suelto={sinCasillas} />}
+            {/* Muros: no se pasa ni se ve a través */}
+            {/* Al jugador casi no se le notan (5 %): salen enteros solo los que caen en lo que puede moverse ahora */}
+            {muro && (
+              <div className="absolute left-0 top-0 pointer-events-none" style={{ width: mapa.ancho, height: mapa.alto, opacity: muroTenue ? 0.05 : 1 }}>
+                <CapaCasillas cal={mapa} bits={muro} rgba={[62, 62, 72, 235]} suave={sinCasillas} />
+                <CapaIconos cal={mapa} bits={muro} dibujo={sinCasillas ? 'penasco' : 'muro'} suelto={sinCasillas} />
+              </div>
+            )}
+            {muroTenue && reglas?.muroCerca && <CapaCasillas cal={mapa} bits={reglas.muroCerca} rgba={[62, 62, 72, 245]} suave={sinCasillas} />}
+            {muroTenue && reglas?.muroCerca && <CapaIconos cal={mapa} bits={reglas.muroCerca} dibujo={sinCasillas ? 'penasco' : 'muro'} suelto={sinCasillas} />}
+            {/* Lo que el DM pintó: debajo de la niebla, que lo tapa */}
+            <Figuras cal={mapa} figuras={figuras} k={k} />
             {zonas && <CapaCasillas cal={mapa} bits={zonas} rgba={[255, 69, 58, 105]} />}
             {/* La niebla va debajo de los tokens: el propio se ve aunque esté en lo tapado */}
-            {niebla !== undefined && <CapaCasillas cal={mapa} bits={niebla} vacias borde rgba={velo === 'total' ? [8, 8, 11, 255] : [8, 8, 11, 150]} />}
+            {niebla !== undefined && <CapaCasillas cal={mapa} bits={niebla} vacias borde suave={sinCasillas} rgba={velo === 'total' ? [8, 8, 11, 255] : [8, 8, 11, 150]} />}
             {/* Hasta dónde llega este turno quien se está moviendo */}
-            {reglas?.alcance && <CapaCasillas cal={mapa} bits={reglas.alcance} rgba={[199, 125, 255, 95]} />}
+            {reglas?.alcance && <CapaCasillas cal={mapa} bits={reglas.alcance} rgba={[199, 125, 255, sinCasillas ? 120 : 95]} suave={sinCasillas} />}
             {/* El área de un ataque que se está apuntando */}
-            {area && <CapaCasillas cal={mapa} bits={area} rgba={[255, 159, 10, 120]} />}
+            {area && <CapaCasillas cal={mapa} bits={area} rgba={[255, 159, 10, sinCasillas ? 145 : 120]} suave={sinCasillas} />}
             {rectTrazo && (
               <div className="absolute pointer-events-none"
                 style={{
@@ -233,12 +249,16 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
                   left: marca.x, top: marca.y, width: marca.lado, height: marca.lado,
                   background: marca.libre ? 'rgba(127,0,178,.35)' : 'rgba(255,69,58,.35)',
                   outline: `${2 / k}px solid ${marca.libre ? '#C77DFF' : '#FF453A'}`,
+                  // Redonda, como la ficha: un cuadrado dibujaría la casilla
+                  borderRadius: sinCasillas ? '50%' : 0,
                 }} />
             )}
             {enMapa.map(f => (
               <Token key={f.clave} ficha={f} cal={mapa} k={k} tamNombre={tamNombre} pin={pinPropias && f.mia} golpeado={!!golpeados?.has(figDe(f))}
                 seleccionado={seleccion === f.clave} arrastrando={arrastre?.clave === f.clave} punto={arrastre?.punto}
-                onPointerDown={alPulsar(f)} onPointerMove={alMover} onPointerUp={alSoltar(f, true)} onPointerCancel={alSoltar(f, false)} />
+                onPointerDown={alPulsar(f)} onPointerMove={alMover} onPointerUp={alSoltar(f, true)} onPointerCancel={alSoltar(f, false)}
+                // Doble clic: cualquiera en grande, también lo propio (que con un toque se elige para mover)
+                onDoubleClick={onVer && !herramienta && !onApuntar ? () => { onSeleccion(null); onVer(f) } : undefined} />
             ))}
             {medida && <Regla cal={mapa} a={medida.a} b={medida.b} k={k} />}
           </div>

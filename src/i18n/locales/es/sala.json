@@ -510,7 +510,14 @@
     "laAcSeLee": "La AC se lee de su ficha al elegirlo",
     "soloAnunciar": "Solo anunciar",
     "haUsadoElMovimiento": "{{nombreAtacante}} ha usado el movimiento {{move_name}}",
-    "leyendoSuFicha": "Leyendo su ficha…"
+    "leyendoSuFicha": "Leyendo su ficha…",
+    "fueraDelArea": "Fuera del área",
+    "areaCubre": "El área cubre a: {{nombres}}",
+    "areaNadie": "El área no cubre a nadie",
+    "soloQuienSeAleja": "Ataque de oportunidad: solo a quien se aleja",
+    "oportunidad": "Ataque de oportunidad",
+    "oportunidadContra": "{{atacante}} contra {{objetivo}}: solo cuerpo a cuerpo",
+    "sinMelee": "No tiene movimientos cuerpo a cuerpo"
   },
   "AtaqueNpc": {
     "sinFicha": "sin ficha",
@@ -710,7 +717,12 @@
     "pasiva": "pasiva",
     "sinDescripcion": "Sin descripción.",
     "atacar": "Atacar",
-    "ningunAtaqueAplica": "Ningún ataque aplica contra ese objetivo"
+    "ningunAtaqueAplica": "Ningún ataque aplica contra ese objetivo",
+    "gastada": {
+      "accion": "Ya gastaste la acción de este turno",
+      "adicional": "Ya gastaste la acción adicional de este turno",
+      "reaccion": "Ya gastaste la reacción"
+    }
   },
   "DanoArmaModal": {
     "sinArma": "Sin arma",
@@ -1161,8 +1173,8 @@
     "mochila": "Mochila",
     "editar": "Editar",
     "editarPersonaje": "Editar personaje",
-    "ocultarMisIconos": "Ocultar mis iconos",
-    "mostrarMisIconos": "Mostrar mis iconos"
+    "ocultarMisIconos": "Ocultar mis iconos y los de arriba",
+    "mostrarMisIconos": "Mostrar mis iconos y los de arriba"
   },
   "MarcasFigura": {
     "exhaustNivelPenalizaSkills": "Exhaust nivel {{nivel}}: penaliza skills, ataques y tiradas de salvación"

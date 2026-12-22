@@ -36,9 +36,10 @@ test('el desplazamiento se queda dentro de una casilla', () => {
   assert.equal(normalizarOffset(50, 50), 0)
 })
 
-test('la diagonal cuesta lo mismo que un paso recto', () => {
-  assert.equal(distanciaFt({ col: 0, fila: 0 }, { col: 3, fila: 3 }), 15)
-  assert.equal(distanciaFt({ col: 2, fila: 5 }, { col: 6, fila: 3 }), 20)
+test('diagonales 5-10-5: la segunda diagonal cuesta el doble', () => {
+  assert.equal(distanciaFt({ col: 0, fila: 0 }, { col: 1, fila: 1 }), 5)
+  assert.equal(distanciaFt({ col: 0, fila: 0 }, { col: 3, fila: 3 }), 20)
+  assert.equal(distanciaFt({ col: 2, fila: 5 }, { col: 6, fila: 3 }), 25)
 })
 
 test('casilla a partir de una medida: 300 px son 30 ft → casillas de 50 px', () => {
@@ -187,11 +188,17 @@ import { alcance, capaDeAlcance, claveTurno } from '../src/lib/mapa.js'
 
 test('el alcance cuenta pasos en ocho direcciones y rodea lo que no deja pasar', () => {
   const libre = alcance({ cols: 5, filas: 5, desde: { col: 0, fila: 0 }, max: 2, paso: () => true })
-  assert.equal(libre[2 * 5 + 2], 2)
+  assert.equal(libre[1 * 5 + 1], 1)
+  assert.equal(libre[2 * 5 + 2], -1)   // dos diagonales son tres pasos (5-10-5)
   assert.equal(libre[0 * 5 + 3], -1)
+  // Lo que arrastra del turno: la próxima diagonal ya cuesta dos
+  const par = new Uint8Array(25)
+  const sigue = alcance({ cols: 5, filas: 5, desde: { col: 0, fila: 0 }, max: 3, paso: () => true, diag: 1, par })
+  assert.equal(sigue[1 * 5 + 1], 2); assert.equal(par[1 * 5 + 1], 0)
+  assert.equal(sigue[2 * 5 + 2], 3); assert.equal(par[2 * 5 + 2], 1)
   const muro = alcance({ cols: 5, filas: 5, desde: { col: 0, fila: 0 }, max: 20, paso: (c, f) => c !== 1 || f === 4 })
   assert.equal(muro[0 * 5 + 1], -1)
-  assert.equal(muro[0 * 5 + 2], 8)
+  assert.equal(muro[0 * 5 + 2], 9)
   assert.equal(claveTurno({ ronda: 2, turno: 3 }), '2.3')
 })
 
@@ -208,7 +215,7 @@ test('etapa 6: terreno difícil, modos de moverse y correr', async () => {
   assert.deepEqual([...d], [0, 1, 3, 4, -1])
   // Rodear sale más barato que pisar lo difícil
   d = alcance({ cols: 3, filas: 2, desde: { col: 0, fila: 0 }, max: 5, paso: () => true, costo: (c, f) => (c === 1 && f === 0 ? 2 : 1) })
-  assert.equal(d[2], 2); assert.equal(d[1], 2)
+  assert.equal(d[2], 3); assert.equal(d[1], 2)
   // Sin costo es el de siempre
   d = alcance({ cols: 4, filas: 1, desde: { col: 0, fila: 0 }, max: 2, paso: () => true })
   assert.deepEqual([...d], [0, 1, 2, -1])

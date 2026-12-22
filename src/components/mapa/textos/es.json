@@ -127,5 +127,36 @@
     "climbing": "Trepar",
     "hover": "Flotar",
     "burrowing": "Excavar"
+  },
+  "muro": "Ahí hay un muro",
+  "derribado": "Está derribado: primero tiene que levantarse",
+  "sinVision": "Sin línea de visión: hay un muro en medio",
+  "largaDistancia": "Larga distancia ({{ft}} ft, normal {{normal}} ft)",
+  "herrMuro": "Muro (no se pasa ni se ve a través)",
+  "herrQuitarMuro": "Quitar muro",
+  "retirarse": "Retirarse",
+  "retirarseAyuda": "Retirarse: gasta la acción y este turno no provoca ataques de oportunidad",
+  "retirado": "Retirada",
+  "levantarse": "Levantarse",
+  "levantarseAyuda": "Levantarse: cuesta la mitad del movimiento",
+  "verFicha": "Ver en grande",
+  "fueraDelArea": "Fuera del área",
+  "areaCubre": "El área cubre a: {{nombres}}",
+  "areaNadie": "El área no cubre a nadie",
+  "primeroEntrenador": "Primero coloca a tu entrenador en el mapa",
+  "lejosDelEntrenador": "Tiene que aparecer a {{ft}} ft o menos de su entrenador y a su vista",
+  "herrFigura": "Pintar figuras",
+  "figura": {
+    "circulo": "Círculo",
+    "cuadrado": "Cuadrado",
+    "triangulo": "Triángulo",
+    "estrella": "Estrella",
+    "relleno": "Con relleno",
+    "borrar": "Borrar figuras (arrastra sobre ellas)",
+    "quitarTodas": "Quitar todas las figuras"
+  },
+  "revelacion": {
+    "sobre": "Nuevo escenario",
+    "repetir": "Repetir la entrada del mapa en todas las pantallas"
   }
 }

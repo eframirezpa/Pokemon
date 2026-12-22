@@ -23,11 +23,14 @@ export const ESTADOS = [
   { clave: 'congelado',        get label() { return i18next.t('reglas:estados.congelado') },        icono: '❄️', color: '#98D8D8' },
   { clave: 'confuso',          get label() { return i18next.t('reglas:estados.confuso') },          icono: '💫', color: '#F85888', volatil: true },
   { clave: 'retroceso',        get label() { return i18next.t('reglas:estados.retroceso') },        icono: '😵', color: '#9CA3AF', volatil: true },
+  // Aparte: se suma a los demás sin reemplazar a ninguno. En el suelo hasta levantarse (media velocidad)
+  { clave: 'derribado',        get label() { return i18next.t('reglas:estados.derribado') },        icono: '🔻', color: '#B08968', aparte: true },
 ]
 
 const PORCLAVE = new Map(ESTADOS.map(e => [e.clave, e]))
 export const VOLATILES = ESTADOS.filter(e => e.volatil).map(e => e.clave)
 export const esVolatil = (clave) => VOLATILES.includes(clave)
+export const esAparte = (clave) => !!PORCLAVE.get(clave)?.aparte
 export const etiquetaEstado = (clave) => PORCLAVE.get(clave)?.label || clave
 
 /** 'quemado,confuso' → [{clave,label,...}]. Ignora lo que no conozca. */
@@ -65,10 +68,13 @@ export const estadosInmunes = (tipos = []) => {
 export const alternarEstado = (claves, clave) => {
   const cs = clavesEstados(claves)
   if (cs.includes(clave)) return cs.filter(c => c !== clave)
-  const otros = cs.filter(c => esVolatil(c) !== esVolatil(clave))
+  const aparte = cs.filter(esAparte)
+  if (esAparte(clave)) return [...cs, clave]
+  const resto = cs.filter(c => !esAparte(c))
+  const otros = resto.filter(c => esVolatil(c) !== esVolatil(clave))
   const nv = [...otros, clave].find(c => !esVolatil(c))
   const v = [...otros, clave].find(c => esVolatil(c))
-  return [nv, v].filter(Boolean)
+  return [nv, v, ...aparte].filter(Boolean)
 }
 
 /** Datos con los que empieza cada estado. */
@@ -99,7 +105,7 @@ export const cambiarEstados = ({ claves, meta }, nuevas, { dc = null, combate = 
   const despues = clavesEstados(nuevas)
   const m = { ...(meta || {}) }
   const gracia = { ...(m.gracia || {}) }
-  for (const c of antes) if (!despues.includes(c)) { delete m[c]; gracia[c] = 1 }
+  for (const c of antes) if (!despues.includes(c)) { delete m[c]; if (!esAparte(c)) gracia[c] = 1 }
   for (const c of despues) {
     if (!antes.includes(c)) { const ini = metaInicial(c, { dc }); if (ini) m[c] = ini; else delete m[c] }
     delete gracia[c]
@@ -124,8 +130,8 @@ const primero = (claves, lista) => {
   return c ? etiquetaEstado(c) : null
 }
 
-/** Tiradas de ataque: Envenenado y Retroceso. */
-export const desventajaAtaque = (claves) => primero(claves, ['envenenado', 'envenenado_grave', 'retroceso'])
+/** Tiradas de ataque: Envenenado, Retroceso y Derribado. */
+export const desventajaAtaque = (claves) => primero(claves, ['envenenado', 'envenenado_grave', 'retroceso', 'derribado'])
 /** Pruebas de característica (skills): Envenenado y Retroceso. */
 export const desventajaPrueba = (claves) => primero(claves, ['envenenado', 'envenenado_grave', 'retroceso'])
 /** Salvaciones: Dormido y Retroceso todas; Paralizado las de STR y DEX. */

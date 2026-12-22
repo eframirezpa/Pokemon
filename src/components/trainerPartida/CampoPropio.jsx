@@ -28,7 +28,7 @@ const IconoEquipo = ({ size }) => (
   </span>
 )
 
-export default function CampoPropio({ abrirDescanso, alternarPartyCampo, avatarPx, efectosMesa, escena, exhaustInvocado, exhaustTrainer, hideBottomIcons, iniciativa, invocadoParty, invocadoTalla, ladoBase, miParty, miTurno, partyOculta, sideBtn, terminarTurno, terrenoPokemon, terrenoTrainer, turnoBusy, vidaInvocado }) {
+export default function CampoPropio({ sinTop = false, abrirDescanso, alternarPartyCampo, avatarPx, efectosMesa, escena, exhaustInvocado, exhaustTrainer, hideBottomIcons, iniciativa, invocadoParty, invocadoTalla, ladoBase, miParty, miTurno, partyOculta, sideBtn, terminarTurno, terrenoPokemon, terrenoTrainer, turnoBusy, vidaInvocado }) {
   const { charEstados, clima, id, invocadoSprite, isEditable, isInspirado, nombrePj, openPokemonControl, openTrainerControl, partidaApiRef, personajeId, pokeEstados, pokemonInvocado, setAvisoEditar, setShowBelt, setShowChar, setShowEquip, setShowMochila, setShowPC, turnoDelPokemon, user } = useJugador()
   return (
     <>
@@ -107,7 +107,14 @@ export default function CampoPropio({ abrirDescanso, alternarPartyCampo, avatarP
           curso (icono que se despliega en la barra; con halo si me toca) y
           clima. Los márgenes dejan sitio a esos dos botones; la barra se
           recorta si no cabe. El bloque no captura clics, solo sus piezas. */}
-      <div className="fixed top-3 left-[4.5rem] right-[4rem] z-[46] flex items-start justify-center gap-2 pointer-events-none">
+      {/* Con lo de arriba escondido (el ojito del mapa), en mi turno queda solo el botón de terminarlo */}
+      {sinTop && miTurno && (
+        <button type="button" onClick={terminarTurno} disabled={turnoBusy}
+          className="fixed top-3 left-1/2 -translate-x-1/2 z-[46] h-10 px-4 rounded-full bg-acento text-white text-[14px] font-bold shadow-lg hover:bg-acento-hover disabled:opacity-50">
+          {i18next.t('sala:BarraTurno.terminar')} {i18next.t('sala:BarraTurno.turno')}
+        </button>
+      )}
+      <div className={`fixed top-3 left-[4.5rem] right-[4rem] z-[46] flex items-start justify-center gap-2 pointer-events-none ${sinTop ? 'hidden' : ''}`}>
         <div className="min-w-0 flex flex-col items-center gap-1.5">
           <TurnoIcono iniciativa={iniciativa} userId={user?.user_id} onTerminar={terminarTurno} busy={turnoBusy} partidaId={id} />
           {/* Tus casillas del turno: se marcan solas al actuar y se pueden tocar */}

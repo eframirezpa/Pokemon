@@ -127,5 +127,36 @@
     "climbing": "Climb",
     "hover": "Hover",
     "burrowing": "Burrow"
+  },
+  "muro": "There is a wall there",
+  "derribado": "It is prone: it has to stand up first",
+  "sinVision": "No line of sight: there is a wall in between",
+  "largaDistancia": "Long range ({{ft}} ft, normal {{normal}} ft)",
+  "herrMuro": "Wall (blocks movement and sight)",
+  "herrQuitarMuro": "Remove wall",
+  "retirarse": "Disengage",
+  "retirarseAyuda": "Disengage: uses the action and this turn does not provoke opportunity attacks",
+  "retirado": "Disengaged",
+  "levantarse": "Stand up",
+  "levantarseAyuda": "Stand up: costs half the movement",
+  "verFicha": "View enlarged",
+  "fueraDelArea": "Outside the area",
+  "areaCubre": "The area covers: {{nombres}}",
+  "areaNadie": "The area covers no one",
+  "primeroEntrenador": "Place your trainer on the map first",
+  "lejosDelEntrenador": "It has to appear within {{ft}} ft of its trainer and in sight",
+  "herrFigura": "Draw shapes",
+  "figura": {
+    "circulo": "Circle",
+    "cuadrado": "Square",
+    "triangulo": "Triangle",
+    "estrella": "Star",
+    "relleno": "Filled",
+    "borrar": "Erase shapes (drag over them)",
+    "quitarTodas": "Remove all shapes"
+  },
+  "revelacion": {
+    "sobre": "New battlefield",
+    "repetir": "Replay the map's entrance on every screen"
   }
 }

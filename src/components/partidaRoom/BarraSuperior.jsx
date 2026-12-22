@@ -72,7 +72,7 @@ export default function BarraSuperior({ cambiarCasillas, counterCfg, deshacerUlt
           <AvisoMaster mensaje={masterMessage} avatar={eventActive ? '/evento0/avatar.png' : '/avatars/chuckface.png'} />
           <button type="button" onClick={() => setConfirmarSalir(true)}
             data-etiqueta={i18next.t('sala:BarraSuperior.salirDeLaPartida')} aria-label={i18next.t('sala:BarraSuperior.salirDeLaPartida')}
-            className="modo-oscuro cristal fixed right-3 top-3 z-[47] w-11 h-11 rounded-full grid place-items-center
+            className="icono-top modo-oscuro cristal fixed right-3 top-3 z-[47] w-11 h-11 rounded-full grid place-items-center
                        text-peligro hover:bg-[rgba(72,72,74,.85)] transition-colors">
             <LogOut size={18} />
           </button>

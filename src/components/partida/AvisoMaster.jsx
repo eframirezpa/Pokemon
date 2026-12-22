@@ -37,7 +37,7 @@ export default function AvisoMaster({ mensaje, avatar }) {
       onClick={() => { if (abierto) setAbierto(false); else if (hayTexto) { setAbierto(true); setVez(v => v + 1) } }}
       aria-expanded={abierto}
       data-etiqueta={abierto ? i18next.t('sala:AvisoMaster.plegarElMensaje') : i18next.t('sala:AvisoMaster.mensajeDelDm')} aria-label={abierto ? i18next.t('sala:AvisoMaster.plegarElMensaje') : i18next.t('sala:AvisoMaster.verElUltimoMensaje')}
-      className={`modo-oscuro cristal fixed left-3 top-3 z-[47] flex items-center text-left text-texto
+      className={`icono-top modo-oscuro cristal fixed left-3 top-3 z-[47] flex items-center text-left text-texto
                   transition-[max-width,border-radius,padding] duration-300 ease-out overflow-hidden
                   ${abierto
                     ? 'gap-2.5 rounded-[20px] py-1.5 pl-1.5 pr-4 max-w-[min(30rem,calc(100vw-7.5rem))]'

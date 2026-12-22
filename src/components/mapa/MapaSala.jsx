@@ -10,11 +10,11 @@
 // puede esconder para volver a verla.
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Map as IconoMapa, Tv, ZoomIn, ZoomOut, Maximize, Grid3x3, PanelLeft, Layers, X, Trash2, BookOpen, CircleDot, Swords, MousePointer2, Eye, EyeOff, Ban, Eraser, Ruler, Undo2, Mountain, MountainSnow, Footprints } from 'lucide-react'
+import { Map as IconoMapa, Tv, ZoomIn, ZoomOut, Maximize, Grid3x3, PanelLeft, Layers, X, Trash2, BookOpen, CircleDot, Swords, MousePointer2, Eye, EyeOff, Ban, Eraser, Ruler, Undo2, Mountain, MountainSnow, Footprints, BrickWall, DoorOpen, ArrowUpFromLine, ScanEye, Shapes, Sparkles, Star, Triangle, Circle, Square, PaintBucket } from 'lucide-react'
 import { useSala } from '../partidaRoom/salaContext'
 import { JugadorContext } from '../trainerPartida/jugadorContext'
 import { enCombate, participanteEnTurno } from '../../lib/turno'
-import { alcance, cabe, capaDeAlcance, capaDeCasillas, casillaLibreCerca, casillasDeArea, casillasEntre, claveTurno, dimensiones, direccionHacia, huellaEnCapa, leerCapa, MODOS_AEREOS, piesDeTurno, seSolapan } from '../../lib/mapa'
+import { alcance, cabe, capaDeAlcance, capaDeCasillas, casillaLibreCerca, casillasDeArea, casillasEntre, claveTurno, dimensiones, direccionHacia, enCapa, huellaEnCapa, leerCapa, lineaLibre, MODOS_AEREOS, piesDeTurno, seSolapan } from '../../lib/mapa'
 import { ponerTablero, quitarTablero } from '../../lib/alcance'
 import { velocidadAMitad } from '../../lib/estados'
 import { casillasDe } from '../../lib/efectos'
@@ -25,9 +25,15 @@ import { colorTerreno } from '../../lib/terrenoColor'
 import { ClimaEfecto } from '../partida/WeatherEffects'
 import { useMapaSala, usePartyMapa } from './useMapaSala'
 import VistaMapa from './VistaMapa'
+import Revelacion from './Revelacion'
+import { useRevelacion } from './useRevelacion'
 import BibliotecaMapas from './BibliotecaMapas'
 import { BotonMapa, EstadosFicha, RetratoFicha } from './piezas'
-import { BARRA } from './utiles'
+
+// Hasta dónde se invoca un Pokémon desde su entrenador (lo mismo que valida el servidor)
+const RANGO_INVOCAR = 30
+const ICONO_FORMA = { circulo: Circle, cuadrado: Square, triangulo: Triangle, estrella: Star }
+import { BARRA, COLORES_FIGURA, FORMAS_FIGURA, urlImagen } from './utiles'
 import { tm } from './textos'
 
 /** Retrato pequeño de una ficha, para la bandeja y la barra de selección */
@@ -45,14 +51,18 @@ function Mini({ ficha, lado = 30 }) {
  * lanza una pokébola (lo mismo que hacían sus tarjetas, que con el mapa a la
  * vista quedan tapadas).
  */
-function FichaGrande({ ficha, onCerrar, onPokedex, onPokeball, onAtacar, atacantes = null, ballSprite }) {
+function FichaGrande({ ficha, onCerrar, onPokedex, onPokeball, onAtacar, atacantes = null, bloqueo = null, ballSprite }) {
   // Con un Pokémon fuera hay dos que pueden atacar: se pregunta con cuál
   const [eligiendo, setEligiendo] = useState(false)
+  const abierta = useRef(0)
+  useEffect(() => { abierta.current = performance.now() }, [])
   const delDm = ficha.tipo === 'campo' && ficha.especie === 'pokemon'
   const deCampo = ficha.tipo === 'campo' && !!ficha.dato
   const hacer = (fn) => () => { onCerrar(); fn(ficha.dato) }
   return (
-    <div className="absolute inset-0 z-40 grid place-items-center bg-black/60" onClick={onCerrar}>
+    <div className="absolute inset-0 z-40 grid place-items-center bg-black/60" onClick={onCerrar}
+      // En el celular, el mismo toque que la abre llega después como «clic» y caía sobre el fondo (o un botón): se ignora
+      onClickCapture={(e) => { if (performance.now() - abierta.current < 450) { e.stopPropagation(); e.preventDefault() } }}>
       <div role="dialog" aria-label={ficha.nombre} className="flex flex-col items-center gap-3 p-4" onClick={e => e.stopPropagation()}>
         {deCampo ? (
           // Lo del DM, con su tarjeta de siempre: nombre, nivel, tipos, estados y barra de vida
@@ -76,16 +86,18 @@ function FichaGrande({ ficha, onCerrar, onPokedex, onPokeball, onAtacar, atacant
             <p className="text-[13px] font-bold text-white/85">{tm('conQuien')}</p>
             <div className="flex flex-wrap justify-center gap-2">
               {atacantes.map(a => (
-                <Boton key={a.con} tamano="sm" onClick={() => { onCerrar(); onAtacar(ficha, a.con) }}><Swords size={14} /> {a.nombre}</Boton>
+                <Boton key={a.con} tamano="sm" disabled={!!a.bloqueo} title={a.bloqueo || undefined} onClick={() => { onCerrar(); onAtacar(ficha, a.con) }}><Swords size={14} /> {a.nombre}</Boton>
               ))}
             </div>
           </div>
         )}
+        {/* Por qué ahora no se le puede atacar (no es tu turno, acción gastada) */}
+        {onAtacar && bloqueo && <p role="status" className="px-3 py-1 rounded-full bg-black/70 text-[13px] font-semibold text-[#FF9F0A]">{bloqueo}</p>}
         <div className="flex items-center gap-3">
           {/* Atacar directo: abre el panel de quien ataca con este objetivo ya puesto */}
           {onAtacar && (
-            <button type="button" onClick={() => { if (atacantes?.length > 1) return setEligiendo(v => !v); onCerrar(); onAtacar(ficha) }} aria-expanded={atacantes?.length > 1 ? eligiendo : undefined} title={tm('atacar')} aria-label={tm('atacar')}
-              className="w-14 h-14 grid place-items-center rounded-full bg-acento text-white border border-separador shadow-lg hover:bg-acento-hover active:scale-95 transition">
+            <button type="button" disabled={!!bloqueo} onClick={() => { if (atacantes?.length > 1) return setEligiendo(v => !v); onCerrar(); onAtacar(ficha) }} aria-expanded={atacantes?.length > 1 ? eligiendo : undefined} title={bloqueo || tm('atacar')} aria-label={tm('atacar')}
+              className="w-14 h-14 grid place-items-center rounded-full bg-acento text-white border border-separador shadow-lg hover:bg-acento-hover active:scale-95 transition disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100">
               <Swords size={26} />
             </button>
           )}
@@ -111,7 +123,7 @@ function FichaGrande({ ficha, onCerrar, onPokedex, onPokeball, onAtacar, atacant
   )
 }
 
-function PanelDm({ mapa, visible, combate, onMapas, onQuitar, onEspectador, onPintar, onMostrar }) {
+function PanelDm({ mapa, visible, combate, onMapas, onQuitar, onEspectador, onPintar, onMostrar, onRevelar }) {
   const { cols, filas } = mapa ? dimensiones(mapa) : {}
   return (
     <div className="shrink-0 px-4 pt-3">
@@ -130,7 +142,11 @@ function PanelDm({ mapa, visible, combate, onMapas, onQuitar, onEspectador, onPi
               {visible ? <Eye size={15} className="shrink-0" /> : <EyeOff size={15} className="shrink-0 text-[#FF9F0A]" />}
               <span className="truncate">{tm(visible ? 'mapaALaVista' : 'mapaOculto')}</span>
             </span>
-            <Boton tamano="sm" variante={visible ? 'tintado' : 'relleno'} onClick={() => onMostrar(!visible)}>{tm(visible ? 'ocultarMapa' : 'mostrarMapa')}</Boton>
+            <span className="flex items-center gap-1.5 shrink-0">
+              {/* La entrada del mapa, otra vez y para todos */}
+              {visible && <Boton tamano="sm" variante="tintado" onClick={onRevelar} title={tm('revelacion.repetir')} aria-label={tm('revelacion.repetir')}><Sparkles size={14} /></Boton>}
+              <Boton tamano="sm" variante={visible ? 'tintado' : 'relleno'} onClick={() => onMostrar(!visible)}>{tm(visible ? 'ocultarMapa' : 'mostrarMapa')}</Boton>
+            </span>
           </div>
         )}
         <div className="flex flex-wrap gap-2 mt-2">
@@ -156,16 +172,21 @@ function PanelDm({ mapa, visible, combate, onMapas, onQuitar, onEspectador, onPi
 export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas = true, onTarjetas = null, onPokedex = null, onPokeball = null, ballSprite = null, capturaUid = null, golpeados = null }) {
   const {
     id, user, isMaster, personajeId, pokemonInvocado, presentes, invocados, activePokemons, activeNpcs,
-    iniciativa, resync, onMapa, sendMapa, partyUpdatedAt, partyLocalAt, clima,
+    iniciativa, resync, onMapa, sendMapa, partyUpdatedAt, partyLocalAt, clima, setEstadoCampo, esconderIconos, atacarOportunidadDm,
   } = useSala()
-  const { mapa, visible, tokens, niebla, zonas, dificil, regla, areaAjena, mostrarArea, listo, aviso, mover, correr, quitar, deshacer, poner, mostrar, avisarCambio, pintar, medir } = useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad: (token, lista) => alOportunidadRef.current?.(token, lista) })
+  const { mapa, visible, tokens, niebla, zonas, dificil, muro, figuras, dibujar, regla, areaAjena, mostrarArea, listo, aviso, revelacion, revelar, mover, correr, accionToken, quitar, deshacer, poner, mostrar, avisarCambio, pintar, medir } = useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad: (token, lista) => alOportunidadRef.current?.(token, lista) })
   const alOportunidadRef = useRef(null)
   const [oport, setOport] = useState(null)   // { turno, quien, nombre, ref, con: [{ clave, tipo, ref, nombre }] }: alguien se aleja de lo mío
+  // DM: la figura que pinta al arrastrar con la herramienta de figuras
+  const [figura, setFigura] = useState({ forma: 'circulo', color: COLORES_FIGURA[0], relleno: false })
   const [herr, setHerr] = useState(null)   // DM: null (mover tokens) | 'revelar' | 'tapar' | 'zona' | 'quitarZona' | 'medir'
   const [seleccion, setSeleccion] = useState(null)
   const [cuadricula, setCuadricula] = useState(true)
   const [biblioteca, setBiblioteca] = useState(false)
   const [verMapa, setVerMapa] = useState(true)   // jugador: el mapa o la mesa de siempre
+  // La revelación: cada vez que el DM muestra el mapa, y cuando la repite
+  const rev = useRevelacion({ partida: id, mapa, visible, listo, senal: revelacion })
+  useEffect(() => { if (rev.tanda != null) setVerMapa(true) }, [rev.tanda])
   const [ocupada, setOcupada] = useState(null)   // { texto, at }: no se pudo soltar ahí
   const [viendo, setViendo] = useState(null)     // clave de la ficha ajena que se mira en grande
   const mapaId = mapa?.id ?? null
@@ -207,6 +228,8 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   const bitsNiebla = useMemo(() => leerCapa(niebla, colsMapa, filasMapa), [niebla, colsMapa, filasMapa])
   const bitsZonas = useMemo(() => leerCapa(zonas, colsMapa, filasMapa), [zonas, colsMapa, filasMapa])
   const bitsDificil = useMemo(() => (dificil ? leerCapa(dificil, colsMapa, filasMapa) : null), [dificil, colsMapa, filasMapa])
+  // Muros: no se pasa ni se ve a través
+  const bitsMuro = useMemo(() => (muro ? leerCapa(muro, colsMapa, filasMapa) : null), [muro, colsMapa, filasMapa])
   // Con qué modo se mueve cada ficha que tiene varios (caminar, volar…): por defecto, el más rápido
   const [modos, setModos] = useState({})
   const fichas = useMemo(() => (isMaster ? todas : sinLoTapado(todas, bitsNiebla, colsMapa)), [isMaster, todas, bitsNiebla, colsMapa])
@@ -224,11 +247,27 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   const miTurno = combate && !!turno && !turno.es_master && String(turno.user_id) === String(yo)
   const reglasDe = useCallback((f) => {
     const revelada = (c, r) => huellaEnCapa(bitsNiebla, colsMapa, c, r, f.lado, true)
-    const niebla = isMaster ? () => null : (c, r) => (revelada(c, r) ? null : tm('sinRevelar'))
+    const enMuro = (c, r) => !!bitsMuro && huellaEnCapa(bitsMuro, colsMapa, c, r, f.lado, false)
+    const niebla = isMaster ? () => null : (c, r) => (!revelada(c, r) ? tm('sinRevelar') : enMuro(c, r) ? tm('muro') : null)
+    // Invocar: el Pokémon aparece a 30 ft o menos de su entrenador (ya colocado) y a su vista
+    if (!isMaster && f.tipo === 'pokemon' && !f.token) {
+      const ent = fichas.find(x => x.mia && x.tipo === 'personaje' && x.token)
+      if (!ent) return { veto: () => tm('primeroEntrenador') }
+      const a = { ...ent.token, lado: ent.lado }, max = Math.floor(RANGO_INVOCAR / (mapa.ftCelda || 5))
+      const cerca = (c, r) => casillasEntre(a, { col: c, fila: r, lado: f.lado }) <= max && lineaLibre(bitsMuro, colsMapa, a, { col: c, fila: r, lado: f.lado })
+      const lista = []
+      for (let r = Math.max(0, a.fila - max - f.lado); r < Math.min(filasMapa, a.fila + a.lado + max + 1); r++) {
+        for (let c = Math.max(0, a.col - max - f.lado); c < Math.min(colsMapa, a.col + a.lado + max + 1); c++) {
+          if (cabe(mapa, c, r, f.lado) && cerca(c, r) && !niebla(c, r)) for (let y = r; y < r + f.lado; y++) for (let x = c; x < c + f.lado; x++) lista.push({ col: x, fila: y })
+        }
+      }
+      return { alcance: capaDeCasillas(lista, colsMapa, filasMapa), veto: (c, r) => niebla(c, r) || (cerca(c, r) ? null : tm('lejosDelEntrenador', { ft: RANGO_INVOCAR })) }
+    }
     const limitado = isMaster ? combate && f.enTurno : participo
     if (!limitado || !f.token || f.vel == null) return isMaster ? null : { veto: niebla }
     if (!isMaster && !miTurno) return { veto: () => tm('noEsTuTurno'), resto: 0 }
     if (f.inmovil && !isMaster) return { veto: () => tm('inmovil'), resto: 0 }
+    if (f.derribado && !isMaster) return { veto: () => tm('derribado'), resto: 0 }
     const ft = mapa.ftCelda || 5
     // El modo elegido (o el más rápido); Paralizado a la mitad; si corrió este turno, el doble
     const modo = (f.vels.find(v => v.modo === modos[f.clave]) || f.vels.reduce((a, b) => (b.ft > (a?.ft ?? 0) ? b : a), null))?.modo ?? null
@@ -237,19 +276,33 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
       : (velocidadAMitad(f.estados) ? Math.floor(f.vel / 2) : f.vel)
     const resto = Math.max(0, vel - (f.turnoMov === turnoClave ? f.usado : 0))
     const lento = bitsDificil && !MODOS_AEREOS.includes(modo)
-    // Cortan el paso los del otro bando: al jugador, lo del DM; a lo del DM, los jugadores
-    const rivales = fichas.filter(x => x.token && x.clave !== f.clave && (x.tipo === 'campo') !== (f.tipo === 'campo'))
+    // Cortan el paso los del otro bando: al jugador, lo del DM; a lo del DM, los jugadores.
+    // Quien va por el aire pasa por encima de todos (los muros sí lo paran)
+    const rivales = MODOS_AEREOS.includes(modo) ? [] : fichas.filter(x => x.token && x.clave !== f.clave && (x.tipo === 'campo') !== (f.tipo === 'campo'))
       .map(x => ({ col: x.token.col, fila: x.token.fila, lado: x.lado }))
     const dist = alcance({
       cols: colsMapa, filas: filasMapa, desde: f.token, max: Math.floor(resto / ft),
-      paso: (c, r) => cabe(mapa, c, r, f.lado) && (isMaster || revelada(c, r)) && !rivales.some(o => seSolapan({ col: c, fila: r, lado: f.lado }, o)),
+      // Diagonales 5-10-5: lo que ya lleva este turno
+      diag: f.turnoMov === turnoClave ? f.diag : 0,
+      paso: (c, r) => cabe(mapa, c, r, f.lado) && (isMaster || revelada(c, r)) && !enMuro(c, r) && !rivales.some(o => seSolapan({ col: c, fila: r, lado: f.lado }, o)),
       costo: lento ? (c, r) => (huellaEnCapa(bitsDificil, colsMapa, c, r, f.lado, false) ? 2 : 1) : null,
     })
+    // Los muros que caen dentro de lo que puede moverse: al jugador solo esos se le pintan enteros
+    let muroCerca = null
+    if (!isMaster && bitsMuro) {
+      const max = Math.floor(resto / ft), a = { ...f.token, lado: f.lado }, lista = []
+      for (let r = Math.max(0, a.fila - max); r < Math.min(filasMapa, a.fila + a.lado + max); r++) {
+        for (let c = Math.max(0, a.col - max); c < Math.min(colsMapa, a.col + a.lado + max); c++) {
+          if (enCapa(bitsMuro, colsMapa, c, r) && casillasEntre(a, { col: c, fila: r }) <= max) lista.push({ col: c, fila: r })
+        }
+      }
+      if (lista.length) muroCerca = capaDeCasillas(lista, colsMapa, filasMapa)
+    }
     return {
-      resto, modo, alcance: capaDeAlcance(dist, colsMapa, filasMapa, f.lado),
+      resto, modo, muroCerca, alcance: capaDeAlcance(dist, colsMapa, filasMapa, f.lado),
       veto: isMaster ? () => null : (c, r) => niebla(c, r) || (dist[r * colsMapa + c] < 0 ? tm('noAlcanza') : null),
     }
-  }, [isMaster, combate, participo, miTurno, turnoClave, mapa, fichas, bitsNiebla, bitsDificil, modos, colsMapa, filasMapa])
+  }, [isMaster, combate, participo, miTurno, turnoClave, mapa, fichas, bitsNiebla, bitsDificil, bitsMuro, modos, colsMapa, filasMapa])
   // ── Fuera de tu turno no se ataca (solo con mapa y en combate, a quien está en la iniciativa) ──
   const setBloqueoAtaque = jugador?.setBloqueoAtaque
   const frenado = !isMaster && mapaId != null && participo && !miTurno
@@ -259,13 +312,29 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
     return () => setBloqueoAtaque(null)
   }, [setBloqueoAtaque, frenado])
 
+  // …ni con la casilla ya gastada: en mi turno, la sala del jugador sabe cuáles llevo marcadas
+  const setCasillasMapa = jugador?.setCasillasMapa
+  const misCasillas = !isMaster && mapaId != null && participo && miTurno ? casillasDe(iniciativa, `u${yo}`) : null
+  const gastadas = misCasillas ? ['accion', 'adicional', 'reaccion'].filter(k => misCasillas[k]).join(',') : ''
+  useEffect(() => {
+    if (!setCasillasMapa) return
+    setCasillasMapa(gastadas)
+    return () => setCasillasMapa('')
+  }, [setCasillasMapa, gastadas])
+  // Desde el icono del mapa: el entrenador ataca con la acción; el Pokémon, con la acción o la adicional
+  const sinAccion = gastadas.split(',').includes('accion'), sinAdicional = gastadas.split(',').includes('adicional')
+  const motivoTrainer = frenado ? tm('noEsTuTurno') : sinAccion ? tm('sinAccion') : null
+  const motivoPokemon = frenado ? tm('noEsTuTurno') : sinAccion && sinAdicional ? tm('sinAccion') : null
+
   // La sala del jugador sabe si el mapa se está viendo (para su ojito de esconder los iconos propios)
   const setMapaALaVista = jugador?.setMapaALaVista
   useEffect(() => {
     if (!setMapaALaVista || isMaster) return
     setMapaALaVista(mapaId != null && verMapa)
+    // El mapa ocupa toda la pantalla: al abrirse, los iconos de los lados se esconden (él decide si los saca)
+    if (mapaId != null && verMapa) esconderIconos?.()
     return () => setMapaALaVista(false)
-  }, [setMapaALaVista, isMaster, mapaId, verMapa])
+  }, [setMapaALaVista, isMaster, mapaId, verMapa, esconderIconos])
 
   // ── Sin movimiento: la casilla «Mov.» de arriba se marca sola ──
   // Cuando a todo lo mío que está en el mapa (entrenador y Pokémon) no le queda ni una casilla.
@@ -298,15 +367,23 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   const oportunidad = oport && oport.turno === turnoClave ? oport : null
   const atacarOportunidad = (c) => {
     setOport(null)
-    if (isMaster) return setSeleccion(c.clave)   // su tarjeta se trae a la vista: desde ahí ataca
+    // DM: gasta la reacción de esa criatura (una por ronda) y ataca con ella
+    if (isMaster) {
+      accionToken('reaccion', 'campo', c.ref)
+      const q = oportunidad.quien
+      // Se abre su ataque ya apuntado a quien se alejó; si no se pudo (sin ficha), queda su tarjeta a la vista
+      if (!atacarOportunidadDm?.(c.ref, { tipo: q.tipo, ref: q.ref, nombre: q.nombre })) setSeleccion(c.clave)
+      return
+    }
     jugador?.partidaApiRef?.current?.gastarCasilla?.('reaccion', tm('oportunidad'))
     atacar?.(oportunidad.quien, c.tipo === 'pokemon' ? 'pokemon' : 'trainer', { oportunidad: tm('soloMelee') })
   }
   // Con quién se ataca desde el icono: el Pokémon que está fuera o el entrenador
   const atacantes = !isMaster && pokemonInvocado
-    ? [{ con: 'pokemon', nombre: todas.find(f => f.mia && f.tipo === 'pokemon')?.nombre || tm('pokemon') },
-       { con: 'trainer', nombre: todas.find(f => f.mia && f.tipo === 'personaje')?.nombre || tm('entrenador') }]
+    ? [{ con: 'pokemon', nombre: todas.find(f => f.mia && f.tipo === 'pokemon')?.nombre || tm('pokemon'), bloqueo: motivoPokemon },
+       { con: 'trainer', nombre: todas.find(f => f.mia && f.tipo === 'personaje')?.nombre || tm('entrenador'), bloqueo: motivoTrainer }]
     : null
+  const bloqueoAtacar = isMaster ? null : pokemonInvocado ? (motivoPokemon && motivoTrainer) : motivoTrainer
 
   // ── Alcance de los ataques y áreas (lib/alcance.js: los paneles de ataque preguntan aquí) ──
   // De quién se habla: 'pokemon' | 'trainer' (lo propio del jugador) o { campo: uid } (lo del DM)
@@ -324,15 +401,28 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
       veto: (con, objetivo, al) => {
         const a = fichaDe(con), b = fichaObjetivo(objetivo)
         if (!a?.token || !b?.token) return null
-        const ft = casillasEntre({ ...a.token, lado: a.lado }, { ...b.token, lado: b.lado }) * (mapa?.ftCelda || 5)
+        const ha = { ...a.token, lado: a.lado }, hb = { ...b.token, lado: b.lado }
+        // Un muro en medio no deja, llegue o no llegue
+        if (!lineaLibre(bitsMuro, colsMapa, ha, hb)) return tm('sinVision')
+        if (!al) return null
+        const ft = casillasEntre(ha, hb) * (mapa?.ftCelda || 5)
         return ft > al.ft ? tm('fueraDeAlcance', { ft, max: al.ft }) : null
       },
+      // Más allá del alcance normal del arma (pero dentro del largo): se ataca con desventaja
+      lejos: (con, objetivo, al) => {
+        const a = fichaDe(con), b = fichaObjetivo(objetivo)
+        if (!a?.token || !b?.token) return null
+        const ft = casillasEntre({ ...a.token, lado: a.lado }, { ...b.token, lado: b.lado }) * (mapa?.ftCelda || 5)
+        return ft > al.normal && ft <= al.ft ? tm('largaDistancia', { ft, normal: al.normal }) : null
+      },
+      // DM: de una lista de objetivos (entrenadores y sus Pokémon), cuáles cubrió el área que acaba de apuntar
+      enArea: (o, cubiertos) => { const f = fichaObjetivo(o); return !!f && cubiertos.includes(f.clave) },
       // Con el mapa a la vista del jugador, de lo del DM solo se ataca lo que tiene token visible
       // (lo que está bajo la niebla ni siquiera le llega). El DM ve y ataca todo.
       ve: (o) => isMaster || !verMapa || o.tipo === 'otro' || o.uid == null || fichas.some(f => f.tipo === 'campo' && f.token && String(f.ref) === String(o.uid)),
       apuntar: (con, al, titulo) => {
         const quien = fichaDe(con)
-        if (isMaster || !quien?.token) return undefined   // sin token no hay desde dónde: sigue como siempre
+        if (!quien?.token) return undefined   // sin token no hay desde dónde: sigue como siempre
         setVerMapa(true); setSeleccion(null); setViendo(null)
         return new Promise(resolver => setApunta({ quien: quien.clave, alcance: al, titulo, dir: null, fuera: new Set(), resolver }))
       },
@@ -340,7 +430,7 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   })
   useEffect(() => {
     if (mapaId == null) return
-    const t = { veto: (...a) => tableroRef.current.veto(...a), apuntar: (...a) => tableroRef.current.apuntar(...a), ve: (o) => tableroRef.current.ve(o) }
+    const t = { veto: (...a) => tableroRef.current.veto(...a), apuntar: (...a) => tableroRef.current.apuntar(...a), ve: (o) => tableroRef.current.ve(o), lejos: (...a) => tableroRef.current.lejos?.(...a) ?? null, enArea: (...a) => tableroRef.current.enArea?.(...a) ?? true }
     ponerTablero(t)
     return () => quitarTablero(t)
   }, [mapaId])
@@ -351,7 +441,9 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
     : null
   const casillasArea = areaPropia ? casillasDeArea({ ...areaPropia, cols: colsMapa, filas: filasMapa }) : null
   const cubiertos = casillasArea
-    ? fichas.filter(f => f.token && f.clave !== apunta.quien && casillasArea.some(c => seSolapan(c, { ...f.token, lado: f.lado })))
+    // Lo que queda detrás de un muro no lo alcanza
+    ? fichas.filter(f => f.token && f.clave !== apunta.quien && casillasArea.some(c => seSolapan(c, { ...f.token, lado: f.lado }))
+        && lineaLibre(bitsMuro, colsMapa, { ...quienApunta.token, lado: quienApunta.lado }, { ...f.token, lado: f.lado }))
     : []
   const areaVista = areaPropia || areaAjena
   const bitsArea = useMemo(
@@ -372,6 +464,8 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
     if (!a) return
     if (!confirma) return a.resolver(null)
     const dentro = cubiertos.filter(f => !a.fuera.has(f.clave))
+    // DM: le sirve saber a quién cubrió, para atacarlos uno por uno desde su ventana
+    if (isMaster) return a.resolver({ cubiertos: dentro.map(f => f.clave), nombres: dentro.map(f => f.nombre) })
     const lista = jugador?.partidaApiRef?.current?.getObjetivos?.() || []
     const objetivos = dentro.filter(f => f.tipo === 'campo').map(f => lista.find(o => String(o.uid) === String(f.ref))).filter(Boolean)
     const otros = dentro.filter(f => f.tipo !== 'campo').map(f => f.nombre)
@@ -388,6 +482,10 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
     quitarZona: { tipo: 'rect', color: '#FF9F0A', onRect: r => pintar('zonas', false, r) },
     dificil:    { tipo: 'rect', color: '#A06E28', onRect: r => pintar('dificil', true, r) },
     quitarDificil: { tipo: 'rect', color: '#D9B36C', onRect: r => pintar('dificil', false, r) },
+    figura:     { tipo: 'rect', color: figura.color, onRect: r => dibujar([...figuras, { ...figura, ...r }]) },
+    borrarFigura: { tipo: 'rect', color: '#FF453A', onRect: r => dibujar(figuras.filter(g => !(g.col < r.col + r.ancho && r.col < g.col + g.ancho && g.fila < r.fila + r.alto && r.fila < g.fila + g.alto))) },
+    muro:       { tipo: 'rect', color: '#8E8E93', onRect: r => pintar('muro', true, r) },
+    quitarMuro: { tipo: 'rect', color: '#C7C7CC', onRect: r => pintar('muro', false, r) },
     medir:      { tipo: 'regla', onRegla: medir },
   }
   const herramienta = isMaster && herr ? HERRAMIENTAS[herr] : null
@@ -399,6 +497,11 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   // Correr: en combate, con token, sin haber corrido ya este turno; el jugador solo en su turno
   const puedeCorrer = !!elegida?.token && combate && !elegida.inmovil && !(elegida.corrio && elegida.turnoMov === turnoClave)
     && (isMaster ? elegida.enTurno : miTurno && participo)
+  // Retirarse: igual que correr, una vez por turno; ese turno no provoca ataques de oportunidad
+  const puedeRetirar = !!elegida?.token && combate && !elegida.inmovil && !(elegida.retiro && elegida.turnoMov === turnoClave)
+    && (isMaster ? elegida.enTurno : miTurno && participo)
+  // Levantarse de Derribado (media velocidad): el jugador lo suyo, el DM lo suyo
+  const puedeLevantar = !!elegida?.token && elegida.derribado && (isMaster ? elegida.tipo === 'campo' : true)
   // Al DM no le salen los jugadores ni sus Pokémon: cada uno se coloca donde quiera
   const bandeja = fichas.filter(f => f.mia && !f.token && (!isMaster || f.tipo === 'campo'))
   const mirada = viendo ? fichas.find(f => f.clave === viendo && f.token) || null : null
@@ -416,12 +519,14 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   /** Doble toque en la bandeja: va a la casilla libre más cercana al centro */
   const colocarCerca = (f) => {
     const { cols, filas } = dimensiones(mapa)
-    const libre = casillaLibreCerca(mapa, fichas.filter(x => x.token).map(x => ({ ...x.token, tipo: x.tipo, ref: x.ref, lado: x.lado })), Math.floor(cols / 2), Math.floor(filas / 2), f.lado)
+    // Un Pokémon aparece junto a su entrenador; lo demás, hacia el centro del mapa
+    const ent = !isMaster && f.tipo === 'pokemon' ? fichas.find(x => x.mia && x.tipo === 'personaje' && x.token) : null
+    const libre = casillaLibreCerca(mapa, fichas.filter(x => x.token).map(x => ({ ...x.token, tipo: x.tipo, ref: x.ref, lado: x.lado })), ent ? ent.token.col : Math.floor(cols / 2), ent ? ent.token.fila : Math.floor(filas / 2), f.lado)
     if (libre) { mover(f.tipo, f.ref, libre.col, libre.fila, f.lado); setSeleccion(null) }
   }
 
   const panel = isMaster && huecoPanel && listo
-    ? createPortal(<PanelDm mapa={mapa} visible={visible} onMostrar={mostrar} combate={combate} onMapas={() => setBiblioteca(true)} onQuitar={() => poner(null)} onPintar={pintar}
+    ? createPortal(<PanelDm mapa={mapa} visible={visible} onMostrar={mostrar} onRevelar={revelar} combate={combate} onMapas={() => setBiblioteca(true)} onQuitar={() => poner(null)} onPintar={pintar}
       onEspectador={() => window.open(`/master-partida/${id}/tv`, '_blank', 'noopener')} />, huecoPanel)
     : null
   // Al body: sin mapa en la mesa esta pieza vive en un hueco escondido
@@ -432,17 +537,18 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   if (!mapa) return <>{panel}{ventana}</>
 
   const vista = (
-    <VistaMapa mapa={mapa} fichas={fichas} seleccion={seleccion} onSeleccion={setSeleccion} cuadricula={cuadricula}
+    <VistaMapa mapa={mapa} fichas={fichas} seleccion={seleccion} onSeleccion={setSeleccion} cuadricula={isMaster && cuadricula}
       golpeados={golpeados}
-      onMover={(f, col, fila) => mover(f.tipo, f.ref, col, fila, f.lado, reglasDe(f)?.modo ?? null)} dificil={bitsDificil} onOcupada={(texto) => setOcupada({ texto: texto || tm('casillaOcupada'), at: Date.now() })}
-      niebla={bitsNiebla} velo={isMaster ? 'parcial' : 'total'} zonas={isMaster ? bitsZonas : null} reglasDe={reglasDe}
+      onMover={(f, col, fila) => mover(f.tipo, f.ref, col, fila, f.lado, reglasDe(f)?.modo ?? null)} dificil={bitsDificil} muro={bitsMuro} figuras={figuras} onOcupada={(texto) => setOcupada({ texto: texto || tm('casillaOcupada'), at: Date.now() })}
+      muroTenue={!isMaster} sinCasillas={!isMaster} revelando={rev.estallo} niebla={bitsNiebla} velo={isMaster ? 'parcial' : 'total'} zonas={isMaster ? bitsZonas : null} reglasDe={reglasDe}
       regla={regla} herramienta={herramienta} onVer={f => setViendo(f.clave)} pinPropias={!isMaster} area={bitsArea}
       onApuntar={apunta && apunta.alcance.forma !== 'radio' && quienApunta ? (celda) => {
         const d = direccionHacia({ ...quienApunta.token, lado: quienApunta.lado }, celda)
         if (d && (d.dx !== apunta.dir?.dx || d.dy !== apunta.dir?.dy)) setApunta(a => (a ? { ...a, dir: d } : a))
       } : apunta ? () => {} : null}
       controles={(v) => (
-        <div className="absolute left-2 top-2 right-2 flex items-start justify-between gap-2 pointer-events-none">
+        // Jugador: a pantalla completa, sus controles dejan libres las esquinas (aviso del DM y Salir, cuando se muestran)
+        <div className={`absolute top-2 flex items-start justify-between gap-2 pointer-events-none ${isMaster ? 'left-2 right-2' : 'left-[4.25rem] right-[4.25rem]'}`}>
           <div className={`${BARRA} pointer-events-auto`}>
             {isMaster && onTarjetas && (
               <BotonMapa title={tm('tarjetas')} activo={tarjetas} aria-pressed={tarjetas} onClick={() => onTarjetas(!tarjetas)} className="hidden lg:inline-flex"><PanelLeft size={16} /></BotonMapa>
@@ -450,13 +556,15 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
             <BotonMapa title={tm('alejar')} onClick={() => v.zoom(1 / 1.3)}><ZoomOut size={16} /></BotonMapa>
             <BotonMapa title={tm('acercar')} onClick={() => v.zoom(1.3)}><ZoomIn size={16} /></BotonMapa>
             <BotonMapa title={tm('verTodo')} onClick={v.verTodo}><Maximize size={16} /></BotonMapa>
-            <BotonMapa title={tm('cuadricula')} activo={cuadricula} aria-pressed={cuadricula} onClick={() => setCuadricula(c => !c)}><Grid3x3 size={16} /></BotonMapa>
+            {/* La cuadrícula es solo del DM: los jugadores no miden distancias (si hace falta, él mide con la regla y se les muestra) */}
+            {isMaster && <BotonMapa title={tm('cuadricula')} activo={cuadricula} aria-pressed={cuadricula} onClick={() => setCuadricula(c => !c)}><Grid3x3 size={16} /></BotonMapa>}
             {/* DM: qué hace el arrastre sobre el mapa */}
             {isMaster && (
               <span className="flex items-center gap-0.5 ml-1 pl-1 border-l border-separador" title={tm('herrPista')}>
                 {[[null, 'herrMover', MousePointer2], ['revelar', 'herrRevelar', Eye], ['tapar', 'herrTapar', EyeOff],
                   ['zona', 'herrZona', Ban], ['quitarZona', 'herrQuitarZona', Eraser],
-                  ['dificil', 'herrDificil', Mountain], ['quitarDificil', 'herrQuitarDificil', MountainSnow], ['medir', 'herrMedir', Ruler]].map(([clave, texto, Icono]) => (
+                  ['dificil', 'herrDificil', Mountain], ['quitarDificil', 'herrQuitarDificil', MountainSnow],
+                  ['muro', 'herrMuro', BrickWall], ['quitarMuro', 'herrQuitarMuro', Eraser], ['figura', 'herrFigura', Shapes], ['medir', 'herrMedir', Ruler]].map(([clave, texto, Icono]) => (
                   <BotonMapa key={texto} title={tm(texto)} activo={herr === clave} aria-pressed={herr === clave}
                     onClick={() => { setHerr(clave); setSeleccion(null) }}><Icono size={16} /></BotonMapa>
                 ))}
@@ -478,6 +586,25 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
           <div role="status" aria-live="polite" key={cartel.at}
             className="pointer-events-auto px-3 py-1.5 rounded-full bg-[#3A1512] border border-peligro/60 text-[13px] font-semibold text-white shadow-lg">
             {cartel.texto}
+          </div>
+        )}
+        {/* DM pintando figuras: cuál, de qué color, con o sin relleno; y borrarlas */}
+        {isMaster && (herr === 'figura' || herr === 'borrarFigura') && (
+          <div role="toolbar" aria-label={tm('herrFigura')} className={`${BARRA} pointer-events-auto max-w-full flex-wrap justify-center`}>
+            {FORMAS_FIGURA.map(forma => {
+              const Icono = ICONO_FORMA[forma]
+              const activa = herr === 'figura' && figura.forma === forma
+              return <BotonMapa key={forma} title={tm(`figura.${forma}`)} activo={activa} aria-pressed={activa} onClick={() => { setHerr('figura'); setFigura(g => ({ ...g, forma })) }}><Icono size={16} /></BotonMapa>
+            })}
+            <span className="flex items-center gap-1 mx-1 px-1.5 border-x border-separador">
+              {COLORES_FIGURA.map(color => (
+                <button key={color} type="button" title={color} aria-label={color} aria-pressed={figura.color === color} onClick={() => { setHerr('figura'); setFigura(g => ({ ...g, color })) }}
+                  className={`w-6 h-6 rounded-full border ${figura.color === color ? 'border-white ring-2 ring-acento' : 'border-separador'}`} style={{ backgroundColor: color }} />
+              ))}
+            </span>
+            <BotonMapa title={tm('figura.relleno')} activo={figura.relleno} aria-pressed={figura.relleno} onClick={() => { setHerr('figura'); setFigura(g => ({ ...g, relleno: !g.relleno })) }}><PaintBucket size={16} /></BotonMapa>
+            <BotonMapa title={tm('figura.borrar')} activo={herr === 'borrarFigura'} aria-pressed={herr === 'borrarFigura'} onClick={() => setHerr(herr === 'borrarFigura' ? 'figura' : 'borrarFigura')}><Eraser size={16} /></BotonMapa>
+            <BotonMapa title={tm('figura.quitarTodas')} disabled={!figuras.length} onClick={() => dibujar([])}><Trash2 size={16} /></BotonMapa>
           </div>
         )}
         {apunta && quienApunta && (
@@ -524,9 +651,27 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
                 if (await correr(elegida.tipo, elegida.ref) && !isMaster) jugador?.partidaApiRef?.current?.gastarCasilla?.('accion', tm('correr'))
               }}><Footprints size={16} /></BotonMapa>
             )}
+            {puedeRetirar && (
+              <BotonMapa title={tm('retirarseAyuda')} onClick={async () => {
+                if (!isMaster && casillasDe(iniciativa, `u${yo}`).accion) return setOcupada({ texto: tm('sinAccion'), at: Date.now() })
+                if (await accionToken('retirarse', elegida.tipo, elegida.ref) && !isMaster) jugador?.partidaApiRef?.current?.gastarCasilla?.('accion', tm('retirarse'))
+              }}><DoorOpen size={16} /></BotonMapa>
+            )}
+            {elegida.retiro && elegida.turnoMov === turnoClave && <span className="px-2 h-7 inline-flex items-center rounded-md bg-relleno text-[12px] font-bold text-texto-2 shrink-0">{tm('retirado')}</span>}
+            {puedeLevantar && <BotonMapa title={tm('levantarseAyuda')} onClick={async () => {
+              const f = elegida
+              if (!isMaster && combate && participo && !miTurno) return setOcupada({ texto: tm('noEsTuTurno'), at: Date.now() })
+              if (!(await accionToken('levantarse', f.tipo, f.ref))) return
+              // Cobrado el movimiento, se le quita el estado: lo del DM por su campo; lo del jugador, por su ficha
+              if (f.tipo === 'campo') setEstadoCampo?.(f.especie === 'pokemon' ? 'pokemon' : 'npc', f.dato?.uid, f.estados.filter(c => c !== 'derribado'))
+              else jugador?.quitarEstado?.(f.tipo === 'personaje' ? 'trainer' : 'pokemon', 'derribado')
+            }}><ArrowUpFromLine size={16} /> <span className="hidden sm:inline">{tm('levantarse')}</span></BotonMapa>}
             {restoElegida != null && <span className="px-2 h-7 inline-flex items-center rounded-md bg-relleno text-[12px] font-bold text-tinte shrink-0 tabular-nums">{tm('quedanFt', { n: restoElegida })}</span>}
             {isMaster && elegida.prev && <BotonMapa title={tm('deshacer')} onClick={() => { deshacer(elegida.tipo, elegida.ref); setSeleccion(null) }}><Undo2 size={16} /></BotonMapa>}
-            {elegida.token && <BotonMapa title={tm('quitarToken')} onClick={() => { quitar(elegida.tipo, elegida.ref); setSeleccion(null) }}><Trash2 size={16} /></BotonMapa>}
+            {/* Lo propio también se puede ver en grande (tocarlo lo elige para moverlo) */}
+            {elegida.token && <BotonMapa title={tm('verFicha')} onClick={() => { setViendo(elegida.clave); setSeleccion(null) }}><ScanEye size={16} /></BotonMapa>}
+            {/* En combate solo el DM saca a alguien del mapa */}
+            {elegida.token && (isMaster || !combate) && <BotonMapa title={tm('quitarToken')} onClick={() => { quitar(elegida.tipo, elegida.ref); setSeleccion(null) }}><Trash2 size={16} /></BotonMapa>}
             <BotonMapa title={tm('soltar')} onClick={() => setSeleccion(null)}><X size={16} /></BotonMapa>
           </div>
         )}
@@ -561,9 +706,10 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
       )}
       {mirada && (
         <FichaGrande ficha={mirada} onCerrar={() => setViendo(null)} ballSprite={ballSprite}
-          onAtacar={mirada.tipo === 'campo' ? atacar : null} atacantes={atacantes}
+          onAtacar={mirada.tipo === 'campo' ? atacar : null} atacantes={atacantes} bloqueo={bloqueoAtacar}
           onPokedex={onPokedex} onPokeball={onPokeball && capturaUid !== mirada.dato?.uid ? onPokeball : null} />
       )}
+      {rev.tanda != null && <Revelacion key={rev.tanda} imagen={urlImagen(mapa.imagen)} nombre={mapa.nombre} onEstallido={rev.alEstallar} onFin={rev.terminar} pantalla={!isMaster} />}
     </VistaMapa>
   )
 
@@ -571,12 +717,12 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
 
   // Jugador: el mapa tapa la mesa; con un toque vuelve a verla
   return verMapa
-    // Deja libre la columna de iconos de la izquierda. El Pokémon propio (abajo,
-    // con su vida y por donde se ataca) queda por encima del mapa.
-    ? <div className="modo-oscuro absolute left-14 right-2 top-1 bottom-2 z-[26] text-texto">
+    // Toda la pantalla, por detrás de los iconos de los lados y de arriba (que se esconden al abrirlo).
+    // El Pokémon propio (abajo, con su vida y por donde se ataca) queda por encima del mapa.
+    ? <div className="modo-oscuro fixed inset-0 z-[26] text-texto">
         {vista}
         {/* El clima cae sobre el mapa (el de la mesa queda detrás) */}
-        {clima && <div aria-hidden className="absolute inset-0 overflow-hidden rounded-xl pointer-events-none [&>div]:absolute!"><ClimaEfecto key={clima} clima={clima} /></div>}
+        {clima && <div aria-hidden className="absolute inset-0 overflow-hidden pointer-events-none [&>div]:absolute!"><ClimaEfecto key={clima} clima={clima} /></div>}
       </div>
     : (
       <button type="button" onClick={() => setVerMapa(true)}

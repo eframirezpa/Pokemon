@@ -120,8 +120,11 @@ export function EstadosFicha({ ficha, className = '' }) {
  *
  * `borde` añade un anillo de una casilla alrededor que copia a su vecina: tapa
  * también las casillas cortadas del borde de la imagen, que no son del tablero.
+ *
+ * `suave` difumina los bordes para que no se distingan las casillas (jugadores
+ * y espectador: no deben poder contar distancias sobre el mapa).
  */
-export function CapaCasillas({ cal, bits, vacias = false, rgba, borde = false }) {
+export function CapaCasillas({ cal, bits, vacias = false, rgba, borde = false, suave = false }) {
   const ref = useRef(null)
   const { cols, filas } = dimensiones(cal)
   const m = borde ? 1 : 0
@@ -145,8 +148,95 @@ export function CapaCasillas({ cal, bits, vacias = false, rgba, borde = false })
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden>
       <canvas ref={ref} className="absolute max-w-none"
-        style={{ left: (cal.offsetX || 0) - m * c, top: (cal.offsetY || 0) - m * c, width: (cols + 2 * m) * c, height: (filas + 2 * m) * c, imageRendering: 'pixelated' }} />
+        style={{ left: (cal.offsetX || 0) - m * c, top: (cal.offsetY || 0) - m * c, width: (cols + 2 * m) * c, height: (filas + 2 * m) * c, ...(suave ? { filter: `blur(${c * 0.42}px)` } : { imageRendering: 'pixelated' }) }} />
     </div>
+  )
+}
+
+// Dibujos por casilla, en una caja de 24 × 24: rocas (terreno difícil) y ladrillos (muro)
+const DIBUJOS = {
+  rocas: (ctx) => {
+    ctx.fillStyle = 'rgba(58, 38, 14, .9)'; ctx.strokeStyle = 'rgba(255, 236, 200, .85)'; ctx.lineWidth = 1.2; ctx.lineJoin = 'round'
+    for (const d of ['M3 19.5 5.5 13l4.5-2.5 3.5 4 1 5Z', 'M13.5 19.5l1.5-6 4-1.5 2.5 3.5v4Z', 'M8.5 8.5l2-3 3 .5 1 2.5-2.5 1.5Z']) {
+      const p = new Path2D(d); ctx.fill(p); ctx.stroke(p)
+    }
+  },
+  // Un peñasco: el muro para quien no ve casillas (los ladrillos las delatarían)
+  penasco: (ctx) => {
+    ctx.fillStyle = 'rgba(38, 38, 46, .95)'; ctx.strokeStyle = 'rgba(225, 225, 240, .7)'; ctx.lineWidth = 1.3; ctx.lineJoin = 'round'
+    const p = new Path2D('M2 18 4 9l6-6 8 1 4 7-1 8-7 3-8-1Z'); ctx.fill(p); ctx.stroke(p)
+    ctx.stroke(new Path2D('M10 3l1 7 7 3M11 10l-5 4'))
+  },
+  muro: (ctx) => {
+    ctx.strokeStyle = 'rgba(235, 235, 245, .8)'; ctx.lineWidth = 1.3
+    ctx.stroke(new Path2D('M0 8H24M0 16H24M8 0V8M20 0V8M2 8V16M14 8V16M8 16V24M20 16V24'))
+  },
+}
+
+/**
+ * Un dibujo en cada casilla con bit (rocas en el terreno difícil, ladrillos en
+ * los muros), para que se distingan sin depender del color. Un solo canvas: en
+ * mapas enormes el dibujo baja de resolución en vez de crecer el lienzo.
+ * `suelto` los desordena para que no dejen ver la cuadrícula.
+ */
+export function CapaIconos({ cal, bits, dibujo, suelto = false }) {
+  const ref = useRef(null)
+  const { cols, filas } = dimensiones(cal)
+  useEffect(() => {
+    const cv = ref.current
+    if (!cv || !cols || !filas) return
+    const r = Math.max(6, Math.min(32, Math.floor(4096 / Math.max(cols, filas))))
+    cv.width = cols * r; cv.height = filas * r
+    const ctx = cv.getContext('2d')
+    ctx.clearRect(0, 0, cv.width, cv.height)
+    for (let f = 0; f < filas; f++) for (let c = 0; c < cols; c++) {
+      if (!enCapa(bits, cols, c, f)) continue
+      ctx.save(); ctx.translate(c * r, f * r); ctx.scale(r / 24, r / 24)
+      if (suelto) {
+        // Cada dibujo se corre, gira y cambia de tamaño a su aire (siempre igual para la misma casilla): no forman filas
+        let h = (Math.imul(c + 1, 73856093) ^ Math.imul(f + 1, 19349663)) >>> 0
+        const azar = () => { h = (Math.imul(h ^ (h >>> 15), 2246822519) + 0x9e3779b9) >>> 0; return h / 4294967296 }
+        ctx.translate(12 + (azar() - 0.5) * 16, 12 + (azar() - 0.5) * 16)
+        ctx.rotate((azar() - 0.5) * 1.4)
+        const e = 0.85 + azar() * 0.6
+        ctx.scale(azar() < 0.5 ? -e : e, e)
+        ctx.translate(-12, -12)
+      }
+      DIBUJOS[dibujo]?.(ctx)
+      ctx.restore()
+    }
+  }, [bits, cols, filas, dibujo, suelto])
+  return (
+    <canvas ref={ref} aria-hidden className="absolute max-w-none pointer-events-none"
+      style={{ left: cal.offsetX || 0, top: cal.offsetY || 0, width: cols * cal.celda, height: filas * cal.celda }} />
+  )
+}
+
+// Figuras que el DM pinta sobre el mapa: cada una llena su rectángulo de casillas
+const PUNTOS = {
+  triangulo: [[50, 4], [96, 96], [4, 96]],
+  estrella: [[50, 3], [61, 37], [97, 37], [68, 59], [79, 95], [50, 73], [21, 95], [32, 59], [3, 37], [39, 37]],
+}
+
+/** `figuras`: [{ forma, col, fila, ancho, alto, color, relleno }]. `k`: la escala, para que el trazo mida lo mismo en pantalla */
+export function Figuras({ cal, figuras, k = 1 }) {
+  if (!figuras?.length) return null
+  const c = cal.celda, ox = cal.offsetX || 0, oy = cal.offsetY || 0
+  const trazo = Math.max(3 / (k || 1), c * 0.07)
+  return (
+    <svg width={cal.ancho} height={cal.alto} className="absolute left-0 top-0 pointer-events-none" aria-hidden>
+      {figuras.map((g, i) => {
+        const m = trazo / 2 + c * 0.06
+        const x = ox + g.col * c + m, y = oy + g.fila * c + m, w = g.ancho * c - 2 * m, h = g.alto * c - 2 * m
+        const estilo = { fill: g.relleno ? g.color : 'none', fillOpacity: 0.4, stroke: g.color, strokeWidth: trazo, strokeLinejoin: 'round' }
+        // Un borde oscuro por debajo para que se lea sobre cualquier mapa
+        const sombra = { fill: 'none', stroke: '#000', strokeOpacity: 0.55, strokeWidth: trazo * 1.8, strokeLinejoin: 'round' }
+        const dibujo = (p) => (g.forma === 'circulo' ? <ellipse cx={x + w / 2} cy={y + h / 2} rx={w / 2} ry={h / 2} {...p} />
+          : g.forma === 'cuadrado' ? <rect x={x} y={y} width={w} height={h} rx={c * 0.08} {...p} />
+          : <polygon points={(PUNTOS[g.forma] || PUNTOS.triangulo).map(([px, py]) => `${x + (px / 100) * w},${y + (py / 100) * h}`).join(' ')} {...p} />)
+        return <g key={i}>{dibujo(sombra)}{dibujo(estilo)}</g>
+      })}
+    </svg>
   )
 }
 

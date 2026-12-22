@@ -4,7 +4,7 @@ import { useSala } from './salaContext'
 import i18next from 'i18next'
 import AvisoResultado from './AvisoResultado'
 import { ROLE_DASHBOARD } from '../../lib/rutasRol'
-import { X, ScrollText, PanelLeftClose, PanelLeftOpen, Smartphone, CircleHelp } from 'lucide-react'
+import { X, ScrollText, PanelLeftClose, PanelLeftOpen, Smartphone, CircleHelp, Swords } from 'lucide-react'
 import ResumenSesion from '../ResumenSesion'
 import { BotonParche } from '../NotasParche'
 import { apiFetch } from '../../api'
@@ -19,12 +19,13 @@ import ResolverAtaques from '../partida/ResolverAtaques'
 import { EstadosPopup } from '../EstadosControl'
 import EstadosTurno from '../partida/EstadosTurno'
 import Hoja from '../ui/Hoja'
+import { esMelee } from '../../lib/alcance'
 import Boton from '../ui/Boton'
 import BotonIcono from '../partida/BotonIcono'
 import AyudaSala from '../partida/AyudaSala'
 import RegistroActividad from '../partida/RegistroActividad'
 
-export default function VentanasCombate({ anunciarAtaqueNpc, ataqueNpc, fichaNpc, handleNpcAttack, setAtaqueNpc, setFichaNpc, abrirCerrarLog, alternarIconos, anotarDeshacer, aplicarEstadosTurno, ataqueDm, avisoBloqueo, cambiarEtiquetas, colaEstadosTurno, confirmarSalir, danoAuto, entEstadosCampo, estadosCampo, etiquetas, handleHpChange, handleNpcHp, inmunesEstadosCampo, isPhoneLandscape, logEndRef, logOpen, navigate, nuevasLog, ocultarIconos, ponerEfecto, setAtaqueDm, setAvisoBloqueo, setColaEstadosTurno, setConfirmarSalir, setEstadoCampo, setEstadosCampo, setShowAyuda, setShowPendientes, showAyuda, showPendientes, totalPendientes, xpPendientes, xpRevisar }) {
+export default function VentanasCombate({ oportDm = null, setOportDm, anunciarAtaqueNpc, ataqueNpc, fichaNpc, handleNpcAttack, setAtaqueNpc, setFichaNpc, abrirCerrarLog, alternarIconos, anotarDeshacer, aplicarEstadosTurno, ataqueDm, avisoBloqueo, cambiarEtiquetas, colaEstadosTurno, confirmarSalir, danoAuto, entEstadosCampo, estadosCampo, etiquetas, handleHpChange, handleNpcHp, inmunesEstadosCampo, isPhoneLandscape, logEndRef, logOpen, navigate, nuevasLog, ocultarIconos, ponerEfecto, setAtaqueDm, setAvisoBloqueo, setColaEstadosTurno, setConfirmarSalir, setEstadoCampo, setEstadosCampo, setShowAyuda, setShowPendientes, showAyuda, showPendientes, totalPendientes, xpPendientes, xpRevisar }) {
   const { activeNpcs, activePokemons, ataquesJugador, capturaFx, clima, consumirAtaqueJugador, id, iniciativa, invocados, isMaster, log, presentes, resultadoAtaque, salvacionPedida, salvacionResultado, sendActivity, sendAtaqueResultado, sendAttack, sendMasterMessage, sendPartyUpdate, sendSalvacionPedida, sendSalvacionResultado, setResultadoAtaque, setSalvacionPedida, user } = useSala()
   return (
     <>
@@ -39,9 +40,35 @@ export default function VentanasCombate({ anunciarAtaqueNpc, ataqueNpc, fichaNpc
           }} />
       )}
 
+      {/* Ataque de oportunidad de un Pokémon del DM: con qué movimiento cuerpo a cuerpo; el objetivo ya es quien se alejó */}
+      {isMaster && oportDm && (() => {
+        const melee = (oportDm.atacante.moves || []).filter(esMelee)
+        return (
+          <Hoja z="z-[126]" ancho="sm:max-w-md" onClose={() => setOportDm(null)}
+            titulo={<span className="flex items-center gap-2"><Swords size={18} className="text-tinte" /> {i18next.t('sala:AtaqueDm.oportunidad')}</span>}>
+            <p className="text-[13px] text-texto-2 -mt-1 mb-3">{i18next.t('sala:AtaqueDm.oportunidadContra', { atacante: oportDm.atacante.name, objetivo: oportDm.objetivo.nombre })}</p>
+            {melee.length === 0
+              ? <p className="text-[13px] text-texto-2">{i18next.t('sala:AtaqueDm.sinMelee')}</p>
+              : (
+                <ul className="rounded-xl bg-superficie divide-y divide-separador overflow-hidden">
+                  {melee.map(m => (
+                    <li key={m.move_name}>
+                      <button type="button" className="w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-relleno"
+                        onClick={() => { setAtaqueDm({ atacante: oportDm.atacante, move: m, oportunidad: oportDm.objetivo }); setOportDm(null) }}>
+                        <span className="text-[15px] font-semibold truncate">{m.move_name}</span>
+                        <span className="text-[12px] text-texto-2 shrink-0">{m.move_type}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+          </Hoja>
+        )
+      })()}
+
       {isMaster && ataqueDm && (
         <AtaqueDm combate={enCombate(iniciativa)} key={`${ataqueDm.atacante.uid}-${ataqueDm.move.move_name}`} partidaId={id}
-          atacante={ataqueDm.atacante} move={ataqueDm.move} presentes={presentes} invocados={invocados}
+          atacante={ataqueDm.atacante} move={ataqueDm.move} oportunidad={ataqueDm.oportunidad || null} presentes={presentes} invocados={invocados}
           onAnunciar={(texto, ataque, detalle) => {
             sendMasterMessage(texto)
             // El desglose de las tiradas es solo para el DM
@@ -77,7 +104,7 @@ export default function VentanasCombate({ anunciarAtaqueNpc, ataqueNpc, fichaNpc
       {isMaster && ataqueNpc && (
         <AtaqueNpc key={`npc-${ataqueNpc.npc.uid}-${ataqueNpc.accion?.titulo ?? 'elige'}`} partidaId={id}
           npc={activeNpcs.find(x => x.uid === ataqueNpc.npc.uid) || ataqueNpc.npc}
-          accionInicial={ataqueNpc.accion} detalle={ataqueNpc.detalle} presentes={presentes} invocados={invocados}
+          accionInicial={ataqueNpc.accion} detalle={ataqueNpc.detalle} oportunidad={ataqueNpc.oportunidad || null} presentes={presentes} invocados={invocados}
           onAnunciar={(texto, ataque, detalle) => {
             sendMasterMessage(texto)
             // El desglose de las tiradas es solo para el DM
@@ -161,7 +188,7 @@ export default function VentanasCombate({ anunciarAtaqueNpc, ataqueNpc, fichaNpc
       {/* Esquina de abajo a la izquierda, de arriba abajo: ayuda, actividad y
           esconder iconos. El registro se abre al lado de los botones. z-[49]: por encima de los avatares
           del campo (z-[48]), que lo tapaban, y por debajo de los modales (z-50). */}
-      <BotonIcono onClick={abrirCerrarLog} activo={logOpen} tamano="lg" className="fixed left-3 bottom-[4.25rem] z-[49]"
+      <BotonIcono onClick={abrirCerrarLog} activo={logOpen} tamano="lg" className="icono-izq fixed left-3 bottom-[4.25rem] z-[49]"
         title={logOpen ? i18next.t('sala:VentanasCombate.cerrarLaActividad') : i18next.t('sala:VentanasCombate.verLaActividad')}>
         <ScrollText size={20} />
         {nuevasLog > 0 && (
@@ -194,7 +221,7 @@ export default function VentanasCombate({ anunciarAtaqueNpc, ataqueNpc, fichaNpc
 
       {/* Ayuda y ajustes: sonido, animaciones, nombres de los iconos, cómo se juega */}
       <BotonIcono onClick={() => setShowAyuda(true)} tamano="lg" title={i18next.t('sala:VentanasCombate.ayudaYAjustes')}
-        className="fixed left-3 bottom-[7.5rem] z-[49]">
+        className="icono-izq fixed left-3 bottom-[7.5rem] z-[49]">
         <CircleHelp size={20} />
       </BotonIcono>
       {showAyuda && (

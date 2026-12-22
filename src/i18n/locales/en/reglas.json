@@ -104,7 +104,8 @@
     "pierdeVida": "{{estado}}: loses {{cantidad}} HP",
     "despiertaPorRondas": "wakes up: 3 rounds passed (d20 = {{v}})",
     "sigueDormido_one": "Asleep: still asleep (d20 = {{v}}, {{count}} round left)",
-    "sigueDormido_other": "Asleep: still asleep (d20 = {{v}}, {{count}} rounds left)"
+    "sigueDormido_other": "Asleep: still asleep (d20 = {{v}}, {{count}} rounds left)",
+    "derribado": "Prone"
   },
   "estadosTurno": {
     "tuEntrenador": "Your trainer",

@@ -36,9 +36,9 @@ test('leerAlcance entiende todos los move_range de la base', () => {
 test('alcanceDeArma: puño, cuerpo a cuerpo, arrojadiza, con alcance y a distancia', () => {
   assert.deepEqual(alcanceDeArma(null), { tipo: 'melee', ft: 5 })
   assert.deepEqual(alcanceDeArma({ weapon_type_is_melee: 1, weapon_type_range: null }), { tipo: 'melee', ft: 5 })
-  assert.deepEqual(alcanceDeArma({ weapon_type_is_melee: 1, weapon_type_range: '20/60' }), { tipo: 'distancia', ft: 60 })
+  assert.deepEqual(alcanceDeArma({ weapon_type_is_melee: 1, weapon_type_range: '20/60' }), { tipo: 'distancia', ft: 60, normal: 20 })
   assert.deepEqual(alcanceDeArma({ weapon_type_is_melee: 1, weapon_type_property_2: 'Reach' }), { tipo: 'melee', ft: 10 })
-  assert.deepEqual(alcanceDeArma({ weapon_type_is_ranged: 1, weapon_type_range: '80/320' }), { tipo: 'distancia', ft: 320 })
+  assert.deepEqual(alcanceDeArma({ weapon_type_is_ranged: 1, weapon_type_range: '80/320' }), { tipo: 'distancia', ft: 320, normal: 80 })
   assert.deepEqual(alcanceDeArma({ weapon_type_is_ranged: 1, weapon_type_range: null }), { tipo: 'libre' })
   assert.equal(tieneTope({ tipo: 'melee', ft: 5 }), true)
   assert.equal(tieneTope({ tipo: 'area', forma: 'radio', ft: 20 }), false)
@@ -52,7 +52,8 @@ test('sin tablero no se frena nada; con él responde el tablero', () => {
   const t = { veto: () => 'lejos', apuntar: () => 'promesa' }
   ponerTablero(t)
   assert.equal(vetoDeAlcance('pokemon', o, { tipo: 'melee', ft: 5 }), 'lejos')
-  assert.equal(vetoDeAlcance('pokemon', o, { tipo: 'libre' }), null)
+  // Sin tope de alcance también se pregunta (un muro en medio no deja), pero sin alcance que medir
+  assert.equal(vetoDeAlcance('pokemon', o, { tipo: 'libre' }), 'lejos')
   assert.equal(vetoDeAlcance('pokemon', null, { tipo: 'melee', ft: 5 }), null)
   assert.equal(apuntarArea('pokemon', { tipo: 'area', forma: 'radio', ft: 20 }, 'x'), 'promesa')
   assert.equal(apuntarArea('pokemon', { tipo: 'melee', ft: 5 }, 'x'), undefined)
@@ -67,7 +68,7 @@ test('casillasEntre: pegados 1 (diagonal también), con huellas grandes desde el
   assert.equal(casillasEntre({ col: 2, fila: 2 }, { col: 3, fila: 3 }), 1)
   assert.equal(casillasEntre({ col: 2, fila: 2 }, { col: 6, fila: 3 }), 4)
   assert.equal(casillasEntre({ col: 2, fila: 2, lado: 2 }, { col: 4, fila: 3 }), 1)
-  assert.equal(casillasEntre({ col: 0, fila: 0, lado: 3 }, { col: 5, fila: 5, lado: 2 }), 3)
+  assert.equal(casillasEntre({ col: 0, fila: 0, lado: 3 }, { col: 5, fila: 5, lado: 2 }), 4)   // tres en diagonal: 1 + 2 + 1 (5-10-5)
   assert.equal(casillasEntre({ col: 0, fila: 0, lado: 3 }, { col: 1, fila: 1 }), 0)
 })
 
@@ -85,16 +86,16 @@ test('casillasDeArea: radio, línea y cono', () => {
   const base = { cols: 20, filas: 20 }
   const o = { col: 10, fila: 10, lado: 1 }
   const clave = l => l.map(c => `${c.col},${c.fila}`).sort()
-  // Radio de 1 casilla: las 8 de alrededor; de 2, las 24
+  // Radio de 1 casilla: las 8 de alrededor; de 2, 20 (las cuatro esquinas quedan a 3: diagonales 5-10-5)
   assert.equal(casillasDeArea({ ...base, forma: 'radio', casillas: 1, origen: o }).length, 8)
-  assert.equal(casillasDeArea({ ...base, forma: 'radio', casillas: 2, origen: o }).length, 24)
+  assert.equal(casillasDeArea({ ...base, forma: 'radio', casillas: 2, origen: o }).length, 20)
   // En el borde se recorta al tablero
   assert.equal(casillasDeArea({ ...base, forma: 'radio', casillas: 1, origen: { col: 0, fila: 0, lado: 1 } }).length, 3)
   // Con huella 2×2: el anillo de alrededor
   assert.equal(casillasDeArea({ ...base, forma: 'radio', casillas: 1, origen: { col: 10, fila: 10, lado: 2 } }).length, 12)
-  // Línea recta y en diagonal: tantas casillas como mide
+  // Línea recta: tantas casillas como mide; en diagonal, lo que den las diagonales 5-10-5
   assert.deepEqual(clave(casillasDeArea({ ...base, forma: 'linea', casillas: 3, origen: o, dir: { dx: 1, dy: 0 } })), ['11,10', '12,10', '13,10'])
-  assert.deepEqual(clave(casillasDeArea({ ...base, forma: 'linea', casillas: 3, origen: o, dir: { dx: -1, dy: -1 } })), ['7,7', '8,8', '9,9'])
+  assert.deepEqual(clave(casillasDeArea({ ...base, forma: 'linea', casillas: 3, origen: o, dir: { dx: -1, dy: -1 } })), ['8,8', '9,9'])   // en diagonal 15 ft son dos casillas (5 + 10)
   // De una huella 2×2 sale de dos casillas de ancho
   assert.equal(casillasDeArea({ ...base, forma: 'linea', casillas: 3, origen: { col: 10, fila: 10, lado: 2 }, dir: { dx: 0, dy: 1 } }).length, 6)
   // Cono de 3: 1 + 3 + 3
@@ -105,4 +106,34 @@ test('casillasDeArea: radio, línea y cono', () => {
   // El cono en diagonal no pisa lo que queda detrás
   const diag = casillasDeArea({ ...base, forma: 'cono', casillas: 3, origen: o, dir: { dx: 1, dy: 1 } })
   assert.ok(diag.length >= 5 && diag.every(c => c.col >= 10 && c.fila >= 10 && (c.col > 10 || c.fila > 10)))
+})
+
+test('etapa 8: línea de visión, larga distancia y el veto sin tope', async () => {
+  const { lineaLibre, capaDeCasillas } = await import('../src/lib/mapa.js')
+  const { desventajaDeAlcance, ponerTablero, quitarTablero } = await import('../src/lib/alcance.js')
+  // Un muro en la columna 3, filas 0 a 2, de un tablero 8 × 5
+  const muro = capaDeCasillas([{ col: 3, fila: 0 }, { col: 3, fila: 1 }, { col: 3, fila: 2 }], 8, 5)
+  assert.equal(lineaLibre(null, 8, { col: 0, fila: 1 }, { col: 6, fila: 1 }), true)
+  assert.equal(lineaLibre(muro, 8, { col: 0, fila: 1 }, { col: 6, fila: 1 }), false)   // lo cruza
+  assert.equal(lineaLibre(muro, 8, { col: 0, fila: 4 }, { col: 6, fila: 4 }), true)    // pasa por debajo
+  assert.equal(lineaLibre(muro, 8, { col: 0, fila: 0 }, { col: 2, fila: 2 }), true)    // del mismo lado
+  assert.equal(lineaLibre(muro, 8, { col: 1, fila: 0, lado: 2 }, { col: 4, fila: 0 }), false)   // desde una huella 2×2
+  // Larga distancia: solo si el arma tiene alcance normal y largo, y hay tablero que mida
+  const arma = { tipo: 'distancia', ft: 320, normal: 80 }
+  assert.equal(desventajaDeAlcance('trainer', { uid: 1 }, arma), null)
+  const t = { veto: () => null, apuntar: () => undefined, lejos: (con, o, al) => `lejos de ${al.normal}` }
+  ponerTablero(t)
+  assert.equal(desventajaDeAlcance('trainer', { uid: 1 }, arma), 'lejos de 80')
+  assert.equal(desventajaDeAlcance('trainer', { uid: 1 }, { tipo: 'melee', ft: 5 }), null)
+  assert.equal(desventajaDeAlcance('trainer', null, arma), null)
+  quitarTablero(t)
+})
+
+test('Struggle cuenta como cuerpo a cuerpo aunque la tabla no le ponga alcance', async () => {
+  const { esMelee, rangoDe } = await import('../src/lib/alcance.js')
+  assert.equal(esMelee({ move_name: 'Struggle', move_range: null }), true)
+  assert.equal(esMelee({ move_id: 705, move_range: '' }), true)
+  assert.equal(rangoDe({ move_name: 'Struggle' }), 'Melee')
+  assert.equal(esMelee({ move_name: 'Tackle', move_range: 'Melee' }), true)
+  assert.equal(esMelee({ move_name: 'Ember', move_range: '60ft' }), false)
 })

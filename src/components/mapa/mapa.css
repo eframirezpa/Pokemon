@@ -52,3 +52,52 @@
   .mapa-vida-baja { animation: none; background-color: rgba(220, 40, 34, .42); }
   .mapa-golpe, .mapa-aviso { animation: none; }
 }
+
+/* ── La revelación del mapa (Revelacion.jsx) ── */
+.mapa-rev { position: absolute; inset: 0; z-index: 70; overflow: hidden; container-type: size; touch-action: none; user-select: none; }
+.mapa-rev-pantalla { position: fixed; z-index: 9999; }
+
+/* El mapa entra con un empujón: de cerca y quemado de luz a su sitio */
+@keyframes mapa-revelando {
+  0%   { transform: scale(1.24); filter: brightness(2.4) saturate(1.5); }
+  35%  { filter: brightness(1.15) saturate(1.1); }
+  100% { transform: none; filter: none; }
+}
+.mapa-revelando { animation: mapa-revelando 2.8s cubic-bezier(.16, 1, .3, 1) both; }
+
+.mapa-rev-rotulo {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2cqh;
+  padding: 0 5cqw; text-align: center; pointer-events: none;
+  background: radial-gradient(ellipse 60% 38% at 50% 50%, rgba(5, 2, 8, .72), rgba(5, 2, 8, 0) 72%);
+  filter: drop-shadow(0 0 22px rgba(199, 125, 255, .85));
+  animation: mapa-rev-fuera .7s ease-in 3.1s both;
+}
+.mapa-rev-sobre {
+  font-size: clamp(.7rem, 2.1cqw, 1.15rem); font-weight: 800; text-transform: uppercase; color: #FFD60A;
+  animation: mapa-rev-sobre .9s cubic-bezier(.16, 1, .3, 1) .3s both;
+}
+.mapa-rev-nombre {
+  max-width: 92cqw; font-size: clamp(1.9rem, 9.5cqw, 6.5rem); font-weight: 900; line-height: 1.02; text-wrap: balance;
+  color: transparent; background: linear-gradient(100deg, #fff 42%, #FFD60A 50%, #fff 58%) 100% 0 / 280% 100%; -webkit-background-clip: text; background-clip: text;
+  animation: mapa-rev-nombre 1.15s cubic-bezier(.16, 1, .3, 1) .4s both, mapa-rev-brillo 1.5s ease-in-out 1.1s both;
+}
+.mapa-rev-linea {
+  width: min(62cqw, 34rem); height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, #FFD60A 30%, #fff 50%, #FFD60A 70%, transparent);
+  animation: mapa-rev-linea .9s cubic-bezier(.16, 1, .3, 1) .75s both;
+}
+@keyframes mapa-rev-sobre  { from { opacity: 0; letter-spacing: 1.2em; } to { opacity: 1; letter-spacing: .42em; } }
+@keyframes mapa-rev-nombre { from { opacity: 0; letter-spacing: .45em; transform: scale(1.35); filter: blur(14px); } to { opacity: 1; letter-spacing: .02em; transform: none; filter: blur(0); } }
+@keyframes mapa-rev-brillo { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes mapa-rev-linea  { from { opacity: 0; transform: scaleX(0); } to { opacity: 1; transform: none; } }
+@keyframes mapa-rev-fuera  { to { opacity: 0; transform: translateY(-3cqh) scale(1.04); } }
+
+/* Con «menos animaciones»: la oscuridad se disuelve y el nombre aparece sin más */
+@keyframes mapa-rev-disuelve { from { background-color: #050208; } to { background-color: rgba(5, 2, 8, 0); } }
+@keyframes mapa-rev-asoma { 0% { opacity: 0; } 25%, 75% { opacity: 1; } 100% { opacity: 0; } }
+.mapa-rev-suave { animation: mapa-rev-disuelve 1.1s ease-out .3s both; }
+.mapa-rev-suave .mapa-rev-rotulo { animation: mapa-rev-asoma 2.7s ease both; }
+.mapa-rev-suave .mapa-rev-sobre, .mapa-rev-suave .mapa-rev-nombre, .mapa-rev-suave .mapa-rev-linea { animation: none; }
+.mapa-rev-suave .mapa-rev-sobre { letter-spacing: .42em; }
+.mapa-rev-suave .mapa-rev-nombre { background-position: 0 0; }
+@media (prefers-reduced-motion: reduce) { .mapa-revelando { animation: none; } }
+.menos-animaciones .mapa-revelando { animation: none; }

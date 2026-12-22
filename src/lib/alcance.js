@@ -11,6 +11,8 @@
 const pies = (s) => { const m = /(\d+)\s*f/i.exec(s); return m ? Number(m[1]) : null }
 const FORMAS = { radius: 'radio', cone: 'cono', line: 'linea' }
 
+import { esStruggle } from './danoMove.js'
+
 export function leerAlcance(texto) {
   const t = String(texto ?? '').trim().toLowerCase()
   if (!t || t === 'varies') return { tipo: 'libre' }
@@ -36,8 +38,10 @@ export function alcanceDeArma(arma) {
   const largo = m ? Number(m[2]) : pies(String(arma.weapon_type_range ?? ''))
   const reach = [1, 2, 3, 4, 5, 6].some(i => /reach/i.test(String(arma[`weapon_type_property_${i}`] ?? '')))
   const cuerpo = reach ? 10 : 5
-  if (Number(arma.weapon_type_is_ranged) === 1) return largo ? { tipo: 'distancia', ft: largo } : { tipo: 'libre' }
-  return largo ? { tipo: 'distancia', ft: Math.max(cuerpo, largo) } : { tipo: 'melee', ft: cuerpo }
+  // `normal`: hasta ahí se tira sin problema; de ahí al largo, con desventaja
+  const normal = m ? Number(m[1]) : null
+  if (Number(arma.weapon_type_is_ranged) === 1) return largo ? { tipo: 'distancia', ft: largo, normal } : { tipo: 'libre' }
+  return largo ? { tipo: 'distancia', ft: Math.max(cuerpo, largo), normal: normal != null ? Math.max(cuerpo, normal) : null } : { tipo: 'melee', ft: cuerpo }
 }
 
 /** ¿Se comprueba contra la distancia a un objetivo? */
@@ -53,13 +57,31 @@ export const quitarTablero = (t) => { if (tablero === t) tablero = null }
 /**
  * Por qué `con` ('pokemon' | 'trainer', o { campo: uid } en lo del DM) no puede
  * atacar a `objetivo` con ese alcance: un texto, o null si llega (o no se sabe).
+ * Sin tope de alcance igual se pregunta: un muro en medio tampoco deja.
  */
 export const vetoDeAlcance = (con, objetivo, alcance) =>
-  (tablero && objetivo && tieneTope(alcance) ? tablero.veto(con, objetivo, alcance) : null)
+  (tablero && objetivo ? tablero.veto(con, objetivo, tieneTope(alcance) ? alcance : null) : null)
+
+/** Motivo de desventaja por distancia (más allá del alcance normal del arma), o null */
+export const desventajaDeAlcance = (con, objetivo, alcance) =>
+  (tablero?.lejos && objetivo && tieneTope(alcance) && alcance.normal > 0 && alcance.normal < alcance.ft ? tablero.lejos(con, objetivo, alcance) : null)
 
 /** De una lista de objetivos, los que se ven en el tablero (sin tablero, todos): lo que está bajo la niebla no se ataca */
 export const soloALaVista = (lista) => (tablero?.ve ? (lista || []).filter(o => tablero.ve(o)) : lista || [])
 
+/** DM: ¿ese objetivo quedó dentro del área que apuntó? (`cubiertos`: lo que devolvió apuntarArea) */
+export const enAreaApuntada = (o, cubiertos) => (tablero?.enArea && cubiertos ? tablero.enArea(o, cubiertos) : true)
+
 /** Apuntar un ataque de área en el tablero: promesa con { objetivos, otros } o null si se cancela; undefined si no hay tablero */
 export const apuntarArea = (con, alcance, titulo) =>
   (tablero && alcance?.tipo === 'area' ? tablero.apuntar(con, alcance, titulo) : undefined)
+
+/** ¿Es `o` (un objetivo de useObjetivosDm) la ficha { tipo: 'personaje' | 'pokemon', ref } del mapa? */
+export const esObjetivoDe = (o, ficha) => !!o && !!ficha && (ficha.tipo === 'pokemon'
+  ? o.tipo === 'pokemon' && String(o.id_personaje_pokemon) === String(ficha.ref)
+  : o.tipo === 'trainer' && String(o.id_personaje) === String(ficha.ref))
+
+/** El alcance escrito de un movimiento. Struggle no lo trae en la tabla, pero es cuerpo a cuerpo. */
+export const rangoDe = (m) => (esStruggle(m) ? 'Melee' : m?.move_range ?? null)
+/** ¿Es cuerpo a cuerpo? (lo único que vale en un ataque de oportunidad) */
+export const esMelee = (m) => String(rangoDe(m) || '').trim().toLowerCase() === 'melee'

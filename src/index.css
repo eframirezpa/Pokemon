@@ -806,6 +806,10 @@ body {
 .icono-izq { transition: transform 0.25s ease, opacity 0.25s ease; }
 .iconos-ocultos .icono-izq { transform: translateX(-160%); opacity: 0; pointer-events: none !important; }
 .iconos-ocultos .icono-izq * { pointer-events: none !important; }
+/* Lo de arriba de la sala del jugador (aviso del DM, turno, salir): el ojito del mapa lo esconde */
+.icono-top { transition: opacity 0.25s ease; }
+.sin-iconos-top .icono-top { opacity: 0; pointer-events: none !important; }
+.sin-iconos-top .icono-top * { pointer-events: none !important; }
 
 /* Nieve que cae sobre Snow en el óvalo del turno */
 @keyframes copo-nieve { 0% { transform: translate(0, -6px); opacity: 0; } 12% { opacity: .95; } 80% { opacity: .9; } 100% { transform: translate(9px, 128px); opacity: 0; } }

@@ -104,7 +104,8 @@
     "pierdeVida": "{{estado}}: pierde {{cantidad}} de vida",
     "despiertaPorRondas": "se despierta: pasaron 3 rondas (d20 = {{v}})",
     "sigueDormido_one": "Dormido: sigue dormido (d20 = {{v}}, queda {{count}} ronda)",
-    "sigueDormido_other": "Dormido: sigue dormido (d20 = {{v}}, quedan {{count}} rondas)"
+    "sigueDormido_other": "Dormido: sigue dormido (d20 = {{v}}, quedan {{count}} rondas)",
+    "derribado": "Derribado"
   },
   "estadosTurno": {
     "tuEntrenador": "Tu entrenador",

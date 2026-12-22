@@ -11,12 +11,14 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
   const oportunidadRef = useRef(onOportunidad)
   useEffect(() => { oportunidadRef.current = onOportunidad })
   // niebla y zonas van como llegan (base64 o null); zonas solo le llega al DM
-  const [estado, setEstado] = useState({ mapa: null, tokens: [], niebla: null, zonas: null, dificil: null, visible: true, listo: false })
+  const [estado, setEstado] = useState({ mapa: null, tokens: [], niebla: null, zonas: null, dificil: null, muro: null, figuras: [], visible: true, listo: false })
   // La medida que el DM está tomando: { a, b } casillas. No se guarda: pasa y se va
   const [regla, setRegla] = useState(null)
   // El área de un ataque que alguien está apuntando: { forma, casillas, origen, dir }. Tampoco se guarda
   const [areaAjena, setAreaAjena] = useState(null)
   const [aviso, setAviso] = useState(null)   // { texto, at }
+  // Sube cada vez que el DM repite la revelación del mapa para todos (Revelacion.jsx)
+  const [revelacion, setRevelacion] = useState(0)
   const mapaId = estado.mapa?.id ?? null
   const mapaIdRef = useRef(null)
   useEffect(() => { mapaIdRef.current = mapaId }, [mapaId])
@@ -26,7 +28,7 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
       const res = await apiFetch(`/partida/${id}/mapa`)
       if (!res.ok) return
       const d = await res.json()
-      setEstado({ mapa: d.mapa ?? null, tokens: d.tokens || [], niebla: d.niebla ?? null, zonas: d.zonas ?? null, dificil: d.dificil ?? null, visible: d.visible !== false, listo: true })
+      setEstado({ mapa: d.mapa ?? null, tokens: d.tokens || [], niebla: d.niebla ?? null, zonas: d.zonas ?? null, dificil: d.dificil ?? null, muro: d.muro ?? null, figuras: d.figuras || [], visible: d.visible !== false, listo: true })
     } catch { /* sin red: se relee al volver (resync) */ }
   }, [id])
 
@@ -46,9 +48,10 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
     // La niebla se pone al instante y además se relee: lo que deja a la vista (criaturas, terreno)
     // no viaja por el canal, lo entrega el servidor a cada uno según lo que puede ver
     else if (p.t === 'capa' && p.capa === 'niebla') { setEstado(e => ({ ...e, niebla: p.datos ?? null })); cargar() }
-    else if (p.t === 'capa' && p.capa === 'dificil') cargar()
+    else if (p.t === 'capa') cargar()   // terreno difícil y muros: cada pantalla relee lo suyo
     else if (p.t === 'regla') setRegla(p.a && p.b ? { a: p.a, b: p.b } : null)
     else if (p.t === 'area') setAreaAjena(p.area || null)
+    else if (p.t === 'revelacion') setRevelacion(n => n + 1)
   }), [onMapa, cargar])
 
   // Lo del DM que queda bajo la niebla no se difunde: a los demás se les dice
@@ -85,12 +88,15 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
   // eslint-disable-next-line react-hooks/exhaustive-deps -- fallo solo usa cargar y setAviso
   }, [id, sendMapa, cargar])
 
-  /** Correr (Dash): ese turno el token se mueve el doble. Devuelve si se pudo. */
-  const correr = useCallback(async (tipo, ref) => {
+  /**
+   * Algo que hace un token en su turno: 'correr' (Dash: se mueve el doble), 'retirarse' (Disengage: no provoca),
+   * 'levantarse' (de Derribado: media velocidad) o 'reaccion' (lo del DM gasta la suya). Devuelve si se pudo.
+   */
+  const accionToken = useCallback(async (que, tipo, ref) => {
     const m = mapaIdRef.current
     if (m == null) return false
     try {
-      const res = await apiFetch(`/partida/${id}/mapa/token/correr`, { method: 'POST', body: JSON.stringify({ tipo, ref }) })
+      const res = await apiFetch(`/partida/${id}/mapa/token/${que}`, { method: 'POST', body: JSON.stringify({ tipo, ref }) })
       if (!res.ok) { fallo(res); return false }
       const token = await res.json()
       setEstado(e => ({ ...e, tokens: conToken(e.tokens, token) }))
@@ -99,6 +105,7 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
     } catch { cargar(); return false }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- fallo solo usa cargar y setAviso
   }, [id, sendMapa, cargar])
+  const correr = useCallback((tipo, ref) => accionToken('correr', tipo, ref), [accionToken])
 
   const quitar = useCallback(async (tipo, ref) => {
     const m = mapaIdRef.current
@@ -132,7 +139,7 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
       const res = await apiFetch(`/partida/${id}/mapa/activo`, { method: 'PATCH', body: JSON.stringify({ id_mapa }) })
       if (!res.ok) return false
       const d = await res.json()
-      setEstado({ mapa: d.mapa ?? null, tokens: d.tokens || [], niebla: d.niebla ?? null, zonas: d.zonas ?? null, dificil: d.dificil ?? null, visible: d.visible !== false, listo: true })
+      setEstado({ mapa: d.mapa ?? null, tokens: d.tokens || [], niebla: d.niebla ?? null, zonas: d.zonas ?? null, dificil: d.dificil ?? null, muro: d.muro ?? null, figuras: d.figuras || [], visible: d.visible !== false, listo: true })
       sendMapa({ t: 'recargar' })
       return true
     } catch { return false }
@@ -184,10 +191,34 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
   // eslint-disable-next-line react-hooks/exhaustive-deps -- fallo solo usa cargar y setAviso
   }, [id, sendMapa, cargar])
 
+  /** DM: deja las figuras pintadas sobre el mapa (la lista entera). Se ve de inmediato y lo confirma el servidor. */
+  const dibujar = useCallback(async (figuras) => {
+    const m = mapaIdRef.current
+    if (m == null) return
+    setEstado(e => ({ ...e, figuras }))
+    try {
+      const res = await apiFetch(`/partida/${id}/mapa/figuras`, { method: 'PUT', body: JSON.stringify({ figuras }) })
+      if (!res.ok) return fallo(res)
+      const d = await res.json()
+      if (d.mapa !== mapaIdRef.current) return
+      setEstado(e => ({ ...e, figuras: d.figuras || [] }))
+      sendMapa({ t: 'capa', mapa: m, capa: 'figuras' })   // cada pantalla relee las que puede ver
+    } catch { cargar() }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- fallo solo usa cargar y setAviso
+  }, [id, sendMapa, cargar])
+
   /** DM: lo que va midiendo ({ a, b } casillas, o null al soltar) se ve en todas las pantallas */
   const medir = useCallback((r) => {
     const m = mapaIdRef.current
     if (m != null) sendMapa(r ? { t: 'regla', mapa: m, a: r.a, b: r.b } : { t: 'regla', mapa: m })
+  }, [sendMapa])
+
+  /** DM: la revelación del mapa, otra vez y en todas las pantallas (también en la suya) */
+  const revelar = useCallback(() => {
+    const m = mapaIdRef.current
+    if (m == null) return
+    sendMapa({ t: 'revelacion', mapa: m })
+    setRevelacion(n => n + 1)
   }, [sendMapa])
 
   /** El área que se está apuntando (o null al terminar) se ve en todas las pantallas */
@@ -202,7 +233,7 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
     return () => clearTimeout(t)
   }, [areaAjena])
 
-  return { ...estado, regla, areaAjena, mostrarArea, aviso, mover, correr, quitar, deshacer, poner, mostrar, avisarCambio, pintar, medir }
+  return { ...estado, regla, areaAjena, revelacion, revelar, mostrarArea, aviso, mover, correr, accionToken, quitar, deshacer, poner, mostrar, avisarCambio, pintar, dibujar, medir }
 }
 
 /** Nombres, caras, vida y estados de la party, que la sala ya sabe pedir. Se relee cuando alguien avisa de un cambio. */

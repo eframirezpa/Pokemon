@@ -104,3 +104,13 @@ test('gracia: fuera de la iniciativa no se genera y se borra la vieja; a mano se
     { congelado: { dc: 12 }, gracia: { quemado: 1 } })
   assert.strictEqual(sinGracia({ gracia: { dormido: 1 } }, 'dormido'), null)
 })
+
+test('derribado va aparte: se suma sin reemplazar, y no deja periodo de gracia', () => {
+  assert.deepEqual(alternarEstado(['quemado', 'confuso'], 'derribado'), ['quemado', 'confuso', 'derribado'])
+  assert.deepEqual(alternarEstado(['quemado', 'derribado'], 'dormido'), ['dormido', 'derribado'])
+  assert.deepEqual(alternarEstado(['quemado', 'derribado'], 'derribado'), ['quemado'])
+  const r = cambiarEstados({ claves: ['quemado', 'derribado'], meta: null }, ['quemado'])
+  assert.equal(r.texto, 'quemado')
+  assert.equal(enGracia(r.meta, 'derribado'), false)
+  assert.ok(desventajaAtaque(['derribado']))
+})

@@ -7,7 +7,7 @@ import Boton from '../ui/Boton'
 import Segmentado from '../ui/Segmentado'
 import BotonDado, { AvisoDesventaja } from '../dados/BotonDado'
 import ListaObjetivosDm from './ListaObjetivosDm'
-import { vetoDeAlcance } from '../../lib/alcance'
+import { esObjetivoDe, vetoDeAlcance } from '../../lib/alcance'
 import { useObjetivosDm } from '../../hooks/useObjetivosDm'
 import { useAutoConfirmar } from '../../hooks/useAutoConfirmar'
 import { fichaDeDetalle, fichaEfectiva, signo } from '../../lib/npcFicha'
@@ -39,7 +39,7 @@ const MODOS = [{ valor: 'normal', etiqueta: 'Normal' }, { valor: 'ventaja', etiq
 export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detalle = null, presentes = [], invocados = {},
                                     onAnunciar, onAplicado, onCerrar, onSoloAnunciar,
                                     sendSalvacionPedida = null, salvacionResultado = null, restarVida = true,
-                                    clima = null, onDeshacer = null }) {
+                                    clima = null, onDeshacer = null, oportunidad = null }) {
   const [datos, setDatos] = useState(detalle)
   const [fallo, setFallo] = useState(false)
   const [accion, setAccion] = useState(accionInicial)
@@ -114,6 +114,15 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
       atacante: nombreAtacante, move: accion.nombre, atributo: atributoSalv, dc: accion.salvacion.dc, bono: bonoSalvDe(obj),
       desventaja: desventajaSalvacion(obj.estados, atributoSalv) })
   }
+  // Ataque de oportunidad (desde el mapa): elegida la acción, el objetivo es quien se alejó, sin medir el alcance
+  const deOportunidad = oportunidad ? objetivos.find(o => esObjetivoDe(o, oportunidad)) : null
+  const yaElegido = useRef(null)
+  useEffect(() => {
+    if (!deOportunidad || !datos || !accion || paso !== 'objetivo' || yaElegido.current === accion) return
+    yaElegido.current = accion
+    elegirObjetivo(deOportunidad)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- una vez por acción elegida
+  }, [deOportunidad, datos, accion, paso])
   const respuesta = salvacionResultado && salvacionResultado.id === idSalvacion ? salvacionResultado : null
   const textoTiradaSalv = respuesta ? i18next.t('sala:AtaqueNpc.sacoD20', { total: respuesta.total, d20: respuesta.d20, v: respuesta.bono >= 0 ? '+' : '−', v2: Math.abs(respuesta.bono) }) : ''
 
@@ -265,7 +274,9 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
         titulo={<span className="flex items-center gap-2"><Crosshair size={18} className="text-tinte" /> {accion.nombre}</span>}>
         <p className="text-[13px] text-texto-2 -mt-1 mb-3">{npc.name}{npc.hidden ? i18next.t('sala:AtaqueNpc.oculto') : ''} {' '}{i18next.t('sala:AtaqueNpc.contraQuien')}</p>
         <ListaObjetivosDm objetivos={objetivos} listo={listo} deshabilitado={cargando || !datos} onElegir={elegirObjetivo}
-          aviso={o => (accion.ataque?.alcance === 'melee' ? vetoDeAlcance({ campo: npc.uid }, o, { tipo: 'melee', ft: 5 }) : null)} />
+          veto={o => (oportunidad
+            ? (esObjetivoDe(o, oportunidad) ? null : i18next.t('sala:AtaqueDm.soloQuienSeAleja'))
+            : vetoDeAlcance({ campo: npc.uid }, o, accion.ataque?.alcance === 'melee' ? { tipo: 'melee', ft: 5 } : null))} />
         <div className="mt-3 flex items-center justify-between gap-2">
           <span className="flex items-center gap-1 text-[12px] text-texto-2"><Shield size={12} /> {' '}{i18next.t('sala:AtaqueNpc.laAcSeLee')}</span>
           <Boton variante="tintado" tamano="sm" onClick={() => { anunciar(`${nombreAtacante} ha usado ${accion.nombre}`, { objetivo: null }); onCerrar() }}>
@@ -277,7 +288,8 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
   }
 
   // Paso 1: qué acción usa
-  const tirables = acciones.filter(a => a.automatica)
+  // En una oportunidad solo valen los ataques cuerpo a cuerpo
+  const tirables = acciones.filter(a => a.automatica && (!oportunidad || a.ataque?.alcance === 'melee'))
   const informativas = acciones.filter(a => !a.automatica)
   return (
     <Hoja z="z-[126]" ancho="sm:max-w-md" onClose={onCerrar}

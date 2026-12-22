@@ -510,7 +510,14 @@
     "laAcSeLee": "The AC is read from its sheet when you choose it",
     "soloAnunciar": "Only announce",
     "haUsadoElMovimiento": "{{nombreAtacante}} used the move {{move_name}}",
-    "leyendoSuFicha": "Reading its sheet…"
+    "leyendoSuFicha": "Reading its sheet…",
+    "fueraDelArea": "Outside the area",
+    "areaCubre": "The area covers: {{nombres}}",
+    "areaNadie": "The area covers no one",
+    "soloQuienSeAleja": "Opportunity attack: only whoever is moving away",
+    "oportunidad": "Opportunity attack",
+    "oportunidadContra": "{{atacante}} against {{objetivo}}: melee only",
+    "sinMelee": "It has no melee moves"
   },
   "AtaqueNpc": {
     "sinFicha": "no sheet",
@@ -710,7 +717,12 @@
     "pasiva": "ability",
     "sinDescripcion": "No description.",
     "atacar": "Attack",
-    "ningunAtaqueAplica": "No attack applies against that target"
+    "ningunAtaqueAplica": "No attack applies against that target",
+    "gastada": {
+      "accion": "You already used your action this turn",
+      "adicional": "You already used your bonus action this turn",
+      "reaccion": "You already used your reaction"
+    }
   },
   "DanoArmaModal": {
     "sinArma": "Unarmed",
@@ -1161,8 +1173,8 @@
     "mochila": "Backpack",
     "editar": "Edit",
     "editarPersonaje": "Edit character",
-    "ocultarMisIconos": "Hide my icons",
-    "mostrarMisIconos": "Show my icons"
+    "ocultarMisIconos": "Hide my icons and the top ones",
+    "mostrarMisIconos": "Show my icons and the top ones"
   },
   "MarcasFigura": {
     "exhaustNivelPenalizaSkills": "Exhaust level {{nivel}}: penalizes skills, attacks and saving throws"

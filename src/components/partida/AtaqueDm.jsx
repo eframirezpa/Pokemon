@@ -12,7 +12,7 @@ import { effectivenessByNames } from '../../lib/typeEffect'
 import { statModPokemon } from '../../lib/trainerStats'
 import { useObjetivosDm } from '../../hooks/useObjetivosDm'
 import ListaObjetivosDm from './ListaObjetivosDm'
-import { leerAlcance, vetoDeAlcance } from '../../lib/alcance'
+import { apuntarArea, enAreaApuntada, esObjetivoDe, leerAlcance, rangoDe, vetoDeAlcance } from '../../lib/alcance'
 import { clavesEstados, cambiarEstados, desventajaAtaque, desventajaSalvacion, danoMenorDeDos, alternarEstado, esVolatil, enGracia, estadosInmunes, etiquetaEstado, leerEstados, ESTADOS } from '../../lib/estados'
 import { estadoDeMovimiento } from '../../lib/estadoMovimiento'
 import { ajusteDanoClima } from '../../lib/clima'
@@ -37,7 +37,7 @@ const nuevoIdSalvacion = () => `${Date.now()}-${Math.random().toString(36).slice
  */
 export default function AtaqueDm({ partidaId, atacante, move, presentes = [], invocados = {}, onAnunciar, onAplicado, onCerrar,
                                    sendSalvacionPedida = null, salvacionResultado = null, restarVida = true,
-                                   clima = null, ponerEfecto = null, onDeshacer = null, combate = true }) {
+                                   clima = null, ponerEfecto = null, onDeshacer = null, combate = true, oportunidad = null }) {
   const [paso, setPaso] = useState('objetivo')   // objetivo · formula · salvacion · dano · listo
   const [datosAtacante, setDatosAtacante] = useState(null)
   const { listo, efectividades, objetivos, cargarObjetivo } = useObjetivosDm({ partidaId, presentes, invocados, clima })
@@ -46,6 +46,20 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   const [tirada, setTirada] = useState(null)     // { ataque, dificultad, critico, power, pifia }
   const [salvacion, setSalvacion] = useState(null) // 'fallo' | 'completo' | 'mitad' | 'nada'
   const [idSalvacion, setIdSalvacion] = useState(null) // la pedida al jugador; su respuesta trae el mismo id
+  // Movimiento de área con el mapa puesto: primero se apunta en el tablero (lo ven todos) y de ahí sale a quién cubre
+  const [areaDm, setAreaDm] = useState(null)       // { cubiertos: [claves], nombres }
+  const [apuntando, setApuntando] = useState(false)
+  const apuntado = useRef(false)
+  useEffect(() => {
+    if (apuntado.current) return
+    apuntado.current = true
+    if (oportunidad) return
+    const espera = apuntarArea({ campo: atacante.uid }, leerAlcance(rangoDe(move)), move.move_name)
+    if (!espera) return
+    setApuntando(true)
+    espera.then(r => { if (!r) return onCerrar(); setAreaDm(r); setApuntando(false) })
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- una sola vez, al abrir
+  }, [])
 
   useEffect(() => {
     let vigente = true
@@ -68,6 +82,16 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
       setPaso('formula')
     } catch { /* sin ficha no se puede seguir: queda en el selector */ } finally { setCargando(false) }
   }
+  // Ataque de oportunidad (desde el mapa): el objetivo ya viene dado —quien se alejó— y no se mide el alcance,
+  // porque ya se movió. Si no se le encuentra, queda el selector de siempre.
+  const deOportunidad = oportunidad ? objetivos.find(o => esObjetivoDe(o, oportunidad)) : null
+  const yaElegido = useRef(false)
+  useEffect(() => {
+    if (!deOportunidad || !datosAtacante || yaElegido.current) return
+    yaElegido.current = true
+    elegir(deOportunidad)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- una sola vez, cuando ya se le puede leer la ficha
+  }, [deOportunidad, datosAtacante])
 
   const relacion = objetivo?.tipo === 'pokemon' && efectividades
     ? relacionContra(conResistenciaExtra(effectivenessByNames(efectividades, objetivo.tipos[0], objetivo.tipos[1]),
@@ -357,13 +381,19 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
     )
   }
 
+  // Mientras apunta el área, la ventana se quita de en medio: se apunta sobre el mapa
+  if (apuntando) return null
+
   // Paso 1: a quién ataca
   return (
     <Hoja z="z-[126]" ancho="sm:max-w-md" onClose={onCerrar}
       titulo={<span className="flex items-center gap-2"><Crosshair size={18} className="text-tinte" /> {move.move_name}</span>}>
       <p className="text-[13px] text-texto-2 -mt-1 mb-3">{atacante.name}{atacante.hidden ? i18next.t('sala:AtaqueDm.oculto') : ''} {' '}{i18next.t('sala:AtaqueDm.aQuienAtaca')}</p>
       <ListaObjetivosDm objetivos={objetivos} listo={listo} deshabilitado={cargando || !datosAtacante} onElegir={elegir}
-        aviso={o => vetoDeAlcance({ campo: atacante.uid }, o, leerAlcance(move.move_range))} />
+        veto={o => (oportunidad ? (esObjetivoDe(o, oportunidad) ? null : i18next.t('sala:AtaqueDm.soloQuienSeAleja')) : null)
+          || (areaDm && !enAreaApuntada(o, areaDm.cubiertos) ? i18next.t('sala:AtaqueDm.fueraDelArea') : null)
+          || (oportunidad ? null : vetoDeAlcance({ campo: atacante.uid }, o, leerAlcance(rangoDe(move))))} />
+      {areaDm && <p className="mt-2 text-[12px] font-semibold text-tinte">{areaDm.nombres.length ? i18next.t('sala:AtaqueDm.areaCubre', { nombres: areaDm.nombres.join(', ') }) : i18next.t('sala:AtaqueDm.areaNadie')}</p>}
       <div className="mt-3 flex items-center justify-between gap-2">
         <span className="flex items-center gap-1 text-[12px] text-texto-2"><Shield size={12} /> {' '}{i18next.t('sala:AtaqueDm.laAcSeLee')}</span>
         <Boton variante="tintado" tamano="sm" onClick={() => { anunciar(i18next.t('sala:AtaqueDm.haUsadoElMovimiento', { nombreAtacante, move_name: move.move_name }), { objetivo: null }); onCerrar() }}>

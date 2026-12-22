@@ -19,7 +19,7 @@ import { statDeArma } from '../../lib/armaDano'
 import { AcordeonEspecialidades, AcordeonPath, FilaRecurso } from './combatePanel/Acordeones'
 import FormulaEntrenador from './combatePanel/FormulaEntrenador'
 import ListaMovimientos from './combatePanel/ListaMovimientos'
-import { alcanceDeArma, vetoDeAlcance } from '../../lib/alcance'
+import { alcanceDeArma, esMelee, vetoDeAlcance } from '../../lib/alcance'
 import TabRutaPokemon from './combatePanel/TabRutaPokemon'
 import CabeceraPanel from './combatePanel/CabeceraPanel'
 import ValoresPanel from './combatePanel/ValoresPanel'
@@ -251,10 +251,10 @@ export function CombatePanel({ oculto = false, estados = null, estadosMeta = nul
               </ul>
             ) : (
               <ListaMovimientos attackBonos={attackBonos} bloqueo={bloqueoArma} vetoMovimiento={vetoMovimiento} castDisabled={castDisabled} mostrarVeto
-                moves={(moves || []).filter(m => !soloMelee || String(m.move_range || '').trim().toLowerCase() === 'melee')}
+                moves={(moves || []).filter(m => !soloMelee || esMelee(m))}
                 onCastRequest={onCastRequest} onManagePP={onManagePP} pasivas={[]} recursos={recursos} setAbilityInfo={setAbilityInfo} setMoveInfo={setMoveInfo} tabPanel="moves" />
             )}
-            {!puedeAtacar && (moves || []).filter(m => !soloMelee || String(m.move_range || '').trim().toLowerCase() === 'melee').length === 0 && (
+            {!puedeAtacar && (moves || []).filter(m => !soloMelee || esMelee(m)).length === 0 && (
               <p className="text-[13px] text-texto-2">{i18next.t('sala:CombatePanel.ningunAtaqueAplica')}</p>
             )}
           </div>
