@@ -18,9 +18,11 @@ import { enCombate, participanteEnTurno } from '../../lib/turno'
 import { alcance, cabe, capaDeAlcance, capaDeCasillas, casillaLibreCerca, casillasDeArea, casillasEntre, claveTurno, dimensiones, direccionHacia, enCapa, huellaEnCapa, leerCapa, lineaLibre, MODOS_AEREOS, MODOS_AGUA, piesDeTurno, seSolapan } from '../../lib/mapa'
 import { ponerTablero, quitarTablero } from '../../lib/alcance'
 import { velocidadAMitad } from '../../lib/estados'
-import { casillasDe, claveCampo, clavePersonaje, clavePokemon, textoRestante } from '../../lib/efectos'
-import { casillasDeZona, claveZona, pisaZona, rondasDeZona, zonasDeEfectos } from '../../lib/zonasMapa'
+import { casillasDe, claveCampo, clavePersonaje, clavePokemon } from '../../lib/efectos'
+import { claveZona, pisaZona, reglaDeZona, rondasDeZona, zonaAfecta } from '../../lib/zonasMapa'
+import { useZonasMapa } from './useZonasMapa'
 import { txt } from '../../lib/txt'
+import { apiFetch } from '../../api'
 import EfectosChips from '../partida/EfectosChips'
 
 // La clave con la que la sala nombra a cada figura (la de sus efectos)
@@ -185,7 +187,7 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   const {
     id, user, isMaster, personajeId, pokemonInvocado, presentes, invocados, activePokemons, activeNpcs,
     iniciativa, resync, onMapa, sendMapa, partyUpdatedAt, partyLocalAt, clima, setEstadoCampo, esconderIconos, atacarOportunidadDm, danoTerreno,
-    efectosPorClave = null, rondaActual = null, sacarEfecto = null, ponerEfecto = null,
+    efectosPorClave = null, rondaActual = null, sacarEfecto = null, ponerEfecto = null, resolverZona = null,
   } = useSala()
   const { mapa, visible, tokens, niebla, zonas, dificil, muro, agua, peligro, cobertura, abismo, figuras, dibujar, regla, areaAjena, areaFx, rematarArea, mostrarArea, listo, aviso, revelacion, revelar, mover, correr, accionToken, quitar, soltar, deshacer, poner, mostrar, avisarCambio, pintar, medir } = useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad: (token, lista) => alOportunidadRef.current?.(token, lista), onPeligro: (token) => alPeligroRef.current?.(token) })
   const alOportunidadRef = useRef(null)
@@ -424,21 +426,38 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   const peligroActual = isMaster ? peligros[0] || null : null
 
   // ── Zonas que duran (lib/zonasMapa.js): el área de un movimiento con duración, pintada mientras le queden rondas ──
-  const listaZonas = useMemo(() => zonasDeEfectos(Object.values(efectosPorClave || {}).flat(), mapaId), [efectosPorClave, mapaId])
-  const firmaZonas = listaZonas.map(z => `${z.id}=${z.efecto.objetivo_clave}`).join('|')
-  const zonasVivas = useMemo(
-    () => listaZonas.map(z => { const casillas = casillasDeZona(z, colsMapa, filasMapa); return { ...z, casillas, bits: capaDeCasillas(casillas, colsMapa, filasMapa) } }).filter(z => z.casillas.length),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- la geometría solo cambia con las claves, no con cada relectura de los efectos
-    [firmaZonas, colsMapa, filasMapa])
-  const nubes = useMemo(() => zonasVivas.map(z => ({
-    id: z.id, bits: z.bits, tipo: z.tipo, nombre: z.nombre,
-    resta: textoRestante(listaZonas.find(x => x.id === z.id)?.efecto || z.efecto, rondaActual),
-    // la etiqueta va en el borde de arriba, para no tapar a quien esté dentro
-    col: z.casillas.reduce((a, c) => a + c.col, 0) / z.casillas.length, fila: Math.max(0, Math.min(...z.casillas.map(c => c.fila)) - 0.9),
-  })), [zonasVivas, listaZonas, rondaActual])
-  // Al DM se le recuerda lo que hace la zona cuando alguien entra en ella o empieza su turno dentro; él decide
-  const [avisosZona, setAvisosZona] = useState([])   // [{ clave, nombre, zona, motivo: 'entra' | 'turno' }]
-  const avisarZona = (f, z, motivo) => setAvisosZona(l => (l.some(x => x.clave === `${z.id}:${f.clave}`) ? l : [...l, { clave: `${z.id}:${f.clave}`, nombre: f.nombre, zona: z, motivo }]))
+  const efectosLista = useMemo(() => Object.values(efectosPorClave || {}).flat(), [efectosPorClave])
+  const { zonasVivas, nubes } = useZonasMapa({ efectos: efectosLista, mapaId, cols: colsMapa, filas: filasMapa, ronda: rondaActual })
+  // Al DM se le avisa cuando la zona le hace algo a alguien: al entrar, al empezar su turno dentro o al terminarlo,
+  // según lo que diga el movimiento (lib/zonasMapa.js › reglaDeZona). Una zona sin nada de eso solo se pinta.
+  const [avisosZona, setAvisosZona] = useState([])   // [{ clave, ficha, nombre, zona, motivo: 'entra' | 'turno' | 'fin' }]
+  // El movimiento entero de cada zona (para saber cómo se resuelve): solo el DM, una vez por movimiento
+  const [movesZona, setMovesZona] = useState({})
+  const idsMoveZona = isMaster ? [...new Set(zonasVivas.map(z => z.efecto.movimiento?.move_id).filter(x => x != null))].join(',') : ''
+  useEffect(() => {
+    for (const idMove of idsMoveZona ? idsMoveZona.split(',') : []) {
+      if (movesZona[idMove]) continue
+      apiFetch(`/moves/${idMove}`).then(r => (r.ok ? r.json() : null)).then(m => { if (m?.move_name) setMovesZona(x => ({ ...x, [idMove]: m })) }).catch(() => {})
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al cambiar qué zonas hay
+  }, [idsMoveZona])
+  const moveDeZona = (z) => movesZona[z.efecto.movimiento?.move_id] || null
+  const reglaZona = (z) => reglaDeZona(moveDeZona(z) || { move_name: z.nombre, move_description: z.descripcion })
+  // Una vez por turno a cada quien: lo avisado en este turno y en el anterior (para el «al terminar su turno»)
+  const avisadoTurno = useRef({ ahora: new Set(), antes: new Set() })
+  const avisarZona = (f, z, motivo) => {
+    const k = `${z.id}:${f.clave}`
+    const visto = avisadoTurno.current
+    if ((motivo === 'fin' ? visto.antes : visto.ahora).has(k)) return
+    const regla = reglaZona(z)
+    if (!(motivo === 'entra' ? regla.cuando.entra : motivo === 'fin' ? regla.cuando.fin : regla.cuando.inicio)) return
+    // A quién no le toca: los del bando que el movimiento deja fuera, los del tipo inmune y, si sale de quien la lanzó, él mismo
+    const ent = f.tipo === 'campo' ? activePokemons.find(x => String(x.uid) === String(f.ref)) : null
+    if (!zonaAfecta(regla, z.datos?.bando, f.tipo === 'campo' ? 'd' : 'j', ent ? [ent.type1, ent.type2] : [])) return
+    if (z.area.forma === 'radio' && regla.quienes !== 'aliados' && z.origenNombre && f.nombre === z.origenNombre) return
+    ;(motivo === 'fin' ? visto.antes : visto.ahora).add(k)
+    setAvisosZona(l => (l.some(x => x.clave === k) ? l : [...l, { clave: k, ficha: { tipo: f.tipo, ref: f.ref, nombre: f.nombre }, nombre: f.nombre, zona: z, motivo }]))
+  }
   const dondeAntes = useRef(new Map())   // clave de ficha → 'col,fila' de la última vez
   useEffect(() => {
     const antes = dondeAntes.current, ahora = new Map()
@@ -453,13 +472,29 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
     dondeAntes.current = ahora
   // eslint-disable-next-line react-hooks/exhaustive-deps -- al moverse alguien
   }, [todas])
+  // De quién es el turno en curso: se anota cada vez (las fichas llegan después que el turno) y al cambiar el turno se compara
+  const turnoVisto = useRef({ clave: null, deQuien: new Set() })
   useEffect(() => {
-    if (!isMaster || !combate || !turnoClave) return
-    for (const f of todas) if (f.enTurno && f.token) for (const z of zonasVivas) if (pisaZona(z.casillas, f.token, f.lado)) avisarZona(f, z, 'turno')
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al cambiar el turno
-  }, [turnoClave])
+    const previo = turnoVisto.current
+    turnoVisto.current = { clave: turnoClave, deQuien: new Set(todas.filter(f => f.enTurno).map(f => f.clave)) }
+    if (previo.clave === turnoClave) return
+    avisadoTurno.current = { ahora: new Set(), antes: avisadoTurno.current.ahora }
+    // (al entrar a la sala no se avisa: solo cuando el turno cambia de verdad)
+    if (!isMaster || !combate || !turnoClave || previo.clave == null) return
+    for (const f of todas) {
+      if (!f.token) continue
+      for (const z of zonasVivas) {
+        if (!pisaZona(z.casillas, f.token, f.lado)) continue
+        if (previo.deQuien.has(f.clave) && !f.enTurno) avisarZona(f, z, 'fin')
+        if (f.enTurno && !previo.deQuien.has(f.clave)) avisarZona(f, z, 'turno')
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- al cambiar el turno o las fichas
+  }, [turnoClave, todas])
   // (una zona que ya se acabó no avisa)
   const avisoZona = isMaster ? avisosZona.find(a => zonasVivas.some(z => z.id === a.zona.id)) || null : null
+  const reglaAviso = avisoZona ? reglaZona(avisoZona.zona) : null
+  const cerrarAvisoZona = () => setAvisosZona(l => l.filter(a => a.clave !== avisoZona.clave))
   const atacarOportunidad = (c) => {
     setOport(null)
     // DM: gasta la reacción de esa criatura (una por ronda) y ataca con ella
@@ -501,7 +536,7 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
         rematarArea(a, tipo)
         // Con iniciativa, lo que dura (Hail, Smog, un terreno…) deja su área pintada hasta que se le acaben las rondas
         const rondas = combate && zona?.move ? rondasDeZona(zona.move) : null
-        const clave = rondas ? claveZona(mapaId, a, tipo) : null
+        const clave = rondas ? claveZona(mapaId, a, tipo, { ...(zona.datos || {}), bando: isMaster ? 'd' : 'j' }) : null
         if (clave) ponerEfecto?.({ nombre: zona.move.move_name, descripcion: zona.move.move_description || null, rondas, objetivo_clave: clave, objetivo_nombre: tm('zona.titulo'), origen_nombre: zona.quien || null })
       },
       puesto: (con) => !!fichaDe(con)?.token,
@@ -857,11 +892,16 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
         <div className="absolute inset-0 z-40 grid place-items-center bg-black/45 p-4">
           <div role="alertdialog" aria-label={avisoZona.zona.nombre} className="w-full max-w-sm rounded-2xl bg-superficie border border-acento shadow-2xl p-4 text-center">
             <p className="flex items-center justify-center gap-2 text-[17px] font-black text-white"><Flame size={20} className="text-tinte" /> {avisoZona.zona.nombre}</p>
-            <p className="mt-1 text-[14px] text-texto">{tm(avisoZona.motivo === 'entra' ? 'zona.entra' : 'zona.turno', { nombre: avisoZona.nombre, zona: avisoZona.zona.nombre })}</p>
+            <p className="mt-1 text-[14px] text-texto">{tm(avisoZona.motivo === 'entra' ? 'zona.entra' : avisoZona.motivo === 'fin' ? 'zona.fin' : 'zona.turno', { nombre: avisoZona.nombre, zona: avisoZona.zona.nombre })}</p>
             {avisoZona.zona.descripcion && <p className="mt-2 max-h-40 overflow-y-auto rounded-xl bg-relleno px-3 py-2 text-left text-[13px] leading-relaxed text-texto-2 whitespace-pre-line">{txt(avisoZona.zona.efecto.movimiento, 'move_description') ?? avisoZona.zona.descripcion}</p>}
             <div className="mt-3 flex flex-col gap-2">
-              <Boton onClick={() => setAvisosZona(l => l.filter(a => a.clave !== avisoZona.clave))}>{tm('zona.entendido')}</Boton>
-              <Boton variante="tintado" onClick={() => { sacarEfecto?.(avisoZona.zona.id); setAvisosZona(l => l.filter(a => a.zona.id !== avisoZona.zona.id)) }}>{tm('zona.quitar')}</Boton>
+              {reglaAviso?.resolver && resolverZona && moveDeZona(avisoZona.zona) && (
+                <Boton onClick={() => { resolverZona({ clave: `${avisoZona.clave}:${turnoClave}`, zona: avisoZona.zona, move: moveDeZona(avisoZona.zona), regla: reglaAviso, ficha: avisoZona.ficha, motivo: avisoZona.motivo === 'turno' ? 'turno' : avisoZona.motivo }); cerrarAvisoZona() }}>
+                  {tm(reglaAviso.resolver.salvacion ? 'zona.resolverSalvacion' : 'zona.resolverDano', { attr: String(moveDeZona(avisoZona.zona).move_save_attribute || '').toUpperCase() })}
+                </Boton>
+              )}
+              <Boton variante={reglaAviso?.resolver ? 'tintado' : undefined} onClick={cerrarAvisoZona}>{tm(reglaAviso?.resolver ? 'zona.sinEfecto' : 'zona.entendido')}</Boton>
+              <Boton variante="plano" tamano="sm" onClick={() => { sacarEfecto?.(avisoZona.zona.id); setAvisosZona(l => l.filter(a => a.zona.id !== avisoZona.zona.id)) }}>{tm('zona.quitar')}</Boton>
             </div>
           </div>
         </div>

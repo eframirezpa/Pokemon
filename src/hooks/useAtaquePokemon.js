@@ -59,6 +59,7 @@ export function useAtaquePokemon({
   /** Si el movimiento es de área y hay tablero, se apunta ahí. Devuelve si se hizo cargo. */
   // Aviso antes de un ataque que pega a varios: { n: cuántos (null = no se sabe aún), seguir }
   const [avisoVarios, setAvisoVarios] = useState(null)
+  const datosTanda = useRef(null)  // con qué se lanzó (DC, «Move», nivel, STAB): para resolver después lo que haga la zona
   const moveTanda = useRef(null)   // y el movimiento entero: si dura, deja su zona en el mapa
   const tipoTanda = useRef(null)   // tipo del movimiento de la tanda, para rematar el área si se corta antes
   /** `seguir`: cómo continúa el lanzamiento sin tablero (elegir objetivo de la lista), tras el aviso de «afecta a varios» */
@@ -92,7 +93,7 @@ export function useAtaquePokemon({
     if (!tandaRef.current?.hechos) { tandaRef.current = null; return }
     const cortada = tandaRef.current
     tandaRef.current = null
-    if (area) rematarArea(tipoTanda.current, { move: moveTanda.current, quien: pokeData?.name || null })
+    if (area) rematarArea(tipoTanda.current, { move: moveTanda.current, quien: pokeData?.name || null, datos: datosTanda.current })
     else if (cortada.claves?.length && enTablero('pokemon')) rematarVarios('pokemon', cortada.claves, tipoTanda.current)
     setArea(null); setObjetivoLanzado(null); setObjetivosLanzamiento(null)
     enfriar()
@@ -172,6 +173,7 @@ export function useAtaquePokemon({
     const tanda = tandaRef.current || { hechos: 0, cola: null, usados: [] }
     tipoTanda.current = m.move_type
     moveTanda.current = m
+    datosTanda.current = { dc: dificultad, mod: powerLanzado?.mod ?? null, nivel: pokeData?.level ?? pokeData?.nivel ?? null, stab: stabDe(m) }
     // Casilla de acción que gasta (acción, adicional o reacción): se marca sola (una vez, aunque pegue a varios)
     if (!tanda.hechos) partidaApiRef.current?.gastarCasilla?.(casillaDeTiempo(m.move_time), m.move_name)
     // Movimiento con duración: recordatorio con las rondas que le quedan. Si
@@ -251,7 +253,7 @@ export function useAtaquePokemon({
     }
     tandaRef.current = null
     // Ya con todo calculado: la ráfaga por toda el área (tras la última tirada, para que se vea)
-    if (area) setTimeout(() => rematarArea(m.move_type, { move: m, quien: pokeData?.name || null }), 900)
+    if (area) setTimeout(() => rematarArea(m.move_type, { move: m, quien: pokeData?.name || null, datos: datosTanda.current }), 900)
     else if (variosAlFinal && tanda.claves?.length) setTimeout(() => rematarVarios('pokemon', tanda.claves, m.move_type), 900)
     setArea(null)
     setObjetivoLanzado(null)

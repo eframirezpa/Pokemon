@@ -58,9 +58,11 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   const usado = useRef(false)
   // «Hasta N criaturas» con el atacante en el mapa: los tiros salen juntos al acabar, uno a cada golpeado
   const golpeados = useRef([])
+  // Con qué se lanzó (DC, «Move», nivel, STAB): si deja zona, con eso se resuelve después lo que haga
+  const datosZona = useRef(null)
   const variosEnMapa = !oportunidad && objetivosDeMovimiento(move)?.tipo === 'varios' && enTablero({ campo: atacante.uid })
   const onCerrar = () => {
-    if (areaDm && usado.current) rematarArea(move.move_type, { move, quien: atacante.hidden ? null : atacante.name })
+    if (areaDm && usado.current) rematarArea(move.move_type, { move, quien: atacante.hidden ? null : atacante.name, datos: datosZona.current })
     else if (variosEnMapa && golpeados.current.length) rematarVarios({ campo: atacante.uid }, golpeados.current, move.move_type)
     alCerrar?.()
   }
@@ -105,6 +107,9 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   // (ya empezado no se sale del lote aunque alguien se desconecte)
   const enLote = !!loteInfo && (!!lote || campoEnArea.length >= 1 || partyEnArea.length >= 2)
   const [avisado, setAvisado] = useState(false)
+  const dcZona = lote?.dc ?? tirada?.dificultad ?? null
+  const modZona = datosAtacante ? modDelPower(move, stats, lote?.power ?? tirada?.power ?? null) : null
+  useEffect(() => { datosZona.current = { dc: dcZona, mod: modZona, nivel: atacante.level ?? null, stab } }, [dcZona, modZona, atacante.level, stab])
   const yaResuelto = (o) => multi?.tipo === 'area' && resueltos.includes(claveObjetivo(o))
   // Por qué a ese no se le puede atacar (queda apagado en la lista, con el motivo)
   const vetoDe = (o) => (oportunidad ? (esObjetivoDe(o, oportunidad) ? null : i18next.t('sala:AtaqueDm.soloQuienSeAleja')) : null)

@@ -53,6 +53,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
   const [xpRevisar, setXpRevisar] = useState(0)
   // Ataque de un Pokémon del DM contra un jugador: { atacante, move }
   const [ataqueDm, setAtaqueDm] = useState(null)
+  const [zonaDm, setZonaDm] = useState(null)   // lo que una zona que dura le hace a alguien, por resolver (ZonaResolver)
   // NPC del DM: su ataque en curso ({ npc, accion?, detalle? }) y la ficha abierta ({ uid })
   const [ataqueNpc, setAtaqueNpc] = useState(null)
   const [fichaNpc, setFichaNpc] = useState(null)
@@ -498,7 +499,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
   }
 
   // Lo común de la sala para sus piezas (partidaRoom/salaContext.js)
-  const sala = { ...presencia, id, user, isMaster, personajeId, pokemonInvocado, conMapas, setEstadoCampo, esconderIconos, atacarOportunidadDm, danoTerreno, efectosPorClave, rondaActual, sacarEfecto, ponerEfecto }
+  const sala = { ...presencia, id, user, isMaster, personajeId, pokemonInvocado, conMapas, setEstadoCampo, esconderIconos, atacarOportunidadDm, danoTerreno, efectosPorClave, rondaActual, sacarEfecto, ponerEfecto, resolverZona: setZonaDm }
 
   return (
     <SalaContext.Provider value={sala}>
@@ -534,7 +535,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
 
       {conexion === 'caida' && isMaster && <AvisoConexion enFlujo />}
 
-      <VentanasCombate oportDm={oportDm} setOportDm={setOportDm} anunciarAtaqueNpc={anunciarAtaqueNpc} ataqueNpc={ataqueNpc} fichaNpc={fichaNpc} handleNpcAttack={handleNpcAttack} setAtaqueNpc={setAtaqueNpc} setFichaNpc={setFichaNpc} abrirCerrarLog={abrirCerrarLog} alternarIconos={alternarIconos} anotarDeshacer={anotarDeshacer} aplicarEstadosTurno={aplicarEstadosTurno} ataqueDm={ataqueDm} avisoBloqueo={avisoBloqueo} cambiarEtiquetas={cambiarEtiquetas} colaEstadosTurno={colaEstadosTurno} confirmarSalir={confirmarSalir} danoAuto={danoAuto} entEstadosCampo={entEstadosCampo} estadosCampo={estadosCampo} etiquetas={etiquetas} handleHpChange={handleHpChange} handleNpcHp={handleNpcHp} inmunesEstadosCampo={inmunesEstadosCampo} isPhoneLandscape={isPhoneLandscape} logEndRef={logEndRef} logOpen={logOpen} navigate={navigate} nuevasLog={nuevasLog} ocultarIconos={ocultarIconos} ponerEfecto={ponerEfecto} setAtaqueDm={setAtaqueDm} setAvisoBloqueo={setAvisoBloqueo} setColaEstadosTurno={setColaEstadosTurno} setConfirmarSalir={setConfirmarSalir} setEstadoCampo={setEstadoCampo} setEstadosCampo={setEstadosCampo} setShowAyuda={setShowAyuda} setShowPendientes={setShowPendientes} showAyuda={showAyuda} showPendientes={showPendientes} totalPendientes={totalPendientes} xpPendientes={xpPendientes} xpRevisar={xpRevisar} />
+      <VentanasCombate zonaDm={zonaDm} setZonaDm={setZonaDm} oportDm={oportDm} setOportDm={setOportDm} anunciarAtaqueNpc={anunciarAtaqueNpc} ataqueNpc={ataqueNpc} fichaNpc={fichaNpc} handleNpcAttack={handleNpcAttack} setAtaqueNpc={setAtaqueNpc} setFichaNpc={setFichaNpc} abrirCerrarLog={abrirCerrarLog} alternarIconos={alternarIconos} anotarDeshacer={anotarDeshacer} aplicarEstadosTurno={aplicarEstadosTurno} ataqueDm={ataqueDm} avisoBloqueo={avisoBloqueo} cambiarEtiquetas={cambiarEtiquetas} colaEstadosTurno={colaEstadosTurno} confirmarSalir={confirmarSalir} danoAuto={danoAuto} entEstadosCampo={entEstadosCampo} estadosCampo={estadosCampo} etiquetas={etiquetas} handleHpChange={handleHpChange} handleNpcHp={handleNpcHp} inmunesEstadosCampo={inmunesEstadosCampo} isPhoneLandscape={isPhoneLandscape} logEndRef={logEndRef} logOpen={logOpen} navigate={navigate} nuevasLog={nuevasLog} ocultarIconos={ocultarIconos} ponerEfecto={ponerEfecto} setAtaqueDm={setAtaqueDm} setAvisoBloqueo={setAvisoBloqueo} setColaEstadosTurno={setColaEstadosTurno} setConfirmarSalir={setConfirmarSalir} setEstadoCampo={setEstadoCampo} setEstadosCampo={setEstadosCampo} setShowAyuda={setShowAyuda} setShowPendientes={setShowPendientes} showAyuda={showAyuda} showPendientes={showPendientes} totalPendientes={totalPendientes} xpPendientes={xpPendientes} xpRevisar={xpRevisar} />
 
       <AvisosEvento fightChars={fightChars} fightMsg={fightMsg} introPhase={introPhase} isPhone={isPhone} isPhoneLandscape={isPhoneLandscape} onClima={onClima} onIniciativa={onIniciativa} showHeal={showHeal} showHit={showHit} showPrize={showPrize} terminarTurno={terminarTurno} turnoBusy={turnoBusy} />
 

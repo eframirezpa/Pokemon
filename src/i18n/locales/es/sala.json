@@ -915,7 +915,28 @@
     "experienciaPara": "Experiencia para {{pokemon_apodo}}",
     "cadaGananciaSubeComo": "Cada ganancia sube como máximo un nivel (puede quedar a 1 punto del siguiente); lo que sobra se pierde."
   },
+  "ZonaResolver": {
+      "titulo": "Zona · {{nombre}}",
+      "tituloSalv": "{{nombre}} · salvación de {{attr}} DC {{dc}}",
+      "explica": "{{quien}} {{motivo}}. Revisa y aplica.",
+      "m_entra": "entró en la zona",
+      "m_turno": "empezó su turno dentro",
+      "m_fin": "terminó su turno dentro",
+      "frase": "{{zona}} alcanza a {{nombre}}: {{partes}}",
+      "faltan": "Esta zona no guardó con qué se lanzó. Complétalo para resolver.",
+      "dc": "DC",
+      "mod": "Move",
+      "nivel": "Nivel de quien la lanzó",
+      "seguir": "Seguir",
+      "noEsta": "{{nombre}} no está conectado: resuélvelo a mano.",
+      "cerrar": "Cerrar",
+      "n_estado": "Si falla, el estado va a mano",
+      "n_salvacionAparte": "La salvación para el estado va aparte, a mano",
+      "leyendo": "Leyendo…"
+  },
   "LoteArea": {
+    "sinEfecto": "Sin efecto",
+    "sinTirada": "Sin salvación: el daño entra",
     "salvacion": "salvación de {{attr}} DC {{dc}}",
     "explica": "Cada jugador tira la suya; lo tuyo lo tira la app. Cambia lo que no cuadre y aplica.",
     "tuyo": "tuyo",

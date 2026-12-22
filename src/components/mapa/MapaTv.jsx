@@ -22,11 +22,14 @@ import { enCombate, participanteEnTurno } from '../../lib/turno'
 import { fichasDelMapa, sinLoTapado } from '../../lib/mapaFichas'
 import { capaDeCasillas, casillasDeArea, dimensiones, leerCapa } from '../../lib/mapa'
 import { CLIMAS } from '../../lib/clima'
+import { listarEfectos } from '../../lib/efectosApi'
+import { COLOR_ZONA } from '../../lib/tiposFx'
 import { ClimaEfecto } from '../partida/WeatherEffects'
 import CapasFx from '../partida/CapasFx'
 import AtaqueCentroFx from '../partida/AtaqueCentroFx'
 import CapturaFx from '../CapturaFx'
 import { useMapaSala, usePartyMapa } from './useMapaSala'
+import { useZonasMapa } from './useZonasMapa'
 import VistaMapa from './VistaMapa'
 import Revelacion from './Revelacion'
 import { useRevelacion } from './useRevelacion'
@@ -78,7 +81,7 @@ export default function MapaTv() {
   const sala = usePartidaPresence(id, yo)
   const {
     resync, presentes, invocados, activePokemons, activeNpcs, iniciativa, clima, lastAttack, log, masterMessage, fxMesa,
-    ultimaTirada, captura, capturaFx, setCapturaFx, partyUpdatedAt, onMapa, sendMapa,
+    ultimaTirada, captura, capturaFx, setCapturaFx, partyUpdatedAt, onMapa, sendMapa, efectosAt,
     setNpcsLocal, setPokemonsLocal, setCapturaAuto, setClima, setClimaMeta, setIniciativaLocal, setLogLocal, setMapaPin, removePokemonLocal,
   } = sala
 
@@ -108,6 +111,18 @@ export default function MapaTv() {
   const fichas = useMemo(() => sinLoTapado(fichasDelMapa({ party, presentes, invocados, activePokemons, activeNpcs, tokens, turno }), bitsNiebla, cols),
     [party, presentes, invocados, activePokemons, activeNpcs, tokens, turno, bitsNiebla, cols])
 
+  // Las zonas que duran (Hail, Smog, un terreno…): se leen como en la sala, al cambiar los efectos y al pasar el turno
+  const [efectos, setEfectos] = useState([])
+  const turnoClave = iniciativa ? `${iniciativa.estado}-${iniciativa.ronda}-${iniciativa.turno}` : 'sin'
+  useEffect(() => {
+    if (!id || conMapas !== true) return
+    let vigente = true
+    listarEfectos(id).then(l => { if (vigente) setEfectos(l || []) })
+    return () => { vigente = false }
+  }, [id, conMapas, resync, efectosAt, turnoClave])
+  const rondaActual = iniciativa?.estado === 'activa' ? (Number(iniciativa.ronda) || 1) : null
+  const { nubes } = useZonasMapa({ efectos, mapaId: mapa?.id ?? null, cols, filas, ronda: rondaActual })
+
   const [sinUsuario] = useState(() => ({ user_id: null }))
   const { proyectil, golpeados, rotuloGolpe, rotulo, fuego, apagarFuego } = useFxSala({
     lastAttack, isMaster: false, iniciativa, user: sinUsuario, log, masterMessage, fxMesa, resultadoAtaque: null, sendActivity: nada,
@@ -129,7 +144,7 @@ export default function MapaTv() {
   return (
     <div className="modo-oscuro fixed inset-0 bg-[#08080B] text-white overflow-hidden">
       {mapa ? (
-        <VistaMapa areaFx={areaFx} mapa={mapa} fichas={fichas} cuadricula={false} golpeados={golpeados} tamNombre={15} niebla={bitsNiebla} regla={regla} area={bitsArea} dificil={bitsDificil} terrenos={terrenos} muro={bitsMuro} muroTenue sinCasillas revelando={rev.estallo} figuras={figuras}
+        <VistaMapa nubes={nubes} areaFx={areaFx} mapa={mapa} fichas={fichas} cuadricula={false} golpeados={golpeados} tamNombre={15} niebla={bitsNiebla} regla={regla} area={bitsArea} dificil={bitsDificil} terrenos={terrenos} muro={bitsMuro} muroTenue sinCasillas revelando={rev.estallo} figuras={figuras}
           controles={(v) => (
             <div className={`${BARRA} absolute left-3 bottom-3 z-20 opacity-25 hover:opacity-100 focus-within:opacity-100 transition-opacity`}>
               <BotonMapa title={tm('alejar')} onClick={() => v.zoom(1 / 1.3)}><ZoomOut size={16} /></BotonMapa>
@@ -164,6 +179,25 @@ export default function MapaTv() {
         </div>
       )}
       {mapa && combate && <OrdenTurno iniciativa={iniciativa} />}
+
+      {/* Las zonas que hay en el mapa y de qué se trata cada una */}
+      {mapa && nubes.length > 0 && (
+        <ul data-zonas-tv className="absolute left-3 bottom-16 z-20 w-[26rem] max-w-[36vw] space-y-1.5 pointer-events-none">
+          {nubes.slice(0, 3).map(n => {
+            const [r, g, b] = COLOR_ZONA[n.tipo] || COLOR_ZONA.otro
+            return (
+              <li key={n.id} className="rounded-xl bg-black/75 backdrop-blur px-3 py-2" style={{ border: `2px solid rgb(${r},${g},${b})` }}>
+                <p className="flex items-baseline gap-2 text-[16px] font-black leading-tight">
+                  <span className="min-w-0 truncate">{n.nombre}</span>
+                  {n.resta && <span className="ml-auto shrink-0 text-[13px] font-bold text-white/70">{n.resta}</span>}
+                </p>
+                {n.origenNombre && <p className="text-[12px] font-semibold text-white/60 truncate">{tm('zona.de', { nombre: n.origenNombre })}</p>}
+                {n.descripcion && <p className="mt-1 text-[13px] leading-snug text-white/85 line-clamp-4 whitespace-pre-line">{n.descripcion}</p>}
+              </li>
+            )
+          })}
+        </ul>
+      )}
 
       {/* El ataque, como lo ven los jugadores: quien ataca salta al centro y sale el estallido */}
       <AtaqueCentroFx attackFx={ataque} className="z-30" />

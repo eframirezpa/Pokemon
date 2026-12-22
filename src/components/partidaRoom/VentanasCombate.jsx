@@ -10,6 +10,7 @@ import { BotonParche } from '../NotasParche'
 import { apiFetch } from '../../api'
 import RepartoXpDm from '../partida/RepartoXpDm'
 import AtaqueDm from '../partida/AtaqueDm'
+import ZonaResolver from '../partida/ZonaResolver'
 import AtaqueNpc from '../partida/AtaqueNpc'
 import NpcFichaModal from '../NpcFichaModal'
 import { incapacitado } from '../../lib/estados'
@@ -25,7 +26,7 @@ import BotonIcono from '../partida/BotonIcono'
 import AyudaSala from '../partida/AyudaSala'
 import RegistroActividad from '../partida/RegistroActividad'
 
-export default function VentanasCombate({ oportDm = null, setOportDm, anunciarAtaqueNpc, ataqueNpc, fichaNpc, handleNpcAttack, setAtaqueNpc, setFichaNpc, abrirCerrarLog, alternarIconos, anotarDeshacer, aplicarEstadosTurno, ataqueDm, avisoBloqueo, cambiarEtiquetas, colaEstadosTurno, confirmarSalir, danoAuto, entEstadosCampo, estadosCampo, etiquetas, handleHpChange, handleNpcHp, inmunesEstadosCampo, isPhoneLandscape, logEndRef, logOpen, navigate, nuevasLog, ocultarIconos, ponerEfecto, setAtaqueDm, setAvisoBloqueo, setColaEstadosTurno, setConfirmarSalir, setEstadoCampo, setEstadosCampo, setShowAyuda, setShowPendientes, showAyuda, showPendientes, totalPendientes, xpPendientes, xpRevisar }) {
+export default function VentanasCombate({ zonaDm = null, setZonaDm, oportDm = null, setOportDm, anunciarAtaqueNpc, ataqueNpc, fichaNpc, handleNpcAttack, setAtaqueNpc, setFichaNpc, abrirCerrarLog, alternarIconos, anotarDeshacer, aplicarEstadosTurno, ataqueDm, avisoBloqueo, cambiarEtiquetas, colaEstadosTurno, confirmarSalir, danoAuto, entEstadosCampo, estadosCampo, etiquetas, handleHpChange, handleNpcHp, inmunesEstadosCampo, isPhoneLandscape, logEndRef, logOpen, navigate, nuevasLog, ocultarIconos, ponerEfecto, setAtaqueDm, setAvisoBloqueo, setColaEstadosTurno, setConfirmarSalir, setEstadoCampo, setEstadosCampo, setShowAyuda, setShowPendientes, showAyuda, showPendientes, totalPendientes, xpPendientes, xpRevisar }) {
   const { activeNpcs, activePokemons, ataquesJugador, capturaFx, clima, consumirAtaqueJugador, id, iniciativa, invocados, isMaster, log, presentes, resultadoAtaque, salvacionPedida, salvacionResultado, salvacionesRecibidas, sendActivity, sendAtaqueResultado, sendAttack, sendMasterMessage, sendPartyUpdate, sendSalvacionPedida, sendSalvacionResultado, setResultadoAtaque, setSalvacionPedida, user } = useSala()
   return (
     <>
@@ -88,6 +89,23 @@ export default function VentanasCombate({ oportDm = null, setOportDm, anunciarAt
             },
           })}
           onCerrar={() => setAtaqueDm(null)} />
+      )}
+
+      {/* Una zona que dura alcanzó a alguien: la salvación y el daño, de una vez */}
+      {isMaster && zonaDm && !ataqueDm && (
+        <ZonaResolver key={zonaDm.clave} partidaId={id} pedido={zonaDm} presentes={presentes} invocados={invocados} clima={clima}
+          pokemonsCampo={activePokemons} npcsCampo={activeNpcs} onHpPokemon={handleHpChange} onHpNpc={handleNpcHp} restarVida={danoAuto}
+          sendSalvacionPedida={sendSalvacionPedida} salvacionesRecibidas={salvacionesRecibidas}
+          onAnunciar={(texto) => sendActivity(texto, 'master', 'ataque')}
+          onAplicado={sendPartyUpdate}
+          onDeshacer={({ texto, url, dano }) => anotarDeshacer({
+            clave: `zona-${Date.now()}`, texto,
+            revertir: async () => {
+              await apiFetch(url, { method: 'PATCH', body: JSON.stringify({ delta_hp: dano }) })
+              sendPartyUpdate()
+            },
+          })}
+          onCerrar={() => setZonaDm(null)} />
       )}
 
       {/* Ficha del NPC invocado: solo la ve el DM; desde ella se lanza cada acción */}

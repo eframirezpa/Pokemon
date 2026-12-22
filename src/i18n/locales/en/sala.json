@@ -915,7 +915,28 @@
     "experienciaPara": "Experience for {{pokemon_apodo}}",
     "cadaGananciaSubeComo": "Each gain raises at most one level (it can stop 1 point short of the next); the rest is lost."
   },
+  "ZonaResolver": {
+      "titulo": "Zone · {{nombre}}",
+      "tituloSalv": "{{nombre}} · {{attr}} save DC {{dc}}",
+      "explica": "{{quien}} {{motivo}}. Check and apply.",
+      "m_entra": "entered the zone",
+      "m_turno": "started its turn inside",
+      "m_fin": "ended its turn inside",
+      "frase": "{{zona}} hits {{nombre}}: {{partes}}",
+      "faltan": "This zone did not keep what it was cast with. Fill it in to resolve.",
+      "dc": "DC",
+      "mod": "Move",
+      "nivel": "Caster's level",
+      "seguir": "Continue",
+      "noEsta": "{{nombre}} is not connected: resolve it by hand.",
+      "cerrar": "Close",
+      "n_estado": "On a fail, apply the condition by hand",
+      "n_salvacionAparte": "The save for the condition is separate, by hand",
+      "leyendo": "Reading…"
+  },
   "LoteArea": {
+    "sinEfecto": "No effect",
+    "sinTirada": "No save: the damage lands",
     "salvacion": "{{attr}} save DC {{dc}}",
     "explica": "Each player rolls their own; the app rolls yours. Change anything that is off, then apply.",
     "tuyo": "yours",

@@ -23,10 +23,13 @@ const pausa = (ms) => new Promise(r => setTimeout(r, ms))
  * lo del DM —fuego amigo— las tira la app), cada objetivo trae su daño ya tirado y «Aplicar a todos» cierra.
  * El DM puede cambiar el resultado o el daño de cualquiera antes de aplicar.
  *
+ * También resuelve lo que hace una zona que dura (ZonaResolver): `sinSalvacion` (el daño entra sin tirar), `frase`, `explicacion` y `titulo` propios.
+ *
  *   party: objetivos de useObjetivosDm dentro del área · campo: [{ ent, esNpc }] de lo del DM dentro del área
  */
 export default function LoteArea({ move, nombreAtacante, nivel, dc, lote, modMove, stab, dosVeces, notaDano, party, campo, efectividades, cargarObjetivo,
-  pedir, recibidas, restarVida, onHpPokemon, onHpNpc, anunciar, ponerEstado, recordarEfecto, hayEstado, onDeshacer, onAplicado, onListo, onUnoPorUno, onCancelar }) {
+  pedir, recibidas, restarVida, onHpPokemon, onHpNpc, anunciar, ponerEstado, recordarEfecto, hayEstado, onDeshacer, onAplicado, onListo, onUnoPorUno, onCancelar,
+  sinSalvacion = false, frase = null, explicacion = null, titulo = null }) {
   const attr = String(move.move_save_attribute || '').trim().toUpperCase()
   const porDefecto = alSuperar(move)
   const tirarDano = () => (lote.dano ? tirarDanoLote(move, nivel, lote.dados, { modMove, stab, dosVeces }) : null)
@@ -50,6 +53,7 @@ export default function LoteArea({ move, nombreAtacante, nivel, dc, lote, modMov
         cargarObjetivo(f.o).then(ficha => {
           const sv = (ficha.saves || []).find(x => x.key === attr)
           const bono = sv ? (Number(sv.mod) || 0) + (sv.prof ? (ficha.prof || 2) : 0) : 0
+          if (sinSalvacion) return cambiar(f.clave, { ficha })
           const id = nuevoId()
           pedir?.({ id, personaje_id: f.o.id_personaje, de_entrenador: f.o.tipo === 'trainer', objetivo: f.nombre, atacante: nombreAtacante,
             move: move.move_name, atributo: attr, dc, bono, desventaja: desventajaSalvacion(f.o.estados, attr),
@@ -58,6 +62,7 @@ export default function LoteArea({ move, nombreAtacante, nivel, dc, lote, modMov
         }).catch(() => cambiar(f.clave, { ficha: { error: true } }))
         continue
       }
+      if (sinSalvacion) { cambiar(f.clave, { ficha: { ok: true } }); continue }
       const desv = !!desventajaSalvacion(f.ent.estados, attr)
       const tirar = (bono) => cambiar(f.clave, { ficha: { ok: true }, tiro: tirarSalvacionLote(bono, { desventaja: desv }) })
       if (f.esNpc) {
@@ -76,7 +81,7 @@ export default function LoteArea({ move, nombreAtacante, nivel, dc, lote, modMov
   // La tirada de cada fila: la que mandó el jugador o la que tiró la app
   const tiroDe = (f) => (f.de === 'party' ? (f.idSalv && recibidas?.[f.idSalv]) || null : f.tiro)
   // El resultado: el que marcó el DM o, si no, el que sale de la tirada
-  const resultadoDe = (f) => { const x = tiroDe(f); return f.resultado ?? (x ? (Number(x.total) < Number(dc) ? 'fallo' : porDefecto) : null) }
+  const resultadoDe = (f) => { const x = tiroDe(f); return f.resultado ?? (sinSalvacion ? (f.ficha ? 'fallo' : null) : x ? (Number(x.total) < Number(dc) ? 'fallo' : porDefecto) : null) }
   const relacionDe = (f) => {
     if (!efectividades) return 'neutral'
     if (f.de === 'party') return f.o.tipo === 'pokemon' && f.ficha?.tipos?.length
@@ -113,13 +118,13 @@ export default function LoteArea({ move, nombreAtacante, nivel, dc, lote, modMov
       }
       const et = etiquetaRelacion(rel)
       const partes = [
-        res === 'fallo' ? t('fallo', { attr, dc }) : t('supero', { attr, dc }),
+        sinSalvacion ? null : res === 'fallo' ? t('fallo', { attr, dc }) : t('supero', { attr, dc }),
         x ? `(${x.total})` : null,
         res === 'mitad' ? t('mitad') : null,
         final > 0 && et ? `${et} ${cuentaRelacion(rel)}` : null,
         lote.dano ? (final > 0 ? t('nDeDano', { n: final }) : t('sinDano')) : null,
       ].filter(Boolean).join(' · ')
-      anunciar(`${nombreAtacante} usó ${move.move_name} contra ${f.nombre}: ${partes}${cola}`,
+      anunciar(frase ? frase(f.nombre, partes, cola) : `${nombreAtacante} usó ${move.move_name} contra ${f.nombre}: ${partes}${cola}`,
         { objetivo: f.nombre, objetivoClave: f.figura, relacion: final > 0 ? rel : null, dano: final })
       await pausa(140)
     }
@@ -129,16 +134,16 @@ export default function LoteArea({ move, nombreAtacante, nivel, dc, lote, modMov
 
   return (
     <Hoja z="z-[126]" ancho="sm:max-w-lg" onClose={aplicando ? undefined : onCancelar}
-      titulo={<span className="flex items-center gap-2"><ShieldAlert size={18} className="text-aviso" /> {move.move_name} · {t('salvacion', { attr, dc })}</span>}
+      titulo={<span className="flex items-center gap-2"><ShieldAlert size={18} className="text-aviso" /> {titulo ?? `${move.move_name} · ${t('salvacion', { attr, dc })}`}</span>}
       pie={(
         <div className="flex items-center justify-between gap-2">
-          <Boton variante="plano" tamano="sm" disabled={aplicando} onClick={onUnoPorUno}>{t('unoPorUno')}</Boton>
+          {onUnoPorUno ? <Boton variante="plano" tamano="sm" disabled={aplicando} onClick={onUnoPorUno}>{t('unoPorUno')}</Boton> : <Boton variante="plano" tamano="sm" disabled={aplicando} onClick={onCancelar}>{t('sinEfecto')}</Boton>}
           <Boton disabled={aplicando || faltan === filas.length} onClick={aplicar}>
             <Check size={16} /> {faltan ? t('aplicarListos', { n: filas.length - faltan, total: filas.length }) : t('aplicarATodos')}
           </Boton>
         </div>
       )}>
-      <p className="text-[13px] text-texto-2 -mt-1 mb-2">{t('explica', { nombreAtacante })}{notaDano ? ` ${notaDano}.` : ''}</p>
+      <p className="text-[13px] text-texto-2 -mt-1 mb-2">{explicacion ?? t('explica', { nombreAtacante })}{notaDano ? ` ${notaDano}.` : ''}</p>
       <ul className="rounded-xl bg-superficie divide-y divide-separador overflow-hidden" data-lote>
         {filas.map(f => {
           const x = tiroDe(f)
@@ -156,7 +161,7 @@ export default function LoteArea({ move, nombreAtacante, nivel, dc, lote, modMov
                   <span className="block text-[12px] text-texto-2 tabular-nums">
                     {f.ficha?.error ? t('sinFicha')
                       : x ? <b className={Number(x.total) < Number(dc) ? 'text-peligro' : 'text-ok'}>{t('saco', { total: x.total, d20: x.d20, bono: `${x.bono >= 0 ? '+' : '−'}${Math.abs(x.bono)}` })}</b>
-                      : f.ficha ? t('esperando') : t('leyendo')}
+                      : f.ficha ? (sinSalvacion ? t('sinTirada') : t('esperando')) : t('leyendo')}
                   </span>
                 </span>
                 {lote.dano && (

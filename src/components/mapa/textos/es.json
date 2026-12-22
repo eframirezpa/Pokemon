@@ -181,6 +181,11 @@
     "quitarTodo": "Quitar todo: {{terreno}}"
   },
   "zona": {
+    "fin": "{{nombre}} termina su turno dentro de {{zona}}",
+    "resolverSalvacion": "Pedir salvación de {{attr}} y resolver",
+    "resolverDano": "Resolver el daño",
+    "sinEfecto": "No le afecta",
+    "de": "Lanzada por {{nombre}}",
     "titulo": "Zona",
     "entra": "{{nombre}} entra en {{zona}}",
     "turno": "{{nombre}} empieza su turno dentro de {{zona}}",
