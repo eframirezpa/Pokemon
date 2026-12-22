@@ -60,7 +60,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   const golpeados = useRef([])
   const variosEnMapa = !oportunidad && objetivosDeMovimiento(move)?.tipo === 'varios' && enTablero({ campo: atacante.uid })
   const onCerrar = () => {
-    if (areaDm && usado.current) rematarArea(move.move_type)
+    if (areaDm && usado.current) rematarArea(move.move_type, { move, quien: atacante.hidden ? null : atacante.name })
     else if (variosEnMapa && golpeados.current.length) rematarVarios({ campo: atacante.uid }, golpeados.current, move.move_type)
     alCerrar?.()
   }

@@ -180,6 +180,13 @@
     "borrar": "Erase instead of painting",
     "quitarTodo": "Remove all: {{terreno}}"
   },
+  "zona": {
+    "titulo": "Zone",
+    "entra": "{{nombre}} enters {{zona}}",
+    "turno": "{{nombre}} starts their turn inside {{zona}}",
+    "entendido": "Got it",
+    "quitar": "Remove the zone"
+  },
   "peligro": {
     "titulo": "Hazardous terrain",
     "quien": "{{nombre}} is in hazardous terrain",

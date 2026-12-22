@@ -137,8 +137,9 @@ export const apuntarArea = (con, alcance, titulo) =>
 /**
  * Remate de un ataque de área: ya con todo calculado, la ráfaga de animaciones por toda el área que se apuntó
  * y la marca del tamaño del área, en todas las pantallas. `tipo`: el del movimiento. Sin área apuntada no hace nada.
+ * `zona`: { move, quien } — si el movimiento dura y hay iniciativa, su área se queda pintada (lib/zonasMapa.js).
  */
-export const rematarArea = (tipo) => { tablero?.rematar?.(tipo) }
+export const rematarArea = (tipo, zona = null) => { tablero?.rematar?.(tipo, zona) }
 
 /** ¿Hay un tablero a la vista? */
 export const hayTablero = () => !!tablero

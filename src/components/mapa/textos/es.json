@@ -180,6 +180,13 @@
     "borrar": "Borrar en vez de pintar",
     "quitarTodo": "Quitar todo: {{terreno}}"
   },
+  "zona": {
+    "titulo": "Zona",
+    "entra": "{{nombre}} entra en {{zona}}",
+    "turno": "{{nombre}} empieza su turno dentro de {{zona}}",
+    "entendido": "Entendido",
+    "quitar": "Quitar la zona"
+  },
   "peligro": {
     "titulo": "Terreno peligroso",
     "quien": "{{nombre}} está en terreno peligroso",

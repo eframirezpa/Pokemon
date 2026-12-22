@@ -169,6 +169,12 @@ function Marca({ id, tipo, x, y, r, semilla }) {
 
 // La clave con la que el resto de la sala nombra a cada figura (lib/efectos.js):
 // por ella se miden en pantalla el origen y el destino de un ataque
+// El tinte de una zona que dura, por tipo del movimiento
+const COLOR_ZONA = {
+  Fire: [255, 120, 40], Water: [60, 150, 255], Ice: [150, 225, 255], Electric: [255, 214, 10], Grass: [80, 200, 90], Poison: [175, 90, 220],
+  Ground: [200, 160, 90], Rock: [170, 150, 110], Psychic: [248, 88, 136], Fairy: [255, 150, 210], Ghost: [120, 90, 190], Dragon: [110, 90, 250],
+  Dark: [90, 80, 100], Steel: [170, 185, 200], Flying: [150, 190, 250], Bug: [160, 200, 40], Fighting: [220, 80, 60], Normal: [200, 200, 190], otro: [199, 125, 255],
+}
 const figDe = (f) => (f.tipo === 'campo' ? claveCampo(f.ref) : f.tipo === 'pokemon' ? clavePokemon(f.ref) : clavePersonaje(f.ref))
 
 function Token({ ficha, cal, k, efectos = null, ronda = null, pin = false, seleccionado, arrastrando, punto, golpeado, tamNombre, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onDoubleClick }) {
@@ -245,7 +251,7 @@ function Token({ ficha, cal, k, efectos = null, ronda = null, pin = false, selec
  *   herramienta → el DM pinta en vez de mover: { tipo: 'rect', color, onRect(rect) } o
  *                 { tipo: 'regla', onRegla({ a, b } | null) }. Con Mayús el arrastre mueve el mapa.
  */
-export default function VistaMapa({ areaFx = null, mapa, fichas, seleccion = null, onSeleccion = () => {}, onMover = () => {}, onOcupada, onVer = null, cuadricula = true, golpeados = null, tamNombre = 11, niebla, velo = 'total', zonas = null, reglasDe = null, regla = null, herramienta = null, pinPropias = false, area = null, onApuntar = null, dificil = null, muro = null, terrenos = null, muroTenue = false, sinCasillas = false, revelando = false, figuras = null, efectosPorClave = null, ronda = null, onMantener = null, children, controles }) {
+export default function VistaMapa({ nubes = null, onQuitarNube = null, areaFx = null, mapa, fichas, seleccion = null, onSeleccion = () => {}, onMover = () => {}, onOcupada, onVer = null, cuadricula = true, golpeados = null, tamNombre = 11, niebla, velo = 'total', zonas = null, reglasDe = null, regla = null, herramienta = null, pinPropias = false, area = null, onApuntar = null, dificil = null, muro = null, terrenos = null, muroTenue = false, sinCasillas = false, revelando = false, figuras = null, efectosPorClave = null, ronda = null, onMantener = null, children, controles }) {
   const [sobre, setSobre] = useState(null)       // esquina a la que iría lo que se mueve
   const [arrastre, setArrastre] = useState(null) // { clave, punto } mientras se arrastra un token
   const inicio = useRef(null)
@@ -526,6 +532,26 @@ export default function VistaMapa({ areaFx = null, mapa, fichas, seleccion = nul
             {/* Lo que el DM pintó: debajo de la niebla, que lo tapa */}
             <Figuras cal={mapa} figuras={figuras} k={k} />
             {zonas && <CapaCasillas cal={mapa} bits={zonas} rgba={[255, 69, 58, 105]} />}
+            {/* Zonas que duran (Hail, Smog, un terreno…): su área teñida del tipo, con lo que le queda */}
+            {nubes?.map(n => {
+              const [r, g, b] = COLOR_ZONA[n.tipo] || COLOR_ZONA.otro
+              return (
+                <div key={n.id} className="absolute left-0 top-0 pointer-events-none animate-pulse" style={{ width: mapa.ancho, height: mapa.alto, animationDuration: '3.5s' }}>
+                  <CapaCasillas cal={mapa} bits={n.bits} rgba={[r, g, b, sinCasillas ? 120 : 90]} suave={sinCasillas} />
+                </div>
+              )
+            })}
+            {nubes?.map(n => {
+              const [r, g, b] = COLOR_ZONA[n.tipo] || COLOR_ZONA.otro
+              const e = esquinaDeCelda(mapa, n.col, n.fila)
+              return (
+                <div key={`e${n.id}`} data-zona={n.id} className="absolute z-[5] -translate-x-1/2 -translate-y-1/2 flex items-center gap-1 rounded-full bg-black/70 font-bold text-white whitespace-nowrap pointer-events-none"
+                  style={{ left: e.x + mapa.celda / 2, top: e.y + mapa.celda / 2, fontSize: 11 / k, padding: `${2 / k}px ${7 / k}px`, border: `${1.5 / k}px solid rgb(${r},${g},${b})` }}>
+                  <span>{n.nombre}{n.resta ? ` · ${n.resta}` : ''}</span>
+                  {onQuitarNube && <button type="button" aria-label={`× ${n.nombre}`} onPointerDown={ev => ev.stopPropagation()} onClick={ev => { ev.stopPropagation(); onQuitarNube(n.id) }} className="pointer-events-auto opacity-70 hover:opacity-100" style={{ fontSize: 13 / k, lineHeight: 1 }}>×</button>}
+                </div>
+              )
+            })}
             {/* Lo que quemó un ataque de fuego: se queda unos segundos en el terreno */}
             {marcas.map(m => <Marca key={m.id} id={m.id} tipo={m.tipo} x={m.x} y={m.y} r={m.r} semilla={m.semilla} />)}
             {/* La niebla va debajo de los tokens: el propio se ve aunque esté en lo tapado */}

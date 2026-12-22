@@ -498,7 +498,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
   }
 
   // Lo común de la sala para sus piezas (partidaRoom/salaContext.js)
-  const sala = { ...presencia, id, user, isMaster, personajeId, pokemonInvocado, conMapas, setEstadoCampo, esconderIconos, atacarOportunidadDm, danoTerreno, efectosPorClave, rondaActual, sacarEfecto }
+  const sala = { ...presencia, id, user, isMaster, personajeId, pokemonInvocado, conMapas, setEstadoCampo, esconderIconos, atacarOportunidadDm, danoTerreno, efectosPorClave, rondaActual, sacarEfecto, ponerEfecto }
 
   return (
     <SalaContext.Provider value={sala}>
