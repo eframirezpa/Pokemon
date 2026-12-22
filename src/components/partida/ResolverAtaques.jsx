@@ -13,6 +13,7 @@ import { statModPokemon } from '../../lib/trainerStats'
 import { bonoAcPorClima } from '../../lib/clima'
 import { claveCampo } from '../../lib/efectos'
 import { fichaDeDetalle, fichaEfectiva } from '../../lib/npcFicha'
+import ResolverAliado from './ResolverAliado'
 import { leerEstados, estadosInmunes, clavesEstados, esVolatil, enGracia, etiquetaEstado, desventajaSalvacion, alternarEstado } from '../../lib/estados'
 
 const signo = (n) => (n >= 0 ? `+${n}` : `${n}`)
@@ -40,7 +41,7 @@ const signo = (n) => (n >= 0 ? `+${n}` : `${n}`)
  * proyectil tiene efecto, al acertar sale un paso más: el DM tira la salvación
  * del objetivo y se aplica lo que toque (daño extra, estado…).
  */
-export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAuto, onHpPokemon, onHpNpc, anunciar, responder, onEstado = null, clima = null, ponerEfecto = null, combate = true }) {
+export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAuto, onHpPokemon, onHpNpc, anunciar, responder, onEstado = null, clima = null, ponerEfecto = null, combate = true, pedirSalvacion = null, salvacionResultado = null, avisarParty = null }) {
   const [efect, setEfect] = useState(null)
   const [detalles, setDetalles] = useState({})   // id_master_pokemon → detalle (AC, stats)
   // id_master_npc → { ac, saves: { STR: n… } } de su ficha, o { error: true } si no se pudo leer
@@ -194,6 +195,7 @@ export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAu
   // Lo que se resuelve solo: objetivo que ya no está, y ataque contra un Pokémon o un NPC
   useEffect(() => {
     if (!actual || procesando.current === actual.id) return
+    if (actual.objetivo?.tipo === 'aliado') return   // fuego amigo: ResolverAliado
     if (!pk && !npc) {
       procesando.current = actual.id
       responder({ id: actual.id, user_id: actual.user_id, acierto: false, texto: i18next.t('sala:ResolverAtaques.elObjetivoYaNo') })
@@ -209,6 +211,12 @@ export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAu
   })
 
   if (!actual) return null
+
+  // Fuego amigo: el área de un jugador alcanzó a un compañero o a su Pokémon
+  if (actual.objetivo?.tipo === 'aliado') {
+    return <ResolverAliado key={actual.id} a={actual} efect={efect} clima={clima} danoAuto={danoAuto} anunciar={anunciar} responder={responder}
+      consumir={consumir} pedirSalvacion={pedirSalvacion} salvacionResultado={salvacionResultado} avisarParty={avisarParty} />
+  }
 
   // Efecto del proyectil (salvación del objetivo y su consecuencia)
   // (del clic del DM, o el acierto automático contra un Pokémon)

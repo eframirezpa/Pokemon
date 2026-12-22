@@ -914,6 +914,21 @@
     "experienciaPara": "Experiencia para {{pokemon_apodo}}",
     "cadaGananciaSubeComo": "Cada ganancia sube como máximo un nivel (puede quedar a 1 punto del siguiente); lo que sobra se pierde."
   },
+  "ResolverAliado": {
+    "fuegoAmigo": "Fuego amigo",
+    "elAliado": "un compañero",
+    "alcanzoA": "alcanzó a",
+    "salvacionDe": "salvación de",
+    "esperando": "Esperando la tirada de {{nombre}}… Si no llega, decide tú.",
+    "sinFicha": "No se pudo leer su ficha: decide tú.",
+    "sinAc": "Su ficha no tiene AC: decide si acertó.",
+    "queLePasa": "Qué le pasa",
+    "nDeDano": "{{n}} de daño",
+    "sinDano": "sin daño",
+    "estadoAMano": " · el estado del movimiento revísalo a mano",
+    "leDisteA": "Tu ataque alcanzó a {{nombre}}{{dano}}",
+    "noLeDisteA": "Tu ataque no afectó a {{nombre}}"
+  },
   "ResolverAtaques": {
     "elPokemon": "el Pokémon",
     "elObjetivo": "el objetivo",

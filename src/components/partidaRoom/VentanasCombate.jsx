@@ -132,7 +132,8 @@ export default function VentanasCombate({ oportDm = null, setOportDm, anunciarAt
           pokemons={activePokemons} npcs={activeNpcs} danoAuto={danoAuto} clima={clima} ponerEfecto={ponerEfecto}
           onHpPokemon={handleHpChange} onHpNpc={handleNpcHp}
           anunciar={(texto) => sendActivity(texto, 'master', 'ataque')}
-          responder={sendAtaqueResultado} />
+          responder={sendAtaqueResultado}
+          pedirSalvacion={sendSalvacionPedida} salvacionResultado={salvacionResultado} avisarParty={sendPartyUpdate} />
       )}
       {/* Estado de un Pokémon o NPC del campo (DM) */}
       {colaEstadosTurno[0] && (

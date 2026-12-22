@@ -152,6 +152,15 @@ test('a cuántos alcanza un movimiento: áreas que salen de uno, que caen en un 
   assert.deepEqual(de('60ft', 'Make two ranged attacks against up to two creatures in range'), { tipo: 'varios', max: 2 })
   assert.deepEqual(de('Melee', 'All creatures\nwithin melee range must make a DEX save'), { tipo: 'area', forma: 'radio', ft: 5 })
   assert.deepEqual(de('50ft', 'damages all creatures within range for 1d8'), { tipo: 'area', forma: 'radio', ft: 50 })
+  // Dragon Ascent, Glacial Lance, Sing y Terrain Pulse: el área está escrita de otra forma
+  assert.deepEqual(de('100ft', 'Any creature within 10 feet of the target must make\na DEX save'), { tipo: 'area', forma: 'punto', ft: 10, alcance: 100 })
+  assert.deepEqual(de('80ft', 'All other creatures within\n5ft of the straight-line path between you and the target must make a DEX save'), { tipo: 'area', forma: 'linea', ft: 80 })
+  assert.deepEqual(de('30ft', 'creatures within 30 feet of you are affected in ascending order'), { tipo: 'area', forma: 'radio', ft: 30 })
+  assert.deepEqual(de('Varies', 'then the range of this move is Self\n(30ft radius).'), { tipo: 'area', forma: 'radio', ft: 30 })
+  // Swift, Origin Pulse, Precipice Blades: varios tiros sin decir «up to»
+  assert.deepEqual(de('60ft', 'You fire two projectiles at any creature you choose in range'), { tipo: 'varios', max: 2 })
+  assert.deepEqual(de('100ft', 'sending three beams of\nfocused light at any creature(s) in range'), { tipo: 'varios', max: 3 })
+  assert.deepEqual(de('100ft', 'Make three ranged\nattack rolls against any creature(s) in range'), { tipo: 'varios', max: 3 })
   // Un punto sin área (Phantom Force) y un ataque normal: un solo objetivo
   assert.equal(de('80ft', 'reappear at a point in range and make a melee attack'), null)
   assert.equal(de('60ft', 'Make a ranged attack, doing 2d6'), null)

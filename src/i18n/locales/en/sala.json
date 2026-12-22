@@ -914,6 +914,21 @@
     "experienciaPara": "Experience for {{pokemon_apodo}}",
     "cadaGananciaSubeComo": "Each gain raises at most one level (it can stop 1 point short of the next); the rest is lost."
   },
+  "ResolverAliado": {
+    "fuegoAmigo": "Friendly fire",
+    "elAliado": "an ally",
+    "alcanzoA": "hit",
+    "salvacionDe": "saving throw:",
+    "esperando": "Waiting for {{nombre}}'s roll… If it doesn't arrive, you decide.",
+    "sinFicha": "Their sheet could not be read: you decide.",
+    "sinAc": "Their sheet has no AC: decide whether it hit.",
+    "queLePasa": "What happens",
+    "nDeDano": "{{n}} damage",
+    "sinDano": "no damage",
+    "estadoAMano": " · check the move's status by hand",
+    "leDisteA": "Your attack hit {{nombre}}{{dano}}",
+    "noLeDisteA": "Your attack did not affect {{nombre}}"
+  },
   "ResolverAtaques": {
     "elPokemon": "the Pokémon",
     "elObjetivo": "the target",

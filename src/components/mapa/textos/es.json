@@ -113,7 +113,10 @@
     "punto": "cae a {{alcance}} ft o menos · cubre {{ft}} ft a la redonda",
     "tocaDonde": "haz clic o toca dónde cae",
     "fijado": "listo: pulsa «Lanzar aquí», o toca otro sitio para cambiarlo",
-    "lejos": "Ahí no llega: cae a {{max}} ft o menos de quien lo lanza"
+    "lejos": "Ahí no llega: cae a {{max}} ft o menos de quien lo lanza",
+    "tocaOrigen": "quien lo lanza no está en el mapa: toca desde dónde sale",
+    "sinMapa": "Sin mapa",
+    "aliado": "Es de tu bando: tócalo para dejarlo fuera"
   },
   "cancelar": "Cancelar",
   "inmovil": "En ese estado no puede moverse",

@@ -76,7 +76,24 @@ export function objetivosDeMovimiento(m) {
   // «All creatures within melee range» (Rapid Spin) y «all creatures in range» (Snore): a la redonda
   if (al.tipo === 'melee' && /(all|any|each) creatures? within melee range/.test(d)) return { tipo: 'area', forma: 'radio', ft: al.ft }
   if (al.tipo === 'distancia' && /all creatures (?:with)?in range/.test(d)) return { tipo: 'area', forma: 'radio', ft: al.ft }
+  if (al.tipo === 'distancia') {
+    // Dragon Ascent: cae sobre uno y alcanza a quien esté a N pies de él → un punto con ese radio
+    const junto = num(`creatures? within\\s*${N}\\s*of the target`)
+    if (junto) return { tipo: 'area', forma: 'punto', ft: junto, alcance: al.ft }
+    // Glacial Lance: lo que haya en la recta entre uno y el objetivo → una línea de todo el alcance
+    if (/straight line path between you and the target/.test(d)) return { tipo: 'area', forma: 'linea', ft: al.ft }
+    // Sing: «creatures within 30 feet of you»
+    const alrededor = num(`creatures within\\s*${N}\\s*of you\\b`)
+    if (alrededor) return { tipo: 'area', forma: 'radio', ft: alrededor }
+  }
+  // Terrain Pulse: el alcance «varía»; sin terreno especial es «Self (30ft radius)», escrito en el texto
+  if (al.tipo === 'libre') {
+    const propio = num(`self \\(\\s*${N}\\s*radius\\s*\\)`)
+    if (propio) return { tipo: 'area', forma: 'radio', ft: propio }
+  }
   const varios = /up to (two|three|four|five|\d+) (?:creatures|targets)/.exec(d)
+    // Swift, Hyperspace Fury, Origin Pulse, Precipice Blades: «two projectiles», «three beams», «three ranged attack rolls»
+    || (al.tipo === 'distancia' && /\b(two|three|four|five) (?:projectiles|balls|beams|ranged attack rolls)\b/.exec(d))
   if (varios) { const max = NUMEROS[varios[1]] || Number(varios[1]); if (max > 1) return { tipo: 'varios', max } }
   return null
 }
@@ -122,6 +139,15 @@ export const apuntarArea = (con, alcance, titulo) =>
  * y la marca del tamaño del área, en todas las pantallas. `tipo`: el del movimiento. Sin área apuntada no hace nada.
  */
 export const rematarArea = (tipo) => { tablero?.rematar?.(tipo) }
+
+/** ¿`con` ('pokemon' | 'trainer' | { campo: uid }) tiene ficha puesta en el tablero? */
+export const enTablero = (con) => !!tablero?.puesto?.(con)
+
+/**
+ * Remate de un ataque a varios objetivos sin área («hasta dos criaturas», tres rayos…): con todo ya calculado,
+ * un tiro a cada uno a la vez. `claves`: las de las figuras golpeadas (lib/efectos.js).
+ */
+export const rematarVarios = (con, claves, tipo) => { tablero?.rematarVarios?.(con, claves, tipo) }
 
 /** ¿Es `o` (un objetivo de useObjetivosDm) la ficha { tipo: 'personaje' | 'pokemon', ref } del mapa? */
 export const esObjetivoDe = (o, ficha) => !!o && !!ficha && (ficha.tipo === 'pokemon'

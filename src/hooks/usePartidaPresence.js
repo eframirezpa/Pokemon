@@ -8,7 +8,7 @@ const DEFAULT_MASTER_MESSAGE = '¡Bienvenido a la partida entrenador!'
 
 const TOPE_LOG = 300   // líneas del registro que se guardan en pantalla (lo mismo que trae la BD al entrar)
 // Envíos que llevan el estado completo: si no salieron, se repiten una vez
-const REPETIBLES = new Set(['party_update', 'iniciativa', 'pokemon_update', 'npc_update', 'invocado_update', 'fight_update', 'counters_update'])
+const REPETIBLES = new Set(['ataque_jugador', 'party_update', 'iniciativa', 'pokemon_update', 'npc_update', 'invocado_update', 'fight_update', 'counters_update'])
 const REPETIBLES_MAPA = new Set(['recargar', 'token', 'quita', 'capa'])
 
 export function usePartidaPresence(partidaId, userInfo) {
@@ -351,7 +351,8 @@ export function usePartidaPresence(partidaId, userInfo) {
         if (userInfoRef.current?.role === 'master') setSalvacionResultado({ ...payload, at: Date.now() })
       })
       .on('broadcast', { event: 'ataque_jugador' }, ({ payload }) => {
-        if (userInfoRef.current?.role === 'master' && payload?.id) setAtaquesJugador(c => [...c, payload])
+        // (por id: un envío que se repite por si no llegó no entra dos veces)
+        if (userInfoRef.current?.role === 'master' && payload?.id) setAtaquesJugador(c => (c.some(a => a.id === payload.id) ? c : [...c, payload]))
       })
       .on('broadcast', { event: 'ataque_resultado' }, ({ payload }) => {
         if (payload?.user_id != null && String(payload.user_id) === String(userInfoRef.current?.user_id)) {

@@ -31,6 +31,7 @@ const igual = (a, b) => a != null && b != null && String(a) === String(b)
  *   vel, usado, turnoMov, prev → movimiento por turno: lo que guarda el servidor con el token
  *   vida   → { hp, max } o null si quien mira no la puede saber (lo oculto del DM)
  *   especie → 'pokemon' o 'persona': un Pokémon se puede consultar y atrapar
+ *   dueno  → en lo de los jugadores: el id del personaje (el propio, o el entrenador del Pokémon)
  *   dato   → solo en lo del DM: su entrada del campo, que es lo que piden la Pokédex y la pokébola
  */
 export function fichasDelMapa({
@@ -85,7 +86,7 @@ export function fichasDelMapa({
     const propio = igual(c.user_id, userId) && (personajeId == null || igual(c.id_personaje, personajeId))
     const color = colorJugador(c.id_personaje, ids)
     sumar({
-      tipo: 'personaje', ref: c.id_personaje, nombre: c.nombre_personaje || pres?.user_name || '?',
+      tipo: 'personaje', ref: c.id_personaje, dueno: c.id_personaje, nombre: c.nombre_personaje || pres?.user_name || '?',
       imagen: pres?.avatar_face_url || null, forma: 'retrato', color, mia: isMaster || propio, oculta: false,
       vida: vidaDe(c.personaje_current_hp ?? c.personaje_hp, c.personaje_hp), especie: 'persona', dato: null,
       estadosTexto: c.personaje_estados, estadosMeta: c.personaje_estados_meta, enTurno: turnoDe(c), terreno: c.personaje_terreno || null,
@@ -96,7 +97,7 @@ export function fichasDelMapa({
     const pk = inv != null ? (c.pokemons || []).find(x => igual(x.id_personaje_pokemon, inv)) : null
     if (pk) {
       sumar({
-        tipo: 'pokemon', ref: pk.id_personaje_pokemon, nombre: pk.pokemon_apodo || '?',
+        tipo: 'pokemon', ref: pk.id_personaje_pokemon, dueno: c.id_personaje, duenoNombre: c.nombre_personaje || null, nombre: pk.pokemon_apodo || '?',
         imagen: (pk.pokemon_is_shiny && pk.pokemon_media_sprite_shiny) || pk.pokemon_media_sprite || pk.pokemon_media_main || null,
         forma: 'sprite', color, mia: isMaster || propio, oculta: false,
         vida: vidaDe(pk.pokemon_current_hp ?? pk.pokemon_hp, pk.pokemon_hp), especie: 'pokemon', dato: null,

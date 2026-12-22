@@ -113,7 +113,10 @@
     "punto": "lands within {{alcance}} ft · covers {{ft}} ft around",
     "tocaDonde": "click or tap where it lands",
     "fijado": "set: press “Cast here”, or tap elsewhere to change it",
-    "lejos": "Out of reach: it lands within {{max}} ft of the caster"
+    "lejos": "Out of reach: it lands within {{max}} ft of the caster",
+    "tocaOrigen": "the caster is not on the map: tap where it starts from",
+    "sinMapa": "No map",
+    "aliado": "On your side: tap to leave it out"
   },
   "cancelar": "Cancel",
   "inmovil": "It cannot move in that state",

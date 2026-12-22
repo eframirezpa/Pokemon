@@ -449,12 +449,16 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   const fichaObjetivo = (o) => (o.tipo === 'trainer' ? todas.find(f => f.tipo === 'personaje' && String(f.ref) === String(o.id_personaje))
     : o.id_personaje_pokemon != null ? todas.find(f => f.tipo === 'pokemon' && String(f.ref) === String(o.id_personaje_pokemon))
     : todas.find(f => f.tipo === 'campo' && String(f.ref) === String(o.uid))) || null
-  const [apunta, setApunta] = useState(null)   // { quien, alcance, titulo, dir, fuera: Set de claves desmarcadas, resolver }
+  // `libre`: quien lanza no tiene ficha en el mapa, así que primero se toca desde dónde sale (`origen`)
+  const [apunta, setApunta] = useState(null)   // { quien, libre, origen, alcance, titulo, dir, fuera: Set de claves desmarcadas, resolver }
   const tableroRef = useRef(null)
   const areaLanzada = useRef(null)   // el área confirmada, hasta que el ataque termina y se remata con su animación
   useEffect(() => {
     tableroRef.current = {
       rematar: (tipo) => { const a = areaLanzada.current; areaLanzada.current = null; if (a) rematarArea(a, tipo) },
+      puesto: (con) => !!fichaDe(con)?.token,
+      // Varios objetivos sin área: un tiro a cada uno, desde quien lanza
+      rematarVarios: (con, claves, tipo) => { const q = fichaDe(con); if (q?.token && claves?.length) rematarArea({ varios: true, origen: { ...q.token, lado: q.lado }, claves }, tipo) },
       veto: (con, objetivo, al) => {
         const a = fichaDe(con), b = fichaObjetivo(objetivo)
         if (!a?.token || !b?.token) return null
@@ -484,30 +488,34 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
       ve: (o) => isMaster || !verMapa || o.tipo === 'otro' || o.uid == null || fichas.some(f => f.tipo === 'campo' && f.token && String(f.ref) === String(o.uid)),
       apuntar: (con, al, titulo) => {
         const quien = fichaDe(con)
-        if (!quien?.token) return undefined   // sin token no hay desde dónde: sigue como siempre
+        // Sin ficha en el mapa se apunta igual: se elige a mano desde dónde sale (o se sigue «sin mapa»)
+        const libre = !quien?.token
+        if (libre && !isMaster && !visible) return undefined   // el jugador no ve el mapa: sigue como siempre
         setVerMapa(true); setSeleccion(null); setViendo(null)
-        return new Promise(resolver => setApunta({ quien: quien.clave, alcance: al, titulo, dir: null, fuera: new Set(), resolver }))
+        return new Promise(resolver => setApunta({ quien: quien?.clave ?? null, libre, origen: null, alcance: al, titulo, dir: null, fuera: new Set(), resolver }))
       },
     }
   })
   useEffect(() => {
     if (mapaId == null) return
-    const t = { veto: (...a) => tableroRef.current.veto(...a), apuntar: (...a) => tableroRef.current.apuntar(...a), ve: (o) => tableroRef.current.ve(o), lejos: (...a) => tableroRef.current.lejos?.(...a), cubierto: (o) => tableroRef.current.cubierto?.(o) ?? null, enArea: (...a) => tableroRef.current.enArea?.(...a) ?? true, rematar: (tipo) => tableroRef.current.rematar?.(tipo) }
+    const t = { veto: (...a) => tableroRef.current.veto(...a), apuntar: (...a) => tableroRef.current.apuntar(...a), ve: (o) => tableroRef.current.ve(o), lejos: (...a) => tableroRef.current.lejos?.(...a), cubierto: (o) => tableroRef.current.cubierto?.(o) ?? null, enArea: (...a) => tableroRef.current.enArea?.(...a) ?? true, rematar: (tipo) => tableroRef.current.rematar?.(tipo), puesto: (con) => !!tableroRef.current.puesto?.(con), rematarVarios: (...a) => tableroRef.current.rematarVarios?.(...a) }
     ponerTablero(t)
     return () => quitarTablero(t)
   }, [mapaId])
   // Lo que cubre el área que se apunta, y a quién
-  const quienApunta = apunta ? fichas.find(f => f.clave === apunta.quien && f.token) || null : null
-  const areaPropia = quienApunta
-    ? { forma: apunta.alcance.forma, casillas: Math.floor(apunta.alcance.ft / (mapa?.ftCelda || 5)), origen: { ...quienApunta.token, lado: quienApunta.lado }, dir: apunta.dir, cuadro: !!apunta.alcance.cuadro }
+  const quienApunta = apunta && !apunta.libre ? fichas.find(f => f.clave === apunta.quien && f.token) || null : null
+  // Desde dónde sale: la ficha de quien lanza o, sin ficha, la casilla que se tocó
+  const origenApunta = !apunta ? null : apunta.libre ? apunta.origen : quienApunta ? { ...quienApunta.token, lado: quienApunta.lado } : null
+  const areaPropia = origenApunta
+    ? { forma: apunta.alcance.forma, casillas: Math.floor(apunta.alcance.ft / (mapa?.ftCelda || 5)), origen: origenApunta, dir: apunta.dir, cuadro: !!apunta.alcance.cuadro }
     : null
   const casillasArea = areaPropia ? casillasDeArea({ ...areaPropia, cols: colsMapa, filas: filasMapa }) : null
   const cubiertos = casillasArea
     // Lo que queda detrás de un muro no lo alcanza
-    // Solo al otro bando: el jugador a lo del DM, y el DM a los entrenadores y sus Pokémon
-    ? fichas.filter(f => f.token && f.clave !== apunta.quien && (isMaster ? f.tipo !== 'campo' : f.tipo === 'campo') && casillasArea.some(c => seSolapan(c, { ...f.token, lado: f.lado }))
+    // A todos los que caen dentro, del bando que sean (menos quien lo lanza): al aliado se le puede desmarcar
+    ? fichas.filter(f => f.token && f.clave !== apunta.quien && casillasArea.some(c => seSolapan(c, { ...f.token, lado: f.lado }))
         // (lo que cae en un punto se mide desde ese punto, no desde quien lo lanza)
-        && lineaLibre(bitsMuro, colsMapa, areaPropia.forma === 'punto' ? { col: apunta.dir.col, fila: apunta.dir.fila, lado: 1 } : { ...quienApunta.token, lado: quienApunta.lado }, { ...f.token, lado: f.lado }))
+        && lineaLibre(bitsMuro, colsMapa, areaPropia.forma === 'punto' ? { col: apunta.dir.col, fila: apunta.dir.fila, lado: 1 } : origenApunta, { ...f.token, lado: f.lado }))
     : []
   const areaVista = areaPropia || areaAjena
   const bitsArea = useMemo(
@@ -526,17 +534,23 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
     const a = apunta
     setApunta(null)
     if (!a) return
-    areaLanzada.current = confirma ? areaPropia : null
+    areaLanzada.current = confirma === true ? areaPropia : null
+    // «Sin mapa»: no se apunta; quien lanza elige a sus objetivos de la lista, como cuando no hay tablero
+    if (confirma === 'lista') return a.resolver({ sinMapa: true })
     if (!confirma) return a.resolver(null)
     const dentro = cubiertos.filter(f => !a.fuera.has(f.clave))
     // DM: le sirve saber a quién cubrió, para atacarlos uno por uno desde su ventana
     if (isMaster) return a.resolver({ cubiertos: dentro.map(f => f.clave), nombres: dentro.map(f => f.nombre) })
     const lista = jugador?.partidaApiRef?.current?.getObjetivos?.() || []
-    const objetivos = dentro.filter(f => f.tipo === 'campo').map(f => lista.find(o => String(o.uid) === String(f.ref))).filter(Boolean)
+    // Lo del DM va como siempre; a los de la mesa (fuego amigo) los resuelve el DM con la ficha de cada uno
+    const objetivos = dentro.map(f => (f.tipo === 'campo'
+      ? lista.find(o => String(o.uid) === String(f.ref))
+      : { clave: `aliado-${f.clave}`, tipo: 'aliado', de: f.tipo === 'pokemon' ? 'pokemon' : 'trainer', id_personaje: f.dueno, id_personaje_pokemon: f.tipo === 'pokemon' ? f.ref : null,
+          nombre: f.nombre, nombreChat: f.tipo === 'pokemon' && f.duenoNombre ? `${f.nombre} (de ${f.duenoNombre})` : f.nombre, sprite: f.imagen || null, uid: null })).filter(Boolean)
     a.resolver({ objetivos, nota: null })
   }
   // Si quien apunta desaparece del mapa (o el mapa se va), se cancela
-  useEffect(() => { if (apunta && !quienApunta) { apunta.resolver(null); setApunta(null) } }, [apunta, quienApunta])
+  useEffect(() => { if (apunta && !apunta.libre && !quienApunta) { apunta.resolver(null); setApunta(null) } }, [apunta, quienApunta])
   useEffect(() => () => { tableroRef.current = { veto: () => null, apuntar: () => undefined, ve: () => true } }, [])
 
   const HERRAMIENTAS = {
@@ -607,19 +621,24 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
       onMantener={!isMaster && jugador?.openTrainerControl ? (f) => (f.tipo === 'pokemon' ? jugador.openPokemonControl : jugador.openTrainerControl)?.() : null}
       // `paso`: el ratón solo pasa por encima (adelanta cómo quedaría). El clic o el toque lo deja fijo, y
       // desde ahí el ratón ya no lo mueve: se puede ir tranquilo al botón de lanzar. Otro clic lo cambia.
-      onApuntar={apunta && apunta.alcance.forma === 'punto' && quienApunta ? (celda, paso = false) => {
+      onApuntar={apunta && apunta.libre && !apunta.origen ? (celda, paso = false) => {
+        // Sin ficha: el primer toque dice desde dónde sale
+        if (paso) return
+        if (!isMaster && !huellaEnCapa(bitsNiebla, colsMapa, celda.col, celda.fila, 1, true)) return avisar(tm('sinRevelar'))
+        setApunta(a => (a ? { ...a, origen: { col: celda.col, fila: celda.fila, lado: 1 } } : a))
+      } : apunta && apunta.alcance.forma === 'punto' && origenApunta ? (celda, paso = false) => {
         if (paso && apunta.fijo) return
         // El punto donde cae: dentro del alcance, a la vista de quien lo lanza y (el jugador) en lo revelado
-        const desde = { ...quienApunta.token, lado: quienApunta.lado }, p = { col: celda.col, fila: celda.fila, lado: 1 }
+        const desde = origenApunta, p = { col: celda.col, fila: celda.fila, lado: 1 }
         const ft = casillasEntre(desde, p) * (mapa?.ftCelda || 5)
         const motivo = ft > apunta.alcance.alcance ? tm('area.lejos', { max: apunta.alcance.alcance })
           : !lineaLibre(bitsMuro, colsMapa, desde, p) ? tm('sinVision')
           : !isMaster && !huellaEnCapa(bitsNiebla, colsMapa, celda.col, celda.fila, 1, true) ? tm('sinRevelar') : null
         if (motivo) { if (!paso) avisar(motivo); return }
         if (!paso || celda.col !== apunta.dir?.col || celda.fila !== apunta.dir?.fila) setApunta(a => (a ? { ...a, dir: { col: celda.col, fila: celda.fila }, fijo: a.fijo || !paso } : a))
-      } : apunta && apunta.alcance.forma !== 'radio' && quienApunta ? (celda, paso = false) => {
+      } : apunta && apunta.alcance.forma !== 'radio' && origenApunta ? (celda, paso = false) => {
         if (paso && apunta.fijo) return
-        const d = direccionHacia({ ...quienApunta.token, lado: quienApunta.lado }, celda)
+        const d = direccionHacia(origenApunta, celda)
         if (d && (!paso || d.dx !== apunta.dir?.dx || d.dy !== apunta.dir?.dy)) setApunta(a => (a ? { ...a, dir: d, fijo: a.fijo || !paso } : a))
       } : apunta ? () => {} : null}
       controles={(v) => (
@@ -697,11 +716,12 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
             <BotonMapa title={tm('figura.quitarTodas')} disabled={!figuras.length} onClick={() => dibujar([])}><Trash2 size={16} /></BotonMapa>
           </div>
         )}
-        {apunta && quienApunta && (
+        {apunta && (apunta.libre || quienApunta) && (
           <div role="dialog" aria-label={apunta.titulo} className={`${BARRA} pointer-events-auto max-w-full flex-wrap justify-center gap-1.5 py-1.5`}>
             <span className="px-1 text-[13px] font-semibold">
               <b>{apunta.titulo}</b> · {tm(`area.${apunta.alcance.forma}`, { ft: apunta.alcance.ft, alcance: apunta.alcance.alcance })}
-              {apunta.alcance.forma !== 'radio' && <span className="text-tinte"> · {tm(apunta.fijo ? 'area.fijado' : apunta.alcance.forma === 'punto' ? 'area.tocaDonde' : 'area.tocaHacia')}</span>}
+              {!origenApunta ? <span className="text-tinte"> · {tm('area.tocaOrigen')}</span>
+                : apunta.alcance.forma !== 'radio' && <span className="text-tinte"> · {tm(apunta.fijo ? 'area.fijado' : apunta.alcance.forma === 'punto' ? 'area.tocaDonde' : 'area.tocaHacia')}</span>}
             </span>
             {/* A quién cubre: todos marcados; se puede sacar a alguno antes de confirmar */}
             {cubiertos.map(f => {
@@ -709,13 +729,16 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
               return (
                 <button key={f.clave} type="button" aria-pressed={dentro}
                   onClick={() => setApunta(a => { const fuera = new Set(a.fuera); if (dentro) fuera.add(f.clave); else fuera.delete(f.clave); return { ...a, fuera } })}
-                  className={`shrink-0 h-8 pl-1 pr-2 inline-flex items-center gap-1 rounded-lg text-[12px] font-bold ${dentro ? 'bg-[#FF9F0A]/25 text-white' : 'bg-relleno text-texto-2 line-through'}`}>
+                  className={`shrink-0 h-8 pl-1 pr-2 inline-flex items-center gap-1 rounded-lg text-[12px] font-bold ${!dentro ? 'bg-relleno text-texto-2 line-through' : (isMaster ? f.tipo === 'campo' : f.tipo !== 'campo') ? 'bg-[#0A84FF]/30 text-white' : 'bg-[#FF9F0A]/25 text-white'}`}
+                  title={(isMaster ? f.tipo === 'campo' : f.tipo !== 'campo') ? tm('area.aliado') : undefined}>
                   <Mini ficha={f} lado={22} /> <span className="max-w-24 truncate">{f.nombre}</span>
                 </button>
               )
             })}
-            {(apunta.alcance.forma === 'radio' || apunta.fijo) && cubiertos.length === 0 && <span className="px-1 text-[12px] text-texto-2">{tm('area.nadie')}</span>}
-            <Boton tamano="sm" disabled={apunta.alcance.forma !== 'radio' && !apunta.fijo} onClick={() => cerrarApunta(true)}>{tm('area.confirmar')}</Boton>
+            {origenApunta && (apunta.alcance.forma === 'radio' || apunta.fijo) && cubiertos.length === 0 && <span className="px-1 text-[12px] text-texto-2">{tm('area.nadie')}</span>}
+            <Boton tamano="sm" disabled={!origenApunta || (apunta.alcance.forma !== 'radio' && !apunta.fijo)} onClick={() => cerrarApunta(true)}>{tm('area.confirmar')}</Boton>
+            {/* Quien lanza no está en el mapa: también puede seguir sin apuntar */}
+            {apunta.libre && <Boton tamano="sm" variante="tintado" onClick={() => cerrarApunta('lista')}>{tm('area.sinMapa')}</Boton>}
             <Boton tamano="sm" variante="tintado" onClick={() => cerrarApunta(false)}>{tm('cancelar')}</Boton>
           </div>
         )}

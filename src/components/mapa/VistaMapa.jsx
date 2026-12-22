@@ -17,6 +17,8 @@ import { TERRENOS_EXTRA, urlImagen } from './utiles'
 const UMBRAL = 6
 const MANTENER_MS = 500
 const DURA_QUEMADURA = 9000
+// Sonido propio de cada tipo de ataque (lib/sonidos.js); los demás, el golpe de siempre
+const SONIDO_DE_TIPO = { Fire: 'fuego' }
 
 // Azar repetible a partir de la semilla de la marca: cada una sale distinta, pero no cambia al repintarse
 const azarDe = (semilla) => { let x = (semilla * 9301 + 49297) % 233280; return () => { x = (x * 9301 + 49297) % 233280; return x / 233280 } }
@@ -412,9 +414,30 @@ export default function VistaMapa({ areaFx = null, mapa, fichas, seleccion = nul
   useEffect(() => {
     if (!areaFx) return
     const { area, tipo } = areaFx, { cols, filas } = dimensiones(mapa)
+    const medio = mapa.celda / 2
+    // Varios objetivos sin área («hasta dos criaturas», tres rayos…): un tiro a cada uno, a la vez
+    if (area.varios) {
+      const golpeados = enMapaRef.current.filter(x => area.claves.includes(figDe(x)))
+      const vista = vRef.current, caja = ref.current?.getBoundingClientRect()
+      if (!golpeados.length || !vista || !caja) return
+      const aPantalla = (p) => ({ x: caja.left + vista.x + p.x * vista.k, y: caja.top + vista.y + p.y * vista.k })
+      const centro = (t, lado) => { const e = esquinaDeCelda(mapa, t.col, t.fila); return { x: e.x + medio * lado, y: e.y + medio * lado } }
+      const desde = aPantalla(centro(area.origen, area.origen.lado || 1))
+      const relojes = []
+      if (!sinMovimiento()) {
+        setTiros(l => [...l, ...golpeados.map((f, i) => { const h = aPantalla(centro(f.token, f.lado)); return { id: `${areaFx.id}-${i}`, tipo, x: desde.x, y: desde.y, dx: h.x - desde.x, dy: h.y - desde.y, retraso: i * 60, ligero: true } })])
+        sonar(SONIDO_DE_TIPO[tipo] || 'golpe')
+      }
+      const deja = MARCA_DE_TIPO[tipo]
+      if (deja) relojes.push(setTimeout(() => {
+        const nuevas = golpeados.map((f, i) => { const c = centro(f.token, f.lado); return { tipo: deja, id: `varios${areaFx.id}m${i}`, x: c.x, y: c.y, r: medio * f.lado * 3.2, semilla: Math.floor(Math.random() * 90) + 1 } })
+        setMarcas(l => [...l.slice(-7), ...nuevas])
+        relojes.push(setTimeout(() => setMarcas(l => l.filter(x => !nuevas.some(m => m.id === x.id))), DURA_QUEMADURA))
+      }, sinMovimiento() ? 0 : 700))
+      return () => relojes.forEach(clearTimeout)
+    }
     const casillas = casillasDeArea({ ...area, cols, filas })
     if (!casillas.length) return
-    const medio = mapa.celda / 2
     const centroDe = (c) => { const e = esquinaDeCelda(mapa, c.col, c.fila); return { x: e.x + medio, y: e.y + medio } }
     const xs = casillas.map(c => c.col), ys = casillas.map(c => c.fila)
     const ancho = Math.max(...xs) - Math.min(...xs) + 1, alto = Math.max(...ys) - Math.min(...ys) + 1
@@ -441,7 +464,7 @@ export default function VistaMapa({ areaFx = null, mapa, fichas, seleccion = nul
       const desde = aPantalla({ x: e0.x + medio * lado, y: e0.y + medio * lado })
       const nuevos = blancos.map((b, i) => { const h = aPantalla(b); return { id: `${areaFx.id}-${i}`, tipo, x: desde.x, y: desde.y, dx: h.x - desde.x, dy: h.y - desde.y, retraso: i * 110, ligero: true } })
       setTiros(l => [...l, ...nuevos])
-      sonar(tipo === 'Fire' ? 'fuego' : 'golpe')
+      sonar(SONIDO_DE_TIPO[tipo] || 'golpe')
       relojes.push(setTimeout(() => sonar('golpe'), 110 * n + 300))
     }
     const deja = MARCA_DE_TIPO[tipo]

@@ -1,11 +1,11 @@
 // Ataque del Pokémon invocado: objetivo, fórmula, PP, daño y lanzamiento, con «Atrás» en cada paso.
 // Salió de TrainerPartida.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
-import { apuntarArea, objetivosDeMovimiento, soloALaVista, rematarArea } from '../lib/alcance'
+import { apuntarArea, objetivosDeMovimiento, soloALaVista, rematarArea, rematarVarios, enTablero } from '../lib/alcance'
 import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../api'
 import { registrarIntervencion } from '../lib/xpMesa'
 import { estadoDeMovimiento } from '../lib/estadoMovimiento'
-import { rondasDeDuracion, casillaDeTiempo, clavePokemon, claveCampo } from '../lib/efectos'
+import { rondasDeDuracion, casillaDeTiempo, clavePokemon, clavePersonaje, claveCampo } from '../lib/efectos'
 import { tieneDano, esFling } from '../lib/danoMove'
 import { getEffectivenessRows, effectivenessByNames, typeNamesByIds } from '../lib/typeEffect'
 import { relacionContra, textoRelacion, aplicaStab } from '../lib/objetivos'
@@ -76,6 +76,8 @@ export function useAtaquePokemon({
     espera.then(r => {
       setApuntando(false)
       if (!r) return
+      // «Sin mapa» (su Pokémon no está en el tablero): como cuando no hay tablero
+      if (r.sinMapa) { if (seguir) setAvisoVarios({ n: multi?.max ?? null, seguir }); return }
       // Cubre a varios: van uno por uno, cada cual con su tirada y su daño
       tandaRef.current = { hechos: 0, cola: r.objetivos.slice(1), usados: [] }
       setArea(r); setObjetivosLanzamiento(null); setObjetivoLanzado(r.objetivos[0] || null)
@@ -87,8 +89,10 @@ export function useAtaquePokemon({
   /** Se corta la tanda a medias (cerró la ventana del siguiente objetivo): el ataque ya salió, se cierra como siempre */
   const terminarTanda = () => {
     if (!tandaRef.current?.hechos) { tandaRef.current = null; return }
+    const cortada = tandaRef.current
     tandaRef.current = null
     if (area) rematarArea(tipoTanda.current)
+    else if (cortada.claves?.length && enTablero('pokemon')) rematarVarios('pokemon', cortada.claves, tipoTanda.current)
     setArea(null); setObjetivoLanzado(null); setObjetivosLanzamiento(null)
     enfriar()
     closeControl()
@@ -173,8 +177,13 @@ export function useAtaquePokemon({
     // queda sobre el propio Pokémon.
     const rondasEfecto = rondasDeDuracion(m.move_duration)
     const contraDm = ['pokemon', 'npc'].includes(obj?.tipo)
+    // Fuego amigo: alguien de la mesa que quedó en el área. Lo resuelve el DM con su ficha.
+    const aliado = obj?.tipo === 'aliado'
+    const claveObj = contraDm ? claveCampo(obj.uid) : aliado ? (obj.de === 'pokemon' ? clavePokemon(obj.id_personaje_pokemon) : clavePersonaje(obj.id_personaje)) : null
+    // Varios sin área («hasta dos criaturas») con el tablero puesto: tampoco vuela nada hasta el final
+    const variosAlFinal = !area && objetivosDeMovimiento(m)?.tipo === 'varios' && enTablero('pokemon')
     const efectoMov = rondasEfecto ? { nombre: m.move_name, descripcion: m.move_description || null, rondas: rondasEfecto } : null
-    if (efectoMov && !contraDm) {
+    if (efectoMov && !contraDm && obj?.tipo !== 'aliado') {
       partidaApiRef.current?.ponerEfecto?.({
         ...efectoMov, objetivo_clave: clavePokemon(pokemonInvocado),
         objetivo_nombre: pokeData?.name || null, origen_nombre: pokeData?.name || null,
@@ -182,9 +191,9 @@ export function useAtaquePokemon({
     }
     partidaApiRef.current?.sendAttack?.({
       // De quién a quién va, para la animación con dirección del escenario
-      origenClave: clavePokemon(pokemonInvocado), objetivoClave: contraDm ? claveCampo(obj.uid) : null,
+      origenClave: clavePokemon(pokemonInvocado), objetivoClave: claveObj,
       relacion: dano && !dano.curacion && obj ? relacionObjetivo(m, obj) : null,
-      pokemonName: pokeData?.name || 'Pokémon', moveName: m.move_name, type: m.move_type, hidden: false, enArea: !!area,
+      pokemonName: pokeData?.name || 'Pokémon', moveName: m.move_name, type: m.move_type, hidden: false, enArea: !!area || variosAlFinal,
       sprite: invocadoSprite, talla: invocadoTalla,
       ataque, dificultad, pp, critico,
       // Daño (o curación) de la ventana de daño; en el crítico es el número que se ve
@@ -201,11 +210,13 @@ export function useAtaquePokemon({
     const blancos = [obj]
     if (area?.nota && !tanda.hechos) partidaApiRef.current?.registrar?.(area.nota, 'ataque')
     for (const blanco of blancos) {
-      registrarIntervencion(id, blanco, { personajeId, pokemonId: pokemonInvocado, tipo: 'ataque' })
+      if (!aliado) registrarIntervencion(id, blanco, { personajeId, pokemonId: pokemonInvocado, tipo: 'ataque' })
       // Etapa 7: el DM lo resuelve (AC, salvación de su Pokémon, vida)
       partidaApiRef.current?.enviarAtaque?.({
         quien: pokeData?.name || 'Tu Pokémon', move: m.move_name, tipoAtaque: 'move', moveType: m.move_type,
-        saveAttr: m.move_save_attribute || null, objetivo: blanco ? { tipo: blanco.tipo, uid: blanco.uid } : null,
+        saveAttr: m.move_save_attribute || null,
+        objetivo: aliado ? { tipo: 'aliado', de: blanco.de, id_personaje: blanco.id_personaje, id_personaje_pokemon: blanco.id_personaje_pokemon, nombre: blanco.nombreChat }
+          : blanco ? { tipo: blanco.tipo, uid: blanco.uid } : null,
         ataque, dificultad, critico, pifia, dano: dano?.total ?? null, curacion: !!dano?.curacion,
         noLetal: !!dano?.noLetal,
         // Estado que causa el movimiento (y la proficiencia, para la DC de
@@ -217,6 +228,7 @@ export function useAtaquePokemon({
     // ¿Le queda a quién pegar? Lo apuntado en el mapa va en orden; sin mapa (o «hasta dos criaturas») se elige
     tanda.hechos += 1
     if (obj?.uid != null) tanda.usados.push(String(obj.uid))
+    if (claveObj) (tanda.claves ||= []).push(claveObj)
     const multi = objetivosDeMovimiento(m)
     if (tanda.cola?.length) {
       tandaRef.current = tanda
@@ -238,6 +250,7 @@ export function useAtaquePokemon({
     tandaRef.current = null
     // Ya con todo calculado: la ráfaga por toda el área (tras la última tirada, para que se vea)
     if (area) setTimeout(() => rematarArea(m.move_type), 900)
+    else if (variosAlFinal && tanda.claves?.length) setTimeout(() => rematarVarios('pokemon', tanda.claves, m.move_type), 900)
     setArea(null)
     setObjetivoLanzado(null)
     enfriar()

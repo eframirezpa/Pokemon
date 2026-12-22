@@ -12,6 +12,30 @@ import { bonoAcPorClima } from '../lib/clima'
 
 const STATS = ['str', 'dex', 'con', 'int', 'wis', 'cha']
 
+/** AC, tipos y salvaciones de un entrenador o de su Pokémon, leídos de su ficha (falla si no hay ficha) */
+export async function leerFichaObjetivo(o, efectividades, clima = null) {
+  if (o.tipo === 'trainer') {
+    const d = await apiFetch(`/personaje/${o.id_personaje}/full`).then(r => r.json())
+    const { dexMod, stats: st } = construirSkillsTrainer(d)
+    const { max } = hpValues(d)
+    return { ...o, ac: acDelTrainer(d, dexMod), tipos: [], hpMax: max ?? o.hpMax, saves: st, prof: Number(d.personaje_prof) || 2 }
+  }
+  const d = await apiFetch(`/personaje/${o.id_personaje}/pokemon/${o.id_personaje_pokemon}`).then(r => r.json())
+  const tipos = typeNamesByIds(efectividades, d.personaje_pokemon_type_1, d.personaje_pokemon_type_2)
+  const tiposObj = tipos.length ? tipos : [d.pokemon_type_1, d.pokemon_type_2].filter(Boolean)
+  // Roca en tormenta de arena y Hielo en la nieve: +1 AC
+  const porClima = bonoAcPorClima(clima, tiposObj)
+  const acBase = Number(d.personaje_pokemon_ac) || null
+  return { ...o, ac: acBase != null ? acBase + porClima.bono : null, acNota: porClima.motivo,
+    tipos: tiposObj,
+    // Resistencia que le da la ruta de su entrenador (Type Master, Storing)
+    resistenciaRuta: d.resistencia_ruta || null,
+    // Nurse nv 15 (Tip-top): ventaja en salvaciones contra estados
+    ventajaEstados: !!d.ventaja_contra_estados,
+    saves: STATS.map(k => ({ key: k.toUpperCase(), mod: statModPokemon(d, k), prof: !!d.stats?.[`pokemon_stats_${k}_prof`] })),
+    prof: Number(d.pokemon_proficient) || 2 }
+}
+
 /**
  * @returns {
  *   listo            ya llegaron la party y la tabla de efectividades
@@ -53,29 +77,7 @@ export function useObjetivosDm({ partidaId, presentes = [], invocados = {}, clim
       estados: pk.personaje_pokemon_estados || null, estadosMeta: pk.personaje_pokemon_estados_meta || null })
   }
 
-  // AC, tipos y salvaciones del objetivo elegido: de su ficha
-  const cargarObjetivo = async (o) => {
-    if (o.tipo === 'trainer') {
-      const d = await apiFetch(`/personaje/${o.id_personaje}/full`).then(r => r.json())
-      const { dexMod, stats: st } = construirSkillsTrainer(d)
-      const { max } = hpValues(d)
-      return { ...o, ac: acDelTrainer(d, dexMod), tipos: [], hpMax: max ?? o.hpMax, saves: st, prof: Number(d.personaje_prof) || 2 }
-    }
-    const d = await apiFetch(`/personaje/${o.id_personaje}/pokemon/${o.id_personaje_pokemon}`).then(r => r.json())
-    const tipos = typeNamesByIds(efectividades, d.personaje_pokemon_type_1, d.personaje_pokemon_type_2)
-    const tiposObj = tipos.length ? tipos : [d.pokemon_type_1, d.pokemon_type_2].filter(Boolean)
-    // Roca en tormenta de arena y Hielo en la nieve: +1 AC
-    const porClima = bonoAcPorClima(clima, tiposObj)
-    const acBase = Number(d.personaje_pokemon_ac) || null
-    return { ...o, ac: acBase != null ? acBase + porClima.bono : null, acNota: porClima.motivo,
-      tipos: tiposObj,
-      // Resistencia que le da la ruta de su entrenador (Type Master, Storing)
-      resistenciaRuta: d.resistencia_ruta || null,
-      // Nurse nv 15 (Tip-top): ventaja en salvaciones contra estados
-      ventajaEstados: !!d.ventaja_contra_estados,
-      saves: STATS.map(k => ({ key: k.toUpperCase(), mod: statModPokemon(d, k), prof: !!d.stats?.[`pokemon_stats_${k}_prof`] })),
-      prof: Number(d.pokemon_proficient) || 2 }
-  }
+  const cargarObjetivo = (o) => leerFichaObjetivo(o, efectividades, clima)
 
   return { listo: !!party && !!efectividades, efectividades, objetivos, cargarObjetivo }
 }

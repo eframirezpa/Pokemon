@@ -13,7 +13,7 @@ import { effectivenessByNames } from '../../lib/typeEffect'
 import { statModPokemon } from '../../lib/trainerStats'
 import { useObjetivosDm } from '../../hooks/useObjetivosDm'
 import ListaObjetivosDm from './ListaObjetivosDm'
-import { apuntarArea, desventajaDeCobertura, enAreaApuntada, esObjetivoDe, leerAlcance, objetivosDeMovimiento, rangoDe, vetoDeAlcance, rematarArea } from '../../lib/alcance'
+import { apuntarArea, desventajaDeCobertura, enAreaApuntada, esObjetivoDe, leerAlcance, objetivosDeMovimiento, rangoDe, vetoDeAlcance, rematarArea, rematarVarios, enTablero } from '../../lib/alcance'
 import { clavesEstados, cambiarEstados, desventajaAtaque, desventajaSalvacion, danoMenorDeDos, alternarEstado, esVolatil, enGracia, estadosInmunes, etiquetaEstado, leerEstados, ESTADOS } from '../../lib/estados'
 import { estadoDeMovimiento, tirarRondas } from '../../lib/estadoMovimiento'
 import { ajusteDanoClima } from '../../lib/clima'
@@ -52,7 +52,14 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   const [apuntando, setApuntando] = useState(false)
   // Movimiento de área: al cerrar, si llegó a usarse, la ráfaga por toda el área (aunque no cubriera a nadie)
   const usado = useRef(false)
-  const onCerrar = () => { if (areaDm && usado.current) rematarArea(move.move_type); alCerrar?.() }
+  // «Hasta N criaturas» con el atacante en el mapa: los tiros salen juntos al acabar, uno a cada golpeado
+  const golpeados = useRef([])
+  const variosEnMapa = !oportunidad && objetivosDeMovimiento(move)?.tipo === 'varios' && enTablero({ campo: atacante.uid })
+  const onCerrar = () => {
+    if (areaDm && usado.current) rematarArea(move.move_type)
+    else if (variosEnMapa && golpeados.current.length) rematarVarios({ campo: atacante.uid }, golpeados.current, move.move_type)
+    alCerrar?.()
+  }
   const apuntado = useRef(false)
   useEffect(() => {
     if (apuntado.current) return
@@ -61,7 +68,8 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
     const espera = apuntarArea({ campo: atacante.uid }, objetivosDeMovimiento(move), move.move_name)
     if (!espera) return
     setApuntando(true)
-    espera.then(r => { if (!r) return onCerrar(); setAreaDm(r); setApuntando(false) })
+    // «Sin mapa»: sigue con la lista de siempre, sin área apuntada
+    espera.then(r => { if (!r) return onCerrar(); if (!r.sinMapa) setAreaDm(r); setApuntando(false) })
   // eslint-disable-next-line react-hooks/exhaustive-deps -- una sola vez, al abrir
   }, [])
 
@@ -86,6 +94,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   const [avisado, setAvisado] = useState(false)
   const yaResuelto = (o) => multi?.tipo === 'area' && resueltos.includes(claveObjetivo(o))
   const terminar = () => {
+    if (objetivo) golpeados.current.push(objetivo.tipo === 'pokemon' ? clavePokemon(objetivo.id_personaje_pokemon) : clavePersonaje(objetivo.id_personaje))
     if (!multi || !objetivo) return onCerrar()
     const hechos = [...resueltos, claveObjetivo(objetivo)]
     const quedan = multi.tipo === 'varios' ? hechos.length < multi.max
@@ -129,7 +138,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   const sacarDetalle = () => { const d = detalleDm(desgloseRef.current); desgloseRef.current = {}; return d || null }
 
   const anunciar = (texto, extra = {}) => { usado.current = true; return onAnunciar?.(texto, {
-    pokemonName: atacante.name, moveName: move.move_name, type: move.move_type, hidden: !!atacante.hidden, enArea: !!areaDm,
+    pokemonName: atacante.name, moveName: move.move_name, type: move.move_type, hidden: !!atacante.hidden, enArea: !!areaDm || variosEnMapa,
     sprite: atacante.sprite, talla: atacante.talla, objetivo: contra,
     // De quién a quién va (animación con dirección en la sala de los jugadores)
     origenClave: claveCampo(atacante.uid),
