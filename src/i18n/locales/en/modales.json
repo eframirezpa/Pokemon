@@ -98,6 +98,7 @@
     "guardar": "Save"
   },
   "ObjetivoSelector": {
+    "oTocaSuFicha": "You can also tap their token on the map.",
     "objetivo": "Target",
     "aQuienAtacas": "Who are you attacking?"
   },

@@ -462,6 +462,7 @@
     "desventaja": "Disadvantage"
   },
   "AtaqueDm": {
+    "oTocaSuFicha": "You can also tap their token on the map.",
     "elPokemon": "The Pokémon",
     "revisaloAMano": " · {{nombreE}}: check it by hand ({{motivo}})",
     "esInmuneAPor": " · it is immune to {{nombreE}} due to its type",
@@ -913,6 +914,29 @@
     "nivel": "Level {{pokemon_level}}",
     "experienciaPara": "Experience for {{pokemon_apodo}}",
     "cadaGananciaSubeComo": "Each gain raises at most one level (it can stop 1 point short of the next); the rest is lost."
+  },
+  "LoteArea": {
+    "salvacion": "{{attr}} save DC {{dc}}",
+    "explica": "Each player rolls their own; the app rolls yours. Change anything that is off, then apply.",
+    "tuyo": "yours",
+    "sinFicha": "No sheet: set the outcome",
+    "esperando": "Waiting for their roll…",
+    "leyendo": "Reading their sheet…",
+    "saco": "Rolled {{total}} ({{d20}} {{bono}})",
+    "tirado": "rolled",
+    "danoDe": "Rolled damage for {{nombre}}",
+    "r_fallo": "Failed",
+    "r_mitad": "Half",
+    "r_nada": "None",
+    "unoPorUno": "One by one",
+    "aplicarATodos": "Apply to all",
+    "aplicarListos": "Apply {{n}} of {{total}}",
+    "fallo": "failed the {{attr}} save (DC {{dc}})",
+    "supero": "passed the {{attr}} save (DC {{dc}})",
+    "mitad": "half",
+    "nDeDano": "{{n}} damage",
+    "sinDano": "no damage",
+    "estadoAMano": " · check the status by hand"
   },
   "ResolverAliado": {
     "fuegoAmigo": "Friendly fire",

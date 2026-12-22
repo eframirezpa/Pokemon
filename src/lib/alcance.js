@@ -140,6 +140,9 @@ export const apuntarArea = (con, alcance, titulo) =>
  */
 export const rematarArea = (tipo) => { tablero?.rematar?.(tipo) }
 
+/** ¿Hay un tablero a la vista? */
+export const hayTablero = () => !!tablero
+
 /** ¿`con` ('pokemon' | 'trainer' | { campo: uid }) tiene ficha puesta en el tablero? */
 export const enTablero = (con) => !!tablero?.puesto?.(con)
 

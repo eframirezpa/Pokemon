@@ -1,6 +1,8 @@
 import { Crosshair } from 'lucide-react'
 import i18next from 'i18next'
 import { OTRO_OBJETIVO } from '../lib/objetivos'
+import { hayTablero } from '../lib/alcance'
+import { useTocarFicha } from '../hooks/useTocarFicha'
 
 // A quién se ataca. Los objetivos salen del campo (PartidaRoom.getObjetivos):
 // Pokémon del máster fuera de la pokébola y NPC. "Otro objetivo" cubre lo que
@@ -42,10 +44,18 @@ export default function ObjetivoSelector({ objetivos = [], valor = null, onChang
 
 /** Ventana previa al lanzar un movimiento: solo pide el objetivo */
 export function ObjetivoModal({ titulo, objetivos = [], onElegir, onClose, veto = null }) {
+  // Tocar la ficha del objetivo en el mapa también lo elige
+  useTocarFicha((ficha) => {
+    if (ficha.tipo !== 'campo') return false
+    const o = objetivos.find(x => (x.tipo === 'pokemon' || x.tipo === 'npc') && String(x.uid) === String(ficha.ref))
+    if (!o) return false
+    if (!veto?.(o)) onElegir(o)
+    return true
+  })
   return (
     <div className="fixed inset-0 z-[130] flex items-end sm:items-center justify-center sm:p-4 bg-black/50 animate-velo"
       onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-sm shadow-hoja overflow-hidden">
+      <div data-hoja className="bg-fondo text-texto animate-hoja rounded-t-hoja sm:rounded-hoja w-full max-w-sm shadow-hoja overflow-hidden">
         <div className="px-4 py-3 border-b border-separador">
           <h4 className="font-bold text-white text-sm flex items-center gap-2">
             <Crosshair size={15} className="text-tinte" /> {' '}{i18next.t('modales:ObjetivoSelector.aQuienAtacas')}
@@ -54,6 +64,7 @@ export function ObjetivoModal({ titulo, objetivos = [], onElegir, onClose, veto 
         </div>
         <div className="px-4 py-4">
           <ObjetivoSelector objetivos={objetivos} onChange={onElegir} veto={veto} />
+          {hayTablero() && <p className="mt-2 text-center text-[12px] text-texto-2">{i18next.t('modales:ObjetivoSelector.oTocaSuFicha')}</p>}
         </div>
       </div>
     </div>

@@ -462,6 +462,7 @@
     "desventaja": "Desventaja"
   },
   "AtaqueDm": {
+    "oTocaSuFicha": "También puedes tocar su ficha en el mapa.",
     "elPokemon": "El Pokémon",
     "revisaloAMano": " · {{nombreE}}: revísalo a mano ({{motivo}})",
     "esInmuneAPor": " · es inmune a {{nombreE}} por su tipo",
@@ -913,6 +914,29 @@
     "nivel": "Nivel {{pokemon_level}}",
     "experienciaPara": "Experiencia para {{pokemon_apodo}}",
     "cadaGananciaSubeComo": "Cada ganancia sube como máximo un nivel (puede quedar a 1 punto del siguiente); lo que sobra se pierde."
+  },
+  "LoteArea": {
+    "salvacion": "salvación de {{attr}} DC {{dc}}",
+    "explica": "Cada jugador tira la suya; lo tuyo lo tira la app. Cambia lo que no cuadre y aplica.",
+    "tuyo": "tuyo",
+    "sinFicha": "Sin ficha: marca el resultado",
+    "esperando": "Esperando su tirada…",
+    "leyendo": "Leyendo su ficha…",
+    "saco": "Sacó {{total}} ({{d20}} {{bono}})",
+    "tirado": "tirado",
+    "danoDe": "Daño tirado de {{nombre}}",
+    "r_fallo": "Falló",
+    "r_mitad": "Mitad",
+    "r_nada": "Nada",
+    "unoPorUno": "Uno por uno",
+    "aplicarATodos": "Aplicar a todos",
+    "aplicarListos": "Aplicar {{n}} de {{total}}",
+    "fallo": "falló la salvación de {{attr}} (DC {{dc}})",
+    "supero": "superó la salvación de {{attr}} (DC {{dc}})",
+    "mitad": "mitad",
+    "nDeDano": "{{n}} de daño",
+    "sinDano": "sin daño",
+    "estadoAMano": " · el estado revísalo a mano"
   },
   "ResolverAliado": {
     "fuegoAmigo": "Fuego amigo",

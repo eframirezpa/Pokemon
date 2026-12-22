@@ -3,12 +3,14 @@ import { supabase } from '../lib/supabase'
 import { apiFetch } from '../api'
 import { formatAttackText } from '../lib/textoAtaque'
 import { useEnviosPartida } from './useEnviosPartida'
+import { sinMoves, conMovesDe } from '../lib/campoDifusion'
+import { construirEntradaPokemon } from '../lib/entradaPokemon'
 
 const DEFAULT_MASTER_MESSAGE = '¡Bienvenido a la partida entrenador!'
 
 const TOPE_LOG = 300   // líneas del registro que se guardan en pantalla (lo mismo que trae la BD al entrar)
 // Envíos que llevan el estado completo: si no salieron, se repiten una vez
-const REPETIBLES = new Set(['ataque_jugador', 'party_update', 'iniciativa', 'pokemon_update', 'npc_update', 'invocado_update', 'fight_update', 'counters_update'])
+const REPETIBLES = new Set(['ataque_jugador', 'salvacion_pedida', 'salvacion_resultado', 'party_update', 'iniciativa', 'pokemon_update', 'npc_update', 'invocado_update', 'fight_update', 'counters_update'])
 const REPETIBLES_MAPA = new Set(['recargar', 'token', 'quita', 'capa'])
 
 export function usePartidaPresence(partidaId, userInfo) {
@@ -64,8 +66,14 @@ export function usePartidaPresence(partidaId, userInfo) {
   const [swapPropuesta, setSwapPropuesta] = useState(null) // { deClave, deNombre, deTotal, aClave, aTotal } o null
   const [swapRespuesta, setSwapRespuesta] = useState(null) // { deClave, aClave, aceptado, at }
   // Tirada de salvación que pide el DM al jugador dueño del objetivo (etapa 5C)
-  const [salvacionPedida, setSalvacionPedida] = useState(null)       // jugador: { id, personaje_id, atributo, dc, bono, ... }
+  // (en cola: un área puede pedirle dos a la vez al mismo jugador, la suya y la de su Pokémon)
+  const [colaSalvacion, setColaSalvacion] = useState([])             // jugador: [{ id, personaje_id, atributo, dc, bono, ... }]
+  const salvacionPedida = colaSalvacion[0] || null
+  // null: ya respondió la primera, pasa la siguiente
+  const setSalvacionPedida = useCallback((v) => setColaSalvacion(c => (v == null ? c.slice(1) : c.some(x => x.id === v.id) ? c : [...c, v])), [])
   const [salvacionResultado, setSalvacionResultado] = useState(null) // DM: { id, d20, bono, total, at }
+  // DM: todas las que han llegado, por id (la salvación en lote espera varias a la vez)
+  const [salvacionesRecibidas, setSalvacionesRecibidas] = useState({})
   // Ataques de los jugadores a lo del DM (etapa 7): el DM los resuelve en cola
   const [ataquesJugador, setAtaquesJugador] = useState([])
   // Al jugador: si acertó o no (aviso breve)
@@ -170,6 +178,7 @@ export function usePartidaPresence(partidaId, userInfo) {
     if (!partidaId || !userInfo?.user_id) return
 
     const relojes = []
+    const movesPedidos = new Set()
     let firmaPresentes = null
     const channel = supabase.channel(`partida:${partidaId}`, {
       // ack: el servidor confirma cada envío, y así se sabe cuándo uno no salió
@@ -204,7 +213,7 @@ export function usePartidaPresence(partidaId, userInfo) {
       relojEntrada = setTimeout(() => {
         if (userInfoRef.current?.role === 'master') {
           channel.send({ type: 'broadcast', event: 'master_message', payload: { text: messageRef.current } })
-          if (pokemonListoRef.current) channel.send({ type: 'broadcast', event: 'pokemon_update', payload: { pokemons: pokemonRef.current } })
+          if (pokemonListoRef.current) channel.send({ type: 'broadcast', event: 'pokemon_update', payload: { pokemons: sinMoves(pokemonRef.current) } })
           if (npcListoRef.current) channel.send({ type: 'broadcast', event: 'npc_update', payload: { npcs: npcRef.current } })
           if (iniciativaListaRef.current) channel.send({ type: 'broadcast', event: 'iniciativa', payload: { iniciativa: iniciativaRef.current } })
           channel.send({ type: 'broadcast', event: 'background_update', payload: { background: backgroundRef.current } })
@@ -245,10 +254,25 @@ export function usePartidaPresence(partidaId, userInfo) {
         }
       })
       .on('broadcast', { event: 'pokemon_update' }, ({ payload }) => {
-        const list = Array.isArray(payload?.pokemons) ? payload.pokemons : []
+        // Llegan sin movimientos (solo le sirven al DM y pesaban casi todo el mensaje): se conservan los que ya se tenían
+        const list = conMovesDe(Array.isArray(payload?.pokemons) ? payload.pokemons : [], pokemonRef.current)
         pokemonRef.current = list
         pokemonListoRef.current = true
         setActivePokemons(list)
+        // Otra pantalla del DM (la TV, el portátil recargado): los que le falten los lee de la base
+        if (userInfoRef.current?.role === 'master') {
+          for (const pk of list) {
+            if (pk.moves || pk.master_pokemon_id == null || movesPedidos.has(pk.uid)) continue
+            movesPedidos.add(pk.uid)
+            apiFetch(`/master/pokemon/${pk.master_pokemon_id}`).then(r => r.json()).then(d => {
+              const moves = construirEntradaPokemon(d, { uid: pk.uid, master_pokemon_id: pk.master_pokemon_id }).moves
+              if (!moves) return
+              const poner = (l) => l.map(x => (x.uid === pk.uid && !x.moves ? { ...x, moves } : x))
+              pokemonRef.current = poner(pokemonRef.current)
+              setActivePokemons(poner)
+            }).catch(() => movesPedidos.delete(pk.uid))
+          }
+        }
       })
       .on('broadcast', { event: 'npc_update' }, ({ payload }) => {
         const list = Array.isArray(payload?.npcs) ? payload.npcs : []
@@ -348,7 +372,14 @@ export function usePartidaPresence(partidaId, userInfo) {
         }
       })
       .on('broadcast', { event: 'salvacion_resultado' }, ({ payload }) => {
-        if (userInfoRef.current?.role === 'master') setSalvacionResultado({ ...payload, at: Date.now() })
+        if (userInfoRef.current?.role !== 'master') return
+        setSalvacionResultado({ ...payload, at: Date.now() })
+        if (payload?.id) setSalvacionesRecibidas(m => {
+          if (m[payload.id]) return m
+          const ids = Object.keys(m)
+          const base = ids.length >= 40 ? Object.fromEntries(ids.slice(-20).map(k => [k, m[k]])) : m
+          return { ...base, [payload.id]: payload }
+        })
       })
       .on('broadcast', { event: 'ataque_jugador' }, ({ payload }) => {
         // (por id: un envío que se repite por si no llegó no entra dos veces)
@@ -432,5 +463,5 @@ export function usePartidaPresence(partidaId, userInfo) {
     setPartyUpdatedAt, setUltimaTirada,
   })
 
-  return { conexion, resync, climaMeta, setClimaMeta, efectosAt, sendEfectos, fxMesa, sendFxMesa, presentes, log, setLogLocal, ultimaTirada, sendTirada, masterMessage, sendMasterMessage, activePokemons, sendPokemons, setPokemonsLocal, activeNpcs, sendNpcs, setNpcsLocal, lastAttack, sendAttack, sendActivity, partyUpdatedAt, partyLocalAt, sendPartyUpdate, sendPartyUpdateTotal, invocados, sendInvocado, background, sendBackground, eventActive, eventFlashAt, sendEventState, sendEventFlash, counters, changeCounter, fight, sendFight, clearFight, prize, sendPrize, captura, sendCaptura, eventIntroAt, sendEventIntro, hitAt, sendHitFlash, healAt, sendHealFlash, mapaPin, setMapaPin, sendMapaPin, clima, setClima, sendClima, capturaAuto, setCapturaAuto, sendCapturaAuto, capturaFx, setCapturaFx, sendCapturaFx, removePokemonLocal, iniciativa, setIniciativa, sendIniciativa, setIniciativaLocal, swapPropuesta, setSwapPropuesta, sendSwapPropuesta, swapRespuesta, sendSwapRespuesta, salvacionPedida, setSalvacionPedida, sendSalvacionPedida, salvacionResultado, sendSalvacionResultado, ataquesJugador, sendAtaqueJugador, sendAtaqueResultado, consumirAtaqueJugador, resultadoAtaque, setResultadoAtaque, onMapa, sendMapa }
+  return { conexion, resync, climaMeta, setClimaMeta, efectosAt, sendEfectos, fxMesa, sendFxMesa, presentes, log, setLogLocal, ultimaTirada, sendTirada, masterMessage, sendMasterMessage, activePokemons, sendPokemons, setPokemonsLocal, activeNpcs, sendNpcs, setNpcsLocal, lastAttack, sendAttack, sendActivity, partyUpdatedAt, partyLocalAt, sendPartyUpdate, sendPartyUpdateTotal, invocados, sendInvocado, background, sendBackground, eventActive, eventFlashAt, sendEventState, sendEventFlash, counters, changeCounter, fight, sendFight, clearFight, prize, sendPrize, captura, sendCaptura, eventIntroAt, sendEventIntro, hitAt, sendHitFlash, healAt, sendHealFlash, mapaPin, setMapaPin, sendMapaPin, clima, setClima, sendClima, capturaAuto, setCapturaAuto, sendCapturaAuto, capturaFx, setCapturaFx, sendCapturaFx, removePokemonLocal, iniciativa, setIniciativa, sendIniciativa, setIniciativaLocal, swapPropuesta, setSwapPropuesta, sendSwapPropuesta, swapRespuesta, sendSwapRespuesta, salvacionPedida, setSalvacionPedida, sendSalvacionPedida, salvacionResultado, salvacionesRecibidas, sendSalvacionResultado, ataquesJugador, sendAtaqueJugador, sendAtaqueResultado, consumirAtaqueJugador, resultadoAtaque, setResultadoAtaque, onMapa, sendMapa }
 }

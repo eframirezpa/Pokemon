@@ -2,6 +2,7 @@
 // Salió de usePartidaPresence.js (2026-11-29) para que ningún archivo pase de ~500 líneas.
 import { useCallback } from 'react'
 import { formatAttackText } from '../lib/textoAtaque'
+import { sinMoves } from '../lib/campoDifusion'
 
 export function useEnviosPartida({
   applyAttack, backgroundRef, channelRef, countersRef, eventActiveRef, fightRef,
@@ -25,7 +26,7 @@ export function useEnviosPartida({
     pokemonRef.current = list
     pokemonListoRef.current = true
     setActivePokemons(list)
-    channelRef.current?.send({ type: 'broadcast', event: 'pokemon_update', payload: { pokemons: list } })
+    channelRef.current?.send({ type: 'broadcast', event: 'pokemon_update', payload: { pokemons: sinMoves(list) } })
   }, [channelRef, pokemonListoRef, pokemonRef, setActivePokemons])
 
   const sendNpcs = useCallback((npcs) => {

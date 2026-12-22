@@ -26,7 +26,7 @@ import AyudaSala from '../partida/AyudaSala'
 import RegistroActividad from '../partida/RegistroActividad'
 
 export default function VentanasCombate({ oportDm = null, setOportDm, anunciarAtaqueNpc, ataqueNpc, fichaNpc, handleNpcAttack, setAtaqueNpc, setFichaNpc, abrirCerrarLog, alternarIconos, anotarDeshacer, aplicarEstadosTurno, ataqueDm, avisoBloqueo, cambiarEtiquetas, colaEstadosTurno, confirmarSalir, danoAuto, entEstadosCampo, estadosCampo, etiquetas, handleHpChange, handleNpcHp, inmunesEstadosCampo, isPhoneLandscape, logEndRef, logOpen, navigate, nuevasLog, ocultarIconos, ponerEfecto, setAtaqueDm, setAvisoBloqueo, setColaEstadosTurno, setConfirmarSalir, setEstadoCampo, setEstadosCampo, setShowAyuda, setShowPendientes, showAyuda, showPendientes, totalPendientes, xpPendientes, xpRevisar }) {
-  const { activeNpcs, activePokemons, ataquesJugador, capturaFx, clima, consumirAtaqueJugador, id, iniciativa, invocados, isMaster, log, presentes, resultadoAtaque, salvacionPedida, salvacionResultado, sendActivity, sendAtaqueResultado, sendAttack, sendMasterMessage, sendPartyUpdate, sendSalvacionPedida, sendSalvacionResultado, setResultadoAtaque, setSalvacionPedida, user } = useSala()
+  const { activeNpcs, activePokemons, ataquesJugador, capturaFx, clima, consumirAtaqueJugador, id, iniciativa, invocados, isMaster, log, presentes, resultadoAtaque, salvacionPedida, salvacionResultado, salvacionesRecibidas, sendActivity, sendAtaqueResultado, sendAttack, sendMasterMessage, sendPartyUpdate, sendSalvacionPedida, sendSalvacionResultado, setResultadoAtaque, setSalvacionPedida, user } = useSala()
   return (
     <>
       {/* Experiencia en mesa: el DM reparte cada Pokémon derrotado o atrapado
@@ -77,7 +77,8 @@ export default function VentanasCombate({ oportDm = null, setOportDm, anunciarAt
             sendAttack({ ...ataque, soloFx: true })
           }}
           onAplicado={sendPartyUpdate}
-          sendSalvacionPedida={sendSalvacionPedida} salvacionResultado={salvacionResultado}
+          sendSalvacionPedida={sendSalvacionPedida} salvacionResultado={salvacionResultado} salvacionesRecibidas={salvacionesRecibidas}
+          pokemonsCampo={activePokemons} npcsCampo={activeNpcs} onHpPokemon={handleHpChange} onHpNpc={handleNpcHp}
           restarVida={danoAuto} clima={clima} ponerEfecto={ponerEfecto} ronda={iniciativa?.estado === 'activa' ? iniciativa.ronda : null}
           onDeshacer={({ texto, url, dano }) => anotarDeshacer({
             clave: `ataque-${Date.now()}`, texto,
