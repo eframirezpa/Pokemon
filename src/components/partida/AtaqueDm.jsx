@@ -17,8 +17,10 @@ import ListaObjetivosDm from './ListaObjetivosDm'
 import LoteArea from './LoteArea'
 import { loteDe, modDelPower } from '../../lib/loteArea'
 import { apuntarArea, desventajaDeCobertura, enAreaApuntada, esObjetivoDe, leerAlcance, objetivosDeMovimiento, rangoDe, vetoDeAlcance, rematarArea, rematarVarios, enTablero, hayTablero } from '../../lib/alcance'
-import { clavesEstados, cambiarEstados, desventajaAtaque, desventajaSalvacion, danoMenorDeDos, alternarEstado, esVolatil, enGracia, estadosInmunes, etiquetaEstado, leerEstados, ESTADOS } from '../../lib/estados'
-import { estadoDeMovimiento, tirarRondas } from '../../lib/estadoMovimiento'
+import { clavesEstados, cambiarEstados, desventajaAtaque, desventajaSalvacion, danoMenorDeDos, etiquetaEstado } from '../../lib/estados'
+import { ponerEstadoAParty, ponerEstadoACampo } from '../../lib/estadoAObjetivo'
+import { desventajaPorLluvia } from '../../lib/zonasMapa'
+import { estadoDeMovimiento } from '../../lib/estadoMovimiento'
 import { ajusteDanoClima } from '../../lib/clima'
 import { detalleDm } from '../../lib/desglose'
 import { rondasDeDuracion, clavePokemon, clavePersonaje, claveCampo } from '../../lib/efectos'
@@ -42,7 +44,7 @@ const nuevoIdSalvacion = () => `${Date.now()}-${Math.random().toString(36).slice
 export default function AtaqueDm({ partidaId, atacante, move, presentes = [], invocados = {}, onAnunciar, onAplicado, onCerrar: alCerrar,
                                    sendSalvacionPedida = null, salvacionResultado = null, restarVida = true,
                                    clima = null, ponerEfecto = null, onDeshacer = null, combate = true, oportunidad = null,
-                                   salvacionesRecibidas = null, pokemonsCampo = [], npcsCampo = [], onHpPokemon = null, onHpNpc = null }) {
+                                   salvacionesRecibidas = null, pokemonsCampo = [], npcsCampo = [], onHpPokemon = null, onHpNpc = null, setEstadoCampo = null }) {
   const [paso, setPaso] = useState('objetivo')   // objetivo · formula · salvacion · dano · listo
   const [datosAtacante, setDatosAtacante] = useState(null)
   const { listo, efectividades, objetivos, cargarObjetivo } = useObjetivosDm({ partidaId, presentes, invocados, clima })
@@ -192,28 +194,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
     return salv === 'fallo' || salv === 'completo' ? 'directo' : null
   }
   // Le pone el estado al objetivo (o explica por qué no) y devuelve el texto para el registro
-  const ponerEstado = async (obj = objetivo) => {
-    if (!estadoMov) return ''
-    const e = ESTADOS.find(x => x.clave === estadoMov.estado)
-    const nombreE = etiquetaEstado(estadoMov.estado).toLowerCase()
-    if (!estadoMov.auto) return i18next.t('sala:AtaqueDm.revisaloAMano', { nombreE, motivo: estadoMov.motivo })
-    const cs = clavesEstados(obj.estados)
-    if (estadosInmunes(obj.tipos || []).includes(estadoMov.estado)) return i18next.t('sala:AtaqueDm.esInmuneAPor', { nombreE })
-    if (cs.includes(estadoMov.estado)) return i18next.t('sala:AtaqueDm.yaEstaba', { nombreE })
-    if (enGracia(obj.estadosMeta, estadoMov.estado, combate)) return i18next.t('sala:AtaqueDm.seAcabaDeRecuperar', { nombreE })
-    const nvActual = leerEstados(obj.estados).find(x => !esVolatil(x.clave))
-    if (!esVolatil(estadoMov.estado) && nvActual) return i18next.t('sala:AtaqueDm.yaEstaNoPuede', { v: nvActual.label.toLowerCase(), nombreE })
-    // Congelado: DC 10 + la proficiencia de quien lo congela
-    // Retroceso con duración escrita en el movimiento («for 1d4 rounds»): se tira aquí
-    const rondas = tirarRondas(estadoMov.rondas)
-    const r = cambiarEstados({ claves: cs, meta: obj.estadosMeta }, alternarEstado(cs, estadoMov.estado), { dc: 10 + prof, combate, rondas })
-    const url = obj.tipo === 'trainer'
-      ? `/personaje/${obj.id_personaje}/estados`
-      : `/personaje/${obj.id_personaje}/pokemon/${obj.id_personaje_pokemon}/estados`
-    const ok = await apiFetch(url, { method: 'PATCH', body: JSON.stringify({ estados: r.claves, meta: r.meta }) }).then(x => x.ok).catch(() => false)
-    if (!ok) return i18next.t('sala:AtaqueDm.noSePudoPoner', { nombreE })
-    return ` · queda ${nombreE} ${e?.icono || ''}${rondas ? i18next.t('sala:AtaqueDm.duraRondas', { dado: estadoMov.rondas, count: rondas }) : ''}${estadoMov.estado === 'congelado' ? i18next.t('sala:AtaqueDm.dcParaLiberarse', { v: 10 + prof }) : ''}`
-  }
+  const ponerEstado = (obj = objetivo) => ponerEstadoAParty(obj, estadoMov, { prof, combate })
   const [salvEstado, setSalvEstado] = useState(false) // pidiendo la salvación del efecto
 
   // Movimiento con duración ("1 minute"…): queda un recordatorio sobre el
@@ -344,6 +325,8 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
         party={partyEnArea} campo={campoEnArea} efectividades={efectividades} cargarObjetivo={cargarObjetivo}
         pedir={sendSalvacionPedida} recibidas={salvacionesRecibidas} restarVida={restarVida} onHpPokemon={onHpPokemon} onHpNpc={onHpNpc}
         anunciar={anunciar} ponerEstado={ponerEstado} recordarEfecto={recordarEfecto} hayEstado={!!estadoMov}
+        ponerEstadoCampo={(ent, esNpc) => ponerEstadoACampo(ent, esNpc, estadoMov, setEstadoCampo, { prof, combate })}
+        desventajaExtra={desventajaPorLluvia(move, clima)}
         onDeshacer={onDeshacer} onAplicado={onAplicado}
         onListo={() => { usado.current = true; onCerrar() }} onUnoPorUno={() => setUnoPorUno(true)} onCancelar={onCerrar} />
     )

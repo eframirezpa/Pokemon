@@ -453,7 +453,8 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
     if (!(motivo === 'entra' ? regla.cuando.entra : motivo === 'fin' ? regla.cuando.fin : regla.cuando.inicio)) return
     // A quién no le toca: los del bando que el movimiento deja fuera, los del tipo inmune y, si sale de quien la lanzó, él mismo
     const ent = f.tipo === 'campo' ? activePokemons.find(x => String(x.uid) === String(f.ref)) : null
-    if (!zonaAfecta(regla, z.datos?.bando, f.tipo === 'campo' ? 'd' : 'j', ent ? [ent.type1, ent.type2] : [])) return
+    const suyo = f.tipo === 'pokemon' ? (party || []).flatMap(c => c.pokemons || []).find(pk => String(pk.id_personaje_pokemon) === String(f.ref)) : null
+    if (!zonaAfecta(regla, z.datos?.bando, f.tipo === 'campo' ? 'd' : 'j', ent ? [ent.type1, ent.type2] : suyo ? [suyo.pokemon_type_1, suyo.pokemon_type_2] : [])) return
     if (z.area.forma === 'radio' && regla.quienes !== 'aliados' && z.origenNombre && f.nombre === z.origenNombre) return
     ;(motivo === 'fin' ? visto.antes : visto.ahora).add(k)
     setAvisosZona(l => (l.some(x => x.clave === k) ? l : [...l, { clave: k, ficha: { tipo: f.tipo, ref: f.ref, nombre: f.nombre }, nombre: f.nombre, zona: z, motivo }]))
@@ -897,7 +898,7 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
             <div className="mt-3 flex flex-col gap-2">
               {reglaAviso?.resolver && resolverZona && moveDeZona(avisoZona.zona) && (
                 <Boton onClick={() => { resolverZona({ clave: `${avisoZona.clave}:${turnoClave}`, zona: avisoZona.zona, move: moveDeZona(avisoZona.zona), regla: reglaAviso, ficha: avisoZona.ficha, motivo: avisoZona.motivo === 'turno' ? 'turno' : avisoZona.motivo }); cerrarAvisoZona() }}>
-                  {tm(reglaAviso.resolver.salvacion ? 'zona.resolverSalvacion' : 'zona.resolverDano', { attr: String(moveDeZona(avisoZona.zona).move_save_attribute || '').toUpperCase() })}
+                  {tm(reglaAviso.resolver.cura ? 'zona.resolverCura' : reglaAviso.resolver.salvacion ? 'zona.resolverSalvacion' : 'zona.resolverDano', { attr: String(moveDeZona(avisoZona.zona).move_save_attribute || '').toUpperCase() })}
                 </Boton>
               )}
               <Boton variante={reglaAviso?.resolver ? 'tintado' : undefined} onClick={cerrarAvisoZona}>{tm(reglaAviso?.resolver ? 'zona.sinEfecto' : 'zona.entendido')}</Boton>

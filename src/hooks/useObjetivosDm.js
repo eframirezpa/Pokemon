@@ -55,6 +55,15 @@ export function useObjetivosDm({ partidaId, presentes = [], invocados = {}, clim
     return () => { vigente = false }
   }, [partidaId])
 
+  const deTrainer = (c, p = null) => ({ clave: `t-${c.id_personaje}`, tipo: 'trainer', id_personaje: c.id_personaje, nombre: c.nombre_personaje,
+    sprite: p?.avatar_face_url || null, hp: c.personaje_current_hp ?? c.personaje_hp, hpMax: c.personaje_hp,
+    estados: c.personaje_estados || null, estadosMeta: c.personaje_estados_meta || null })
+  const dePokemon = (c, pk) => ({ clave: `p-${pk.id_personaje_pokemon}`, tipo: 'pokemon', id_personaje: c.id_personaje,
+    id_personaje_pokemon: pk.id_personaje_pokemon, nombre: pk.pokemon_apodo, dueno: c.nombre_personaje,
+    sprite: (pk.pokemon_is_shiny && pk.pokemon_media_sprite_shiny) || pk.pokemon_media_sprite || pk.pokemon_media_main,
+    hp: pk.pokemon_current_hp ?? pk.pokemon_hp, hpMax: pk.pokemon_hp,
+    estados: pk.personaje_pokemon_estados || null, estadosMeta: pk.personaje_pokemon_estados_meta || null })
+
   // Objetivos: los entrenadores conectados y su Pokémon invocado
   const objetivos = []
   const vistos = new Set()
@@ -65,19 +74,23 @@ export function useObjetivosDm({ partidaId, presentes = [], invocados = {}, clim
     vistos.add(k)
     const c = (party || []).find(x => String(x.id_personaje) === k)
     if (!c) continue
-    objetivos.push({ clave: `t-${k}`, tipo: 'trainer', id_personaje: c.id_personaje, nombre: c.nombre_personaje,
-      sprite: p.avatar_face_url || null, hp: c.personaje_current_hp ?? c.personaje_hp, hpMax: c.personaje_hp,
-      estados: c.personaje_estados || null, estadosMeta: c.personaje_estados_meta || null })
+    objetivos.push(deTrainer(c, p))
     const inv = k in invocados ? invocados[k] : p.pokemon_invocado
     const pk = inv != null ? (c.pokemons || []).find(x => String(x.id_personaje_pokemon) === String(inv)) : null
-    if (pk) objetivos.push({ clave: `p-${pk.id_personaje_pokemon}`, tipo: 'pokemon', id_personaje: c.id_personaje,
-      id_personaje_pokemon: pk.id_personaje_pokemon, nombre: pk.pokemon_apodo, dueno: c.nombre_personaje,
-      sprite: (pk.pokemon_is_shiny && pk.pokemon_media_sprite_shiny) || pk.pokemon_media_sprite || pk.pokemon_media_main,
-      hp: pk.pokemon_current_hp ?? pk.pokemon_hp, hpMax: pk.pokemon_hp,
-      estados: pk.personaje_pokemon_estados || null, estadosMeta: pk.personaje_pokemon_estados_meta || null })
+    if (pk) objetivos.push(dePokemon(c, pk))
+  }
+  /** Alguien de la party por su ficha del mapa ('personaje' | 'pokemon', ref), esté o no conectado: { o, conectado } o null */
+  const buscar = (tipo, ref) => {
+    for (const c of party || []) {
+      const conectado = vistos.has(String(c.id_personaje))
+      if (tipo === 'personaje' && String(c.id_personaje) === String(ref)) return { o: deTrainer(c, presentes.find(p => String(p.personaje_id) === String(ref))), conectado }
+      const pk = tipo === 'pokemon' ? (c.pokemons || []).find(x => String(x.id_personaje_pokemon) === String(ref)) : null
+      if (pk) return { o: dePokemon(c, pk), conectado }
+    }
+    return null
   }
 
   const cargarObjetivo = (o) => leerFichaObjetivo(o, efectividades, clima)
 
-  return { listo: !!party && !!efectividades, efectividades, objetivos, cargarObjetivo }
+  return { listo: !!party && !!efectividades, efectividades, objetivos, cargarObjetivo, buscar }
 }

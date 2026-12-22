@@ -69,21 +69,21 @@ test('reglaDeZona: Hail hace la mitad del nivel sin salvación y no toca a los d
   assert.deepEqual(arena.salvo.sort(), ['Ground', 'Rock', 'Steel'])
 })
 
-test('reglaDeZona: un terreno sin disparador solo se pinta; el que cura al final avisa sin resolver', () => {
+test('reglaDeZona: un terreno sin disparador solo se pinta; los que curan se resuelven como curación', () => {
   const r = reglaDeZona(mv({ move_name: 'Psychic Terrain', move_description: 'Begininng at the end of your turn, for three rounds, all grounded creatures in the affected area are unable to use bonus actions.' }))
   assert.deepEqual(r.cuando, { entra: false, inicio: false, fin: false })
   assert.equal(r.resolver, null)
   const g = reglaDeZona(mv({ move_name: 'Grassy Terrain', move_description: 'grounded creatures in the affected area heal for an amount of hit points equal to their proficiency bonus at the end of their turn.' }))
   assert.equal(g.cuando.fin, true)
-  assert.equal(g.resolver, null)
+  assert.deepEqual(g.resolver, { cura: true, prof: true })
   const luna = reglaDeZona(mv({ move_name: 'Lunar Blessing', move_has_damage: 1, move_damage_level_1: '2d4', move_damage_type: 'Healing', move_description: 'when an allied creature (including yourself) starts its turn within 100 feet of you, they regain 2d4 + MOVE hit points' }))
   assert.equal(luna.quienes, 'aliados')
-  assert.equal(luna.resolver, null)
+  assert.deepEqual(luna.resolver, { cura: true, quitaEstados: false })
 })
 
 test('reglaDeZona: Syrup Bomb después solo derriba; Poison Gas hace daño sin salvación', () => {
-  assert.deepEqual(reglaDeZona(mv({ move_name: 'Syrup Bomb', move_save_attribute: 'DEX', move_has_damage: 1, move_damage_level_1: '1d10', move_description: 'A creature that enters the area or ends its turn there must make a DEX save, falling Prone on failure.' })).resolver, { salvacion: true, dano: false, nota: 'estado' })
-  assert.equal(reglaDeZona(mv({ move_name: 'Poison Gas', move_save_attribute: 'CON', move_has_damage: 1, move_damage_level_1: '1d4', move_description: 'Creatures that begin their turn in the area take 1d4 + MOVE poison damage' })).resolver.salvacion, false)
+  assert.deepEqual(reglaDeZona(mv({ move_name: 'Syrup Bomb', move_save_attribute: 'DEX', move_has_damage: 1, move_damage_level_1: '1d10', move_description: 'A creature that enters the area or ends its turn there must make a DEX save, falling Prone on failure.' })).resolver, { salvacion: true, dano: false, estado: { estado: 'derribado', auto: true } })
+  assert.deepEqual(reglaDeZona(mv({ move_name: 'Poison Gas', move_save_attribute: 'CON', move_has_damage: 1, move_damage_level_1: '1d4', move_description: 'Creatures that begin their turn in the area take 1d4 + MOVE poison damage and must succeed on a CON save against your Move DC or become poisoned.' })).resolver, { salvacion: true, dano: true, danoSiempre: true, estado: { estado: 'envenenado', auto: true } })
 })
 
 test('zonaAfecta: enemigos y aliados según el bando de quien la lanzó', () => {
@@ -102,4 +102,26 @@ test('claveZona guarda con qué se resuelve y leerZona lo devuelve', () => {
   assert.deepEqual(leerZona(clave).datos, { dc: 15, mod: 4, nivel: 10, stab: 2, bando: 'd' })
   assert.deepEqual(leerZona(claveZona(2, area, 'Fairy')).datos, { dc: null, mod: null, nivel: null, stab: null, bando: null })
   assert.deepEqual(leerZona(claveZona(2, area, 'Fairy', { dc: 13, bando: 'j' })).datos, { dc: 13, mod: null, nivel: null, stab: null, bando: 'j' })
+})
+
+import { desventajaPorLluvia } from '../src/lib/zonasMapa.js'
+
+test('reglaDeZona: el estado al fallar, el margen de 5 y la desventaja de Springtide', () => {
+  const tormenta = (nombre, cola) => reglaDeZona(mv({ move_name: nombre, move_save_attribute: 'DEX', move_has_damage: 1, move_damage_level_1: '4d4',
+    move_description: `Each enemy creature in the area makes a saving throw. ${cola} A creature also makes that save if it enters the area or ends it turn there.` })).resolver
+  assert.deepEqual(tormenta('Wildbolt Storm', 'On a failed save, it takes 4d4 + MOVE electric damage and becomes Paralyzed.').estado, { estado: 'paralizado', auto: true })
+  assert.deepEqual(tormenta('Sandsear Storm', 'On a failed save, it takes 4d4 + MOVE ground damage and becomes Burned.').estado, { estado: 'quemado', auto: true })
+  const prima = tormenta('Springtide Storm', 'On a failed save, it takes 4d4 + MOVE fairy damage and has disadvantage on all attack rolls it makes until the end of its next turn.')
+  assert.equal(prima.efecto, 'desventajaAtaques')
+  assert.equal(prima.estado, undefined)
+  const smog = reglaDeZona(mv({ move_name: 'Smog', move_save_attribute: 'CON', move_has_damage: 1, move_damage_level_1: '1d6',
+    move_description: 'Any creature that starts their turn in this area must succeed on a CON save, taking 1d6 + MOVE poison damage on a failure, or half as much on a success. Creatures that fail this save by 5 or more become poisoned.' })).resolver
+  assert.deepEqual(smog.estado, { estado: 'envenenado', auto: true, margen: 5 })
+})
+
+test('desventajaPorLluvia: solo si el movimiento lo dice y llueve', () => {
+  const m = { move_description: 'When used during the rain, creatures have\ndisadvantage on the save.' }
+  assert.equal(desventajaPorLluvia(m, 'lluvia'), 'Lluvia')
+  assert.equal(desventajaPorLluvia(m, 'sol'), null)
+  assert.equal(desventajaPorLluvia({ move_description: 'nada' }, 'lluvia'), null)
 })

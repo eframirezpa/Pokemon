@@ -29,7 +29,8 @@ const pausa = (ms) => new Promise(r => setTimeout(r, ms))
  */
 export default function LoteArea({ move, nombreAtacante, nivel, dc, lote, modMove, stab, dosVeces, notaDano, party, campo, efectividades, cargarObjetivo,
   pedir, recibidas, restarVida, onHpPokemon, onHpNpc, anunciar, ponerEstado, recordarEfecto, hayEstado, onDeshacer, onAplicado, onListo, onUnoPorUno, onCancelar,
-  sinSalvacion = false, frase = null, explicacion = null, titulo = null }) {
+  sinSalvacion = false, frase = null, explicacion = null, titulo = null,
+  ponerEstadoCampo = null, margenEstado = 0, danoSiempre = false, desventajaExtra = null, alFallar = null }) {
   const attr = String(move.move_save_attribute || '').trim().toUpperCase()
   const porDefecto = alSuperar(move)
   const tirarDano = () => (lote.dano ? tirarDanoLote(move, nivel, lote.dados, { modMove, stab, dosVeces }) : null)
@@ -56,14 +57,14 @@ export default function LoteArea({ move, nombreAtacante, nivel, dc, lote, modMov
           if (sinSalvacion) return cambiar(f.clave, { ficha })
           const id = nuevoId()
           pedir?.({ id, personaje_id: f.o.id_personaje, de_entrenador: f.o.tipo === 'trainer', objetivo: f.nombre, atacante: nombreAtacante,
-            move: move.move_name, atributo: attr, dc, bono, desventaja: desventajaSalvacion(f.o.estados, attr),
+            move: move.move_name, atributo: attr, dc, bono, desventaja: desventajaSalvacion(f.o.estados, attr) || desventajaExtra || null,
             ventaja: hayEstado && ficha.ventajaEstados ? 'Tip-top' : null })
           cambiar(f.clave, { ficha, idSalv: id })
         }).catch(() => cambiar(f.clave, { ficha: { error: true } }))
         continue
       }
       if (sinSalvacion) { cambiar(f.clave, { ficha: { ok: true } }); continue }
-      const desv = !!desventajaSalvacion(f.ent.estados, attr)
+      const desv = !!desventajaSalvacion(f.ent.estados, attr) || !!desventajaExtra
       const tirar = (bono) => cambiar(f.clave, { ficha: { ok: true }, tiro: tirarSalvacionLote(bono, { desventaja: desv }) })
       if (f.esNpc) {
         apiFetch(`/master/npc/${f.ent.master_npc_id}`).then(r => (r.ok ? r.json() : Promise.reject(new Error('sin ficha'))))
@@ -88,7 +89,7 @@ export default function LoteArea({ move, nombreAtacante, nivel, dc, lote, modMov
       ? relacionContra(conResistenciaExtra(effectivenessByNames(efectividades, f.ficha.tipos[0], f.ficha.tipos[1]), f.ficha.resistenciaRuta), move.move_type) : 'neutral'
     return f.esNpc ? 'neutral' : relacionContra(effectivenessByNames(efectividades, f.ent.type1, f.ent.type2), move.move_type)
   }
-  const danoDe = (f, res = resultadoDe(f)) => (lote.dano && res ? danoSegun(danoTrasRelacion(f.dano?.total ?? 0, relacionDe(f)), res) : 0)
+  const danoDe = (f, res = resultadoDe(f)) => (lote.dano && res ? danoSegun(danoTrasRelacion(f.dano?.total ?? 0, relacionDe(f)), danoSiempre ? 'fallo' : res) : 0)
   const faltan = filas.filter(f => !resultadoDe(f)).length
 
   const aplicar = async () => {
@@ -102,6 +103,9 @@ export default function LoteArea({ move, nombreAtacante, nivel, dc, lote, modMov
       const rel = relacionDe(f)
       const final = danoDe(f, res)
       let cola = ''
+      // «Si falla por 5 o más»: sin tirada a la vista (lo marcó el DM) no se sabe → a mano
+      const porMargen = !margenEstado ? true : x ? Number(dc) - Number(x.total) >= margenEstado : null
+      if (res === 'fallo') alFallar?.(f)
       if (f.de === 'party') {
         const url = f.o.tipo === 'trainer' ? `/personaje/${f.o.id_personaje}/combate` : `/personaje/${f.o.id_personaje}/pokemon/${f.o.id_personaje_pokemon}/combate`
         if (restarVida && final > 0) {
@@ -110,17 +114,18 @@ export default function LoteArea({ move, nombreAtacante, nivel, dc, lote, modMov
         }
         if (res === 'fallo' && f.ficha && !f.ficha.error) {
           recordarEfecto?.(f.ficha)
-          if (hayEstado) { cola = await ponerEstado(f.ficha); if (cola) tocoParty = true }
+          if (hayEstado && porMargen === true) { cola = await ponerEstado(f.ficha); if (cola) tocoParty = true }
+          else if (hayEstado && porMargen == null) cola = t('estadoAMano')
         }
       } else {
         if (restarVida && final > 0) (f.esNpc ? onHpNpc : onHpPokemon)?.(f.ent.uid, -final)
-        if (res === 'fallo' && hayEstado) cola = t('estadoAMano')
+        if (res === 'fallo' && hayEstado) cola = porMargen === true && ponerEstadoCampo ? ponerEstadoCampo(f.ent, f.esNpc) : porMargen === false ? '' : t('estadoAMano')
       }
       const et = etiquetaRelacion(rel)
       const partes = [
         sinSalvacion ? null : res === 'fallo' ? t('fallo', { attr, dc }) : t('supero', { attr, dc }),
         x ? `(${x.total})` : null,
-        res === 'mitad' ? t('mitad') : null,
+        res === 'mitad' && !danoSiempre ? t('mitad') : null,
         final > 0 && et ? `${et} ${cuentaRelacion(rel)}` : null,
         lote.dano ? (final > 0 ? t('nDeDano', { n: final }) : t('sinDano')) : null,
       ].filter(Boolean).join(' · ')

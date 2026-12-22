@@ -181,6 +181,7 @@
     "quitarTodo": "Remove all: {{terreno}}"
   },
   "zona": {
+    "resolverCura": "Resolve the healing",
     "fin": "{{nombre}} ends its turn inside {{zona}}",
     "resolverSalvacion": "Ask for the {{attr}} save and resolve",
     "resolverDano": "Resolve the damage",

@@ -80,6 +80,7 @@ export default function VentanasCombate({ zonaDm = null, setZonaDm, oportDm = nu
           onAplicado={sendPartyUpdate}
           sendSalvacionPedida={sendSalvacionPedida} salvacionResultado={salvacionResultado} salvacionesRecibidas={salvacionesRecibidas}
           pokemonsCampo={activePokemons} npcsCampo={activeNpcs} onHpPokemon={handleHpChange} onHpNpc={handleNpcHp}
+          setEstadoCampo={setEstadoCampo}
           restarVida={danoAuto} clima={clima} ponerEfecto={ponerEfecto} ronda={iniciativa?.estado === 'activa' ? iniciativa.ronda : null}
           onDeshacer={({ texto, url, dano }) => anotarDeshacer({
             clave: `ataque-${Date.now()}`, texto,
@@ -95,6 +96,7 @@ export default function VentanasCombate({ zonaDm = null, setZonaDm, oportDm = nu
       {isMaster && zonaDm && !ataqueDm && (
         <ZonaResolver key={zonaDm.clave} partidaId={id} pedido={zonaDm} presentes={presentes} invocados={invocados} clima={clima}
           pokemonsCampo={activePokemons} npcsCampo={activeNpcs} onHpPokemon={handleHpChange} onHpNpc={handleNpcHp} restarVida={danoAuto}
+          setEstadoCampo={setEstadoCampo} ponerEfecto={ponerEfecto} combate={enCombate(iniciativa)}
           sendSalvacionPedida={sendSalvacionPedida} salvacionesRecibidas={salvacionesRecibidas}
           onAnunciar={(texto) => sendActivity(texto, 'master', 'ataque')}
           onAplicado={sendPartyUpdate}

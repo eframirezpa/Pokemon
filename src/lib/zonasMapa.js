@@ -6,6 +6,7 @@
 import { casillasDeArea, seSolapan } from './mapa.js'
 import { rondasDeDuracion } from './efectos.js'
 import { tieneDano, esCuracion, dadosPorNivel, parseDados } from './danoMove.js'
+import { estadoDeMovimiento } from './estadoMovimiento.js'
 
 const FORMAS = { r: 'radio', c: 'cono', l: 'linea', p: 'punto' }
 const LETRA = Object.fromEntries(Object.entries(FORMAS).map(([k, v]) => [v, k]))
@@ -90,17 +91,29 @@ export function reglaDeZona(move) {
   const salvo = non ? TIPOS.filter(t => new RegExp(`\\b${t}\\b`, 'i').test(non[1])).map(t => t[0].toUpperCase() + t.slice(1)) : []
   let resolver = null
   const attr = String(move?.move_save_attribute || '').trim()
+  const entero = !!move && 'move_has_damage' in move
   const dados = () => { const x = parseDados(dadosPorNivel(move, 1)); return x.tipo === 'dados' || x.tipo === 'fijo' }
   if (!cuando.entra && !cuando.inicio && !cuando.fin) resolver = null
   else if (/\bhalf your level\b/i.test(d)) resolver = { salvacion: false, dano: true, mitadNivel: true }
+  // Grassy Terrain: cada quien recupera su propia proficiencia
+  else if (/\bheal for an amount of hit points equal to their proficiency bonus\b/i.test(d)) resolver = { cura: true, prof: true }
+  else if (entero && esCuracion(move)) resolver = tieneDano(move) && dados() ? { cura: true, quitaEstados: /\bcured of\b/i.test(d) } : null
   // Syrup Bomb: el daño es solo el del estallido; después, DEX o Derribado
-  else if (nombre === 'syrup bomb') resolver = { salvacion: true, dano: false, nota: 'estado' }
+  else if (nombre === 'syrup bomb') resolver = { salvacion: true, dano: false, estado: { estado: 'derribado', auto: true } }
   // Poison Gas: el daño entra siempre; la salvación es solo para no quedar envenenado
-  else if (nombre === 'poison gas') resolver = { salvacion: false, dano: true, nota: 'salvacionAparte' }
-  else if (move && 'move_has_damage' in move && !esCuracion(move)) {
+  else if (nombre === 'poison gas') resolver = { salvacion: true, dano: true, danoSiempre: true }
+  else if (entero) {
     if (attr) resolver = !tieneDano(move) ? { salvacion: true, dano: false } : dados() ? { salvacion: true, dano: true } : null
     else if (tieneDano(move) && dados()) resolver = { salvacion: false, dano: true }
   }
+  // El estado al fallar la salvación (Quemado, Paralizado…); «si falla por 5 o más» lleva su margen
+  if (resolver?.salvacion && !resolver.estado) {
+    const e = estadoDeMovimiento(move)
+    if (e?.auto) resolver.estado = { estado: e.estado, auto: true }
+    else if (e && /\bfail (?:this save |the save )?by 5 or more\b/i.test(d) && !/asleep|sleep/i.test(e.estado)) resolver.estado = { estado: e.estado, auto: true, margen: 5 }
+  }
+  // Springtide Storm: quien falla ataca con desventaja hasta el final de su siguiente turno (queda como efecto sobre él)
+  if (resolver?.salvacion && /\bdisadvantage on all attack rolls it makes until the end of its next turn\b/i.test(d)) resolver.efecto = 'desventajaAtaques'
   return { cuando, quienes, salvo, resolver }
 }
 
@@ -123,3 +136,6 @@ export function zonaAfecta(regla, bandoZona, bandoFicha, tipos = []) {
   const mios = (tipos || []).filter(Boolean).map(t => String(t).toLowerCase())
   return !regla.salvo.some(t => mios.includes(t.toLowerCase()))
 }
+
+/** Las tormentas: «When used during the rain, creatures have disadvantage on the save» → el motivo, o null */
+export const desventajaPorLluvia = (move, clima) => (clima === 'lluvia' && /\bduring the rain, creatures have disadvantage on the save\b/i.test(String(move?.move_description || '').replace(/\s+/g, ' ')) ? 'Lluvia' : null)

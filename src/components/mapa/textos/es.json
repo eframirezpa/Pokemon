@@ -181,6 +181,7 @@
     "quitarTodo": "Quitar todo: {{terreno}}"
   },
   "zona": {
+    "resolverCura": "Resolver la curaci\u00f3n",
     "fin": "{{nombre}} termina su turno dentro de {{zona}}",
     "resolverSalvacion": "Pedir salvación de {{attr}} y resolver",
     "resolverDano": "Resolver el daño",
