@@ -30,7 +30,8 @@ export default function FuegoFx({ fuego, onFin }) {
     const cv = lienzo.current, ctx = cv?.getContext('2d')
     if (!ctx) { alFin.current?.(); return }
     const W = window.innerWidth, H = window.innerHeight
-    const dpr = W * H > 1.1e6 ? 1 : Math.min(window.devicePixelRatio || 1, 2)
+    // (en ráfaga van varios lienzos a la vez: `ligero` los deja a resolución 1)
+    const dpr = fuego.ligero || W * H > 1.1e6 ? 1 : Math.min(window.devicePixelRatio || 1, 2)
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr)
     const MANCHAS = [
       mancha([[0, 'rgba(255,255,235,1)'], [0.35, 'rgba(255,226,120,.85)'], [1, 'rgba(255,170,40,0)']]),

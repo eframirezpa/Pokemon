@@ -40,6 +40,13 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
 
   // Lo que hacen los demás. Un movimiento de otro mapa (alguien que aún no se
   // enteró del cambio) no se aplica.
+  // Cada brochazo del DM avisa a todos: se juntan los seguidos en una sola relectura del mapa
+  const relojCarga = useRef(null)
+  const cargarLuego = useCallback(() => {
+    clearTimeout(relojCarga.current)
+    relojCarga.current = setTimeout(() => cargar(), 350 + Math.random() * 250)
+  }, [cargar])
+  useEffect(() => () => clearTimeout(relojCarga.current), [])
   useEffect(() => onMapa((p) => {
     if (p?.t === 'recargar') { cargar(); return }
     if (p?.mapa == null || p.mapa !== mapaIdRef.current) return
@@ -52,13 +59,13 @@ export function useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad = null
     // Solo la niebla viaja por el canal: las zonas prohibidas no salen de la pantalla del DM
     // La niebla se pone al instante y además se relee: lo que deja a la vista (criaturas, terreno)
     // no viaja por el canal, lo entrega el servidor a cada uno según lo que puede ver
-    else if (p.t === 'capa' && p.capa === 'niebla') { setEstado(e => ({ ...e, niebla: p.datos ?? null })); cargar() }
-    else if (p.t === 'capa') cargar()   // terreno difícil y muros: cada pantalla relee lo suyo
+    else if (p.t === 'capa' && p.capa === 'niebla') { setEstado(e => ({ ...e, niebla: p.datos ?? null })); cargarLuego() }
+    else if (p.t === 'capa') cargarLuego()   // terreno difícil y muros: cada pantalla relee lo suyo
     else if (p.t === 'regla') setRegla(p.a && p.b ? { a: p.a, b: p.b } : null)
     else if (p.t === 'area') setAreaAjena(p.area || null)
     else if (p.t === 'revelacion') setRevelacion(n => n + 1)
     else if (p.t === 'areafx' && p.area) setAreaFx({ area: p.area, tipo: p.tipo || null, id: Date.now() })
-  }), [onMapa, cargar])
+  }), [onMapa, cargar, cargarLuego])
 
   // Lo del DM que queda bajo la niebla no se difunde: a los demás se les dice
   // solo que ese token ya no está a la vista (etapa 7)

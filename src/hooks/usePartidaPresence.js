@@ -6,6 +6,11 @@ import { useEnviosPartida } from './useEnviosPartida'
 
 const DEFAULT_MASTER_MESSAGE = '¡Bienvenido a la partida entrenador!'
 
+const TOPE_LOG = 300   // líneas del registro que se guardan en pantalla (lo mismo que trae la BD al entrar)
+// Envíos que llevan el estado completo: si no salieron, se repiten una vez
+const REPETIBLES = new Set(['party_update', 'iniciativa', 'pokemon_update', 'npc_update', 'invocado_update', 'fight_update', 'counters_update'])
+const REPETIBLES_MAPA = new Set(['recargar', 'token', 'quita', 'capa'])
+
 export function usePartidaPresence(partidaId, userInfo) {
   const [presentes, setPresentes]         = useState([])
   const [log,       setLog]               = useState([])
@@ -124,7 +129,8 @@ export function usePartidaPresence(partidaId, userInfo) {
 
   // Agrega una entrada a la actividad de la partida
   const pushLog = useCallback((text, role = 'master', tipo = null) => {
-    setLog(prev => [...prev, { text, role, tipo, time: new Date().toISOString() }])
+    // (con tope: en una sesión larga el registro crecía sin fin y se repintaba entero con cada línea)
+    setLog(prev => [...prev.slice(-(TOPE_LOG - 1)), { text, role, tipo, time: new Date().toISOString() }])
   }, [])
 
   // Deja el registro tal como llegó de la BD al conectarse. Sin ref que
@@ -163,21 +169,39 @@ export function usePartidaPresence(partidaId, userInfo) {
   useEffect(() => {
     if (!partidaId || !userInfo?.user_id) return
 
+    const relojes = []
+    let firmaPresentes = null
     const channel = supabase.channel(`partida:${partidaId}`, {
-      config: { presence: { key: String(userInfo.user_id) } },
+      // ack: el servidor confirma cada envío, y así se sabe cuándo uno no salió
+      config: { presence: { key: String(userInfo.user_id) }, broadcast: { ack: true } },
     })
+    // Lo que lleva el estado completo (repetirlo no hace daño) se reintenta una vez si no salió:
+    // antes un envío perdido dejaba a los demás con la vida o el turno viejos hasta recargar
+    const crudo = channel.send.bind(channel)
+    channel.send = (m, ...resto) => {
+      const p = Promise.resolve(crudo(m, ...resto)).catch(() => 'error')
+      const repetible = m?.type === 'broadcast' && (REPETIBLES.has(m.event) || (m.event === 'mapa' && REPETIBLES_MAPA.has(m.payload?.t)))
+      if (!repetible) return p
+      return p.then(r => (r === 'ok' ? r : new Promise(res => setTimeout(() => res(Promise.resolve(crudo(m, ...resto)).catch(() => 'error')), 600))))
+    }
     channelRef.current = channel
 
     const addLog = (text, role) =>
-      setLog(prev => [...prev, { text, role, time: new Date().toISOString() }])
-
-    channel
-      .on('presence', { event: 'sync' }, () => {
-        setPresentes(Object.values(channel.presenceState()).flat())
-      })
-      .on('presence', { event: 'join' }, ({ newPresences }) => {
-        newPresences.forEach(p => addLog(`${p.user_name} se unió a la partida`, p.role))
-        // Si soy el master, reenvío el estado actual para los que recién entran
+      setLog(prev => [...prev.slice(-(TOPE_LOG - 1)), { text, role, time: new Date().toISOString() }])
+    // Avisos de «cambió la party»: cada pantalla vuelve a pedirla. Se juntan los que llegan seguidos y cada
+    // pantalla espera un poco distinto, para que no caigan todas a la vez sobre el servidor.
+    let relojParty = null
+    const avisarParty = () => {
+      clearTimeout(relojParty)
+      relojParty = setTimeout(() => setPartyUpdatedAt(Date.now()), 250 + Math.random() * 450)
+    }
+    relojes.push(() => clearTimeout(relojParty))
+    // Al entrar alguien, cada uno le repite lo suyo: se juntan las entradas seguidas (varios celulares que
+    // vuelven a la vez) en un solo reenvío
+    let relojEntrada = null
+    const reenviarAlEntrar = () => {
+      clearTimeout(relojEntrada)
+      relojEntrada = setTimeout(() => {
         if (userInfoRef.current?.role === 'master') {
           channel.send({ type: 'broadcast', event: 'master_message', payload: { text: messageRef.current } })
           if (pokemonListoRef.current) channel.send({ type: 'broadcast', event: 'pokemon_update', payload: { pokemons: pokemonRef.current } })
@@ -193,6 +217,23 @@ export function usePartidaPresence(partidaId, userInfo) {
         if (u?.personaje_id != null) {
           channel.send({ type: 'broadcast', event: 'invocado_update', payload: { personaje_id: u.personaje_id, pokemon_invocado: u.pokemon_invocado ?? null } })
         }
+      }, 300 + Math.random() * 500)
+    }
+    relojes.push(() => clearTimeout(relojEntrada))
+
+    channel
+      .on('presence', { event: 'sync' }, () => {
+        // (si no cambió quién está ni con qué, se deja la lista de antes: no hay nada que repintar)
+        const lista = Object.values(channel.presenceState()).flat()
+        const firma = lista.map(p => `${p.user_id}:${p.user_name ?? ''}:${p.role ?? ''}:${p.personaje_id ?? ''}:${p.pokemon_invocado ?? ''}:${p.avatar_face_url ?? ''}`).sort().join('|')
+        if (firma === firmaPresentes) return
+        firmaPresentes = firma
+        setPresentes(lista)
+      })
+      .on('presence', { event: 'join' }, ({ newPresences }) => {
+        newPresences.forEach(p => addLog(`${p.user_name} se unió a la partida`, p.role))
+        // Cada uno reenvía su estado para los que recién entran (junto, si entran varios seguidos)
+        reenviarAlEntrar()
       })
       .on('presence', { event: 'leave' }, ({ leftPresences }) => {
         leftPresences.forEach(p => addLog(`${p.user_name} salió de la partida`, p.role))
@@ -227,11 +268,13 @@ export function usePartidaPresence(partidaId, userInfo) {
         pushLog(payload.texto, 'master', 'tirada')
       })
       .on('broadcast', { event: 'party_update' }, () => {
-        setPartyUpdatedAt(Date.now())
+        avisarParty()
       })
       .on('broadcast', { event: 'invocado_update' }, ({ payload }) => {
         if (payload?.personaje_id != null) {
-          setInvocados(prev => ({ ...prev, [String(payload.personaje_id)]: payload.pokemon_invocado ?? null }))
+          const k = String(payload.personaje_id), v = payload.pokemon_invocado ?? null
+          // (sin cambio no se toca: cada entrada a la sala repite el de todos)
+          setInvocados(prev => (k in prev && prev[k] === v ? prev : { ...prev, [k]: v }))
         }
       })
       .on('broadcast', { event: 'background_update' }, ({ payload }) => {
@@ -357,7 +400,7 @@ export function usePartidaPresence(partidaId, userInfo) {
       window.removeEventListener('offline', alCaer)
       window.removeEventListener('online', alVolver)
       document.removeEventListener('visibilitychange', alCambiarVista)
-      subscribedRef.current = false; supabase.removeChannel(channel); channelRef.current = null
+      relojes.forEach(f => f()); subscribedRef.current = false; supabase.removeChannel(channel); channelRef.current = null
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a propósito: corre al montar o solo con lo listado; añadir el resto lo repetiría en cada render
   }, [partidaId])

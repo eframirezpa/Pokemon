@@ -26,7 +26,26 @@ function sesionCaducada() {
   window.location.replace('/')
 }
 
+// Lecturas iguales que salen a la vez (dos partes de la pantalla pidiendo la party por el mismo aviso) comparten
+// una sola petición: con diez personas en la sala, cada cambio de vida disparaba varias idénticas por pantalla.
+const enVuelo = new Map()
+
 export function apiFetch(path, options = {}) {
+  const esLectura = (!options.method || options.method === 'GET') && !options.body && !options.signal && !options.headers
+  if (!esLectura) return pedir(path, options)
+  const clave = `${localStorage.getItem('auth_token') || ''}|${leerIdioma()}|${path}`
+  let p = enVuelo.get(clave)
+  if (!p) {
+    p = pedir(path, options)
+    enVuelo.set(clave, p)
+    const soltar = () => { if (enVuelo.get(clave) === p) enVuelo.delete(clave) }
+    p.then(soltar, soltar)
+  }
+  // Cada quien lee su copia del cuerpo
+  return p.then(res => res.clone())
+}
+
+function pedir(path, options = {}) {
   const token      = localStorage.getItem('auth_token')
   const isFormData = options.body instanceof FormData
   const headers    = {

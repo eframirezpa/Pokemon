@@ -419,7 +419,7 @@ export default function VistaMapa({ areaFx = null, mapa, fichas, seleccion = nul
     const xs = casillas.map(c => c.col), ys = casillas.map(c => c.fila)
     const ancho = Math.max(...xs) - Math.min(...xs) + 1, alto = Math.max(...ys) - Math.min(...ys) + 1
     // Cuántos: más cuanto más área (en pantallas chicas, algo menos: cada tiro es un lienzo)
-    const tope = Math.min(window.innerWidth, window.innerHeight) < 600 ? 10 : 16
+    const tope = Math.min(window.innerWidth, window.innerHeight) < 600 ? 8 : 16
     const n = Math.min(casillas.length, Math.max(6, Math.min(tope, Math.round(2 + 2 * Math.sqrt(casillas.length)))))
     // Por toda el área, no solo donde hay alguien: el área se parte en sectores y cae uno en cada uno
     const g = Math.ceil(Math.sqrt(n)), x0 = Math.min(...xs), y0 = Math.min(...ys)
@@ -439,7 +439,7 @@ export default function VistaMapa({ areaFx = null, mapa, fichas, seleccion = nul
       const aPantalla = (p) => ({ x: caja.left + vista.x + p.x * vista.k, y: caja.top + vista.y + p.y * vista.k })
       const lado = area.origen.lado || 1, e0 = esquinaDeCelda(mapa, area.origen.col, area.origen.fila)
       const desde = aPantalla({ x: e0.x + medio * lado, y: e0.y + medio * lado })
-      const nuevos = blancos.map((b, i) => { const h = aPantalla(b); return { id: `${areaFx.id}-${i}`, tipo, x: desde.x, y: desde.y, dx: h.x - desde.x, dy: h.y - desde.y, retraso: i * 110 } })
+      const nuevos = blancos.map((b, i) => { const h = aPantalla(b); return { id: `${areaFx.id}-${i}`, tipo, x: desde.x, y: desde.y, dx: h.x - desde.x, dy: h.y - desde.y, retraso: i * 110, ligero: true } })
       setTiros(l => [...l, ...nuevos])
       sonar(tipo === 'Fire' ? 'fuego' : 'golpe')
       relojes.push(setTimeout(() => sonar('golpe'), 110 * n + 300))

@@ -49,7 +49,8 @@ export default function TipoFx({ fx, onFin }) {
     const cv = lienzo.current, ctx = cv?.getContext('2d'), est = ESTILO[fx.tipo]
     if (!ctx || !est) { alFin.current?.(); return }
     const W = window.innerWidth, H = window.innerHeight
-    const dpr = W * H > 1.1e6 ? 1 : Math.min(window.devicePixelRatio || 1, 2)
+    // (en ráfaga van varios lienzos a la vez: `ligero` los deja a resolución 1)
+    const dpr = fx.ligero || W * H > 1.1e6 ? 1 : Math.min(window.devicePixelRatio || 1, 2)
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr)
     const M = { nucleo: mancha(est.nucleo), cuerpo: mancha(est.cuerpo), vaho: mancha(est.vaho) }
     const tipo = fx.tipo

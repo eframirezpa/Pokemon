@@ -6,6 +6,8 @@ import { CARAS, parseNotacion, resolver, detalle, tiradaPlana, notacion as armar
 
 const CONTENEDOR_ID = 'dados-3d'
 const VISIBLE_MS = 2600 // lo que quedan los dados y el resultado en pantalla
+const ENTRE_TIRADAS_MS = 700 // lo mínimo que se ve una tirada antes de que entre la siguiente
+const ESPERA_3D_MS = 9000 // si los dados 3D no avisan que cayeron (celular ahogado), no se queda colgado
 
 /**
  * Tirador de dados de la partida. Los dados 3D (@3d-dice/dice-box, sobre
@@ -24,6 +26,10 @@ export default function DadosProvider({ children, nombre, puedeOcultar = false, 
   const cajaRef = useRef(null)     // instancia de DiceBox, o false si no se pudo cargar
   const cargaRef = useRef(null)    // promesa de carga en curso
   const ocultarRef = useRef(null)
+  // Una tirada a la vez. Antes, dos seguidas (una salvación que llega mientras cae el daño, un doble toque)
+  // compartían la caja: la segunda borraba los dados de la primera, esa se quedaba sin valores y caía en
+  // números al azar — el dado mostraba una cosa y el chat otra.
+  const colaRef = useRef(Promise.resolve())
   const [tirando, setTirando] = useState(false)
   const [resultado, setResultado] = useState(null) // { etiqueta, r, oculta }
   const [bandeja, setBandeja] = useState(false)
@@ -73,9 +79,19 @@ export default function DadosProvider({ children, nombre, puedeOcultar = false, 
       let valores
       if (caja) {
         caja.clear()
-        const dados = await caja.roll(`${cantidad}d${n.caras}`)
+        let reloj
+        const dados = await Promise.race([
+          Promise.resolve(caja.roll(`${cantidad}d${n.caras}`)).catch(() => null),
+          new Promise(res => { reloj = setTimeout(() => res(null), ESPERA_3D_MS) }),
+        ])
+        clearTimeout(reloj)
         valores = (Array.isArray(dados) ? dados : []).map(d => Number(d.value)).filter(Number.isFinite)
-        if (valores.length !== cantidad) valores = tiradaPlana(cantidad, n.caras)
+        if (valores.length !== cantidad) {
+          // Los 3D no entregaron lo pedido: vale la tirada sin animación, y se quitan los dados de la
+          // pantalla para que no muestren caras que no son las que cuentan
+          valores = tiradaPlana(cantidad, n.caras)
+          try { caja.clear() } catch { /* la caja ya no está */ }
+        }
       } else {
         valores = tiradaPlana(cantidad, n.caras)
       }
@@ -88,6 +104,11 @@ export default function DadosProvider({ children, nombre, puedeOcultar = false, 
       return r
     }
 
+    // A la cola: empieza cuando la anterior ya entregó su resultado (y se alcanzó a ver)
+    const anterior = colaRef.current
+    let soltar
+    colaRef.current = new Promise(res => { soltar = res })
+    await anterior
     setTirando(true)
     try {
       let r = await lanzar(etiqueta)
@@ -112,6 +133,7 @@ export default function DadosProvider({ children, nombre, puedeOcultar = false, 
       return r
     } finally {
       setTirando(false)
+      setTimeout(soltar, ENTRE_TIRADAS_MS)
     }
   }, [cargarCaja, nombre, onTirada])
 
