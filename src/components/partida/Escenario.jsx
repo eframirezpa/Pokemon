@@ -126,7 +126,7 @@ function Npc({ n, lado, efectos, ronda, golpeado }) {
       <div className="relative grid place-items-center" style={{ width: px, height: px }}>
         <span className="fig-plataforma" aria-hidden />
         {oculto ? (
-          <div className="fig-sprite rounded-full bg-relleno grid place-items-center" style={{ width: px * 0.85, height: px * 0.85 }}><Silueta uid={n.uid} /></div>
+          <div className="fig-sprite rounded-full bg-relleno grid place-items-center" style={{ width: px * 0.85, height: px * 0.85 }}><Silueta uid={n.uid} npc /></div>
         ) : (
           <img src={`/avatars/${n.avatar}`} alt={n.name} draggable={false} width={px} height={px}
             className="fig-sprite object-cover rounded-full bg-relleno" onError={e => { e.currentTarget.style.opacity = '0.2' }} />

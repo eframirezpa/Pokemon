@@ -1,20 +1,175 @@
 // El mapa con su cuadrícula y sus tokens. Se mueve con zoom y arrastre; un
 // token propio se arrastra a otra casilla, o se toca y luego se toca el
 // destino (que es como se juega en el celular).
-import { useRef, useState } from 'react'
-import { anclaDePunto, celdaDePunto, esquinaDeCelda, ocupante, rectDeCeldas, seSolapan } from '../../lib/mapa'
-import { claveCampo, clavePersonaje, clavePokemon } from '../../lib/efectos'
+import { useEffect, useRef, useState } from 'react'
+import { anclaDePunto, casillasDeArea, celdaDePunto, dimensiones, esquinaDeCelda, ocupante, rectDeCeldas, seSolapan } from '../../lib/mapa'
+import { claveCampo, clavePersonaje, clavePokemon, rondasRestantes } from '../../lib/efectos'
+import { alMarcarMapa, MARCA_DE_TIPO } from '../../lib/marcasMapa'
+import { sinMovimiento } from '../../lib/preferencias'
+import { sonar } from '../../lib/sonidos'
+import RafagaArea from './RafagaArea'
+import NumerosFlotantes from '../NumerosFlotantes'
+import { Hourglass } from 'lucide-react'
 import { useVistaMapa } from './useVistaMapa'
 import { CapaCasillas, CapaIconos, Cuadricula, Figuras, Regla, RetratoFicha } from './piezas'
-import { urlImagen } from './utiles'
+import { TERRENOS_EXTRA, urlImagen } from './utiles'
 
 const UMBRAL = 6
+const MANTENER_MS = 500
+const DURA_QUEMADURA = 9000
+
+// Azar repetible a partir de la semilla de la marca: cada una sale distinta, pero no cambia al repintarse
+const azarDe = (semilla) => { let x = (semilla * 9301 + 49297) % 233280; return () => { x = (x * 9301 + 49297) % 233280; return x / 233280 } }
+const puntosDe = (semilla, n, radio = 30) => {
+  const r = azarDe(semilla)
+  return Array.from({ length: n }, () => { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * radio; return { x: 50 + Math.cos(a) * d, y: 50 + Math.sin(a) * d, t: r() } })
+}
+
+/**
+ * Lo que un ataque deja unos segundos en el terreno, según su tipo (lib/marcasMapa.js): quemadura, hielo, charco,
+ * matas de hierba, veneno, chamusquina eléctrica, grietas o cascotes. Solo se ve: no cambia el terreno. Se va sola.
+ * Sin degradados: las manchas llevan el borde deshecho por ruido y fundido con un desenfoque.
+ */
+function Marca({ id, tipo, x, y, r, semilla }) {
+  const f = `url(#${id}f)`
+  const manchas = (capas) => <g filter={f}>{capas.map(([radio, color, op], i) => <circle key={i} cx="50" cy="50" r={radio} fill={color} fillOpacity={op} />)}</g>
+  let dibujo = null
+  if (tipo === 'fuego') {
+    dibujo = (
+      <g filter={f}>
+        <circle cx="50" cy="50" r="42" fill="#24120A" fillOpacity=".5" />
+        <circle cx="50" cy="50" r="33" fill="#150A05" fillOpacity=".72" />
+        <circle cx="50" cy="50" r="22" fill="#070403" fillOpacity=".88" />
+        <g className="mapa-brasas">
+          <circle cx="50" cy="50" r="17" fill="#FF6A1A" fillOpacity=".55" />
+          <path d="M28 52l10-6 7 7 9-8 8 6 10-3M43 28l4 11-6 8M63 68l-5-9 7-6" fill="none" stroke="#FFC766" strokeWidth="2.2" strokeLinecap="round" />
+        </g>
+      </g>
+    )
+  } else if (tipo === 'runa') {
+    // Psíquico: una runa dentro de un círculo, del color de las esferas del ataque (TYPE_COLORS.Psychic)
+    dibujo = (
+      <>
+        {manchas([[40, '#F85888', 0.16], [28, '#F85888', 0.14]])}
+        <g className="mapa-brasas" fill="none" stroke="#F85888" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="50" cy="50" r="38" strokeWidth="2.6" />
+          <circle cx="50" cy="50" r="32.5" strokeWidth="1" strokeOpacity=".75" />
+          {/* Muescas entre los dos círculos */}
+          {Array.from({ length: 12 }, (_, i) => { const a = (i * Math.PI) / 6, c = Math.cos(a), s = Math.sin(a); return <path key={i} d={`M${50 + c * 33.5} ${50 + s * 33.5}L${50 + c * 37} ${50 + s * 37}`} strokeWidth="1.4" /> })}
+          {/* La runa: un ojo en un rombo, con su asta */}
+          <path d="M50 24L68 50L50 76L32 50Z" strokeWidth="2.4" />
+          <path d="M38 50q12-12 24 0q-12 12-24 0Z" strokeWidth="2" />
+          <path d="M50 24v-4M50 76v4M32 50h-4M68 50h4" strokeWidth="2" />
+        </g>
+        <circle cx="50" cy="50" r="3.4" fill="#FFD3E0" />
+        <g fill="none" stroke="#FFD3E0" strokeOpacity=".7" strokeLinecap="round">
+          <circle cx="50" cy="50" r="38" strokeWidth=".8" />
+          <path d="M50 24L68 50L50 76L32 50Z" strokeWidth=".8" />
+        </g>
+      </>
+    )
+  } else if (tipo === 'hielo') {
+    // Piso congelado: placa clara con vetas y cristales
+    dibujo = (
+      <>
+        {manchas([[42, '#9FD8F5', 0.4], [33, '#C9ECFC', 0.55], [22, '#F2FBFF', 0.6]])}
+        <g fill="none" stroke="#FFFFFF" strokeOpacity=".85" strokeWidth="1.6" strokeLinecap="round">
+          <path d="M50 26v48M29 38l42 24M29 62l42-24" />
+          <path d="M50 34l-5-5M50 34l5-5M50 66l-5 5M50 66l5 5M36 42l-7 1M36 42l-2-7M64 58l7-1M64 58l2 7M36 58l-7-1M36 58l-2 7M64 42l7 1M64 42l2-7" strokeWidth="1.2" />
+        </g>
+        {puntosDe(semilla, 6, 34).map((q, i) => <path key={i} d={`M${q.x} ${q.y - 3}l1.2 1.8 1.8 1.2-1.8 1.2-1.2 1.8-1.2-1.8-1.8-1.2 1.8-1.2z`} fill="#FFFFFF" fillOpacity=".9" />)}
+      </>
+    )
+  } else if (tipo === 'agua') {
+    // Charco: agua oscura con brillos y ondas
+    dibujo = (
+      <>
+        {manchas([[41, '#1B4F8F', 0.34], [32, '#2E7BD6', 0.42], [20, '#5AA9F0', 0.4]])}
+        <g fill="none" stroke="#E3F4FF" strokeLinecap="round">
+          <ellipse cx="50" cy="52" rx="24" ry="15" strokeOpacity=".45" strokeWidth="1.2" />
+          <ellipse cx="50" cy="52" rx="13" ry="8" strokeOpacity=".6" strokeWidth="1.2" />
+          <path d="M34 40q6-5 13-3M58 66q7 1 11-4" strokeOpacity=".85" strokeWidth="1.8" />
+        </g>
+        {puntosDe(semilla, 5, 40).map((q, i) => <circle key={i} cx={q.x} cy={q.y} r={1.6 + q.t * 2} fill="#3F8FE0" fillOpacity=".55" />)}
+      </>
+    )
+  } else if (tipo === 'hierba') {
+    // Maticas: una sombra verde y varias matas con alguna flor
+    dibujo = (
+      <>
+        {manchas([[38, '#1E4D1A', 0.3], [26, '#2F6B26', 0.3]])}
+        {puntosDe(semilla, 11, 32).map((q, i) => (
+          <g key={i} fill="none" strokeLinecap="round" strokeWidth="2">
+            <path d={`M${q.x} ${q.y}q-4-7-2-13M${q.x} ${q.y}q0-9 1-15M${q.x} ${q.y}q4-6 6-11`} stroke={q.t > 0.5 ? '#6BCB4B' : '#3E9E3A'} />
+            <path d={`M${q.x} ${q.y}q-6-3-8-8M${q.x} ${q.y}q6-2 9-7`} stroke="#2E7D32" strokeWidth="1.6" />
+            {q.t > 0.72 && <circle cx={q.x + 1} cy={q.y - 16} r="2.2" fill={q.t > 0.86 ? '#FFE066' : '#FF9BD2'} stroke="none" />}
+          </g>
+        ))}
+      </>
+    )
+  } else if (tipo === 'veneno') {
+    // Charco tóxico con burbujas
+    dibujo = (
+      <>
+        {manchas([[40, '#3B1052', 0.4], [30, '#7B1FA2', 0.5], [18, '#B455D6', 0.45]])}
+        {puntosDe(semilla, 7, 26).map((q, i) => <circle key={i} cx={q.x} cy={q.y} r={2 + q.t * 3} fill="#D9A6F0" fillOpacity=".5" stroke="#F1DAFB" strokeOpacity=".8" strokeWidth=".8" />)}
+      </>
+    )
+  } else if (tipo === 'rayo') {
+    // Chamusquina con chispas que se apagan
+    dibujo = (
+      <>
+        {manchas([[36, '#2A2412', 0.35], [24, '#16130A', 0.6]])}
+        <g className="mapa-brasas" fill="none" stroke="#FFE45C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M50 50l-9-7 3-5-10-8M50 50l11-4-2-7 9-6M50 50l-4 10 6 3-5 11M50 50l12 6-1 6 9 5M50 50l-13 5 1 5-9 5" />
+          <circle cx="50" cy="50" r="6" fill="#FFF7C2" stroke="none" />
+        </g>
+      </>
+    )
+  } else if (tipo === 'tierra') {
+    // Suelo agrietado
+    dibujo = (
+      <>
+        {manchas([[38, '#3A2613', 0.3]])}
+        <g fill="none" stroke="#1F1309" strokeOpacity=".85" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M50 50l-8-10-9-3-6-9M50 50l12-7 4-10 9-4M50 50l3 12-6 9 2 10M50 50l14 5 7 9 9 2M50 50l-14 4-5 9-10 3" strokeWidth="2.6" />
+          <path d="M42 40l-2-9M62 43l8 3M53 62l8 5M36 54l-3-6M64 55l2-8" strokeWidth="1.4" />
+        </g>
+      </>
+    )
+  } else if (tipo === 'roca') {
+    // Cascotes
+    dibujo = (
+      <>
+        {manchas([[36, '#2B2622', 0.3]])}
+        {puntosDe(semilla, 10, 30).map((q, i) => {
+          const t = 3 + q.t * 5
+          return <path key={i} d={`M${q.x - t} ${q.y + t * 0.5}l${t * 0.5}-${t}l${t}-${t * 0.2}l${t * 0.7} ${t * 0.9}l-${t * 0.6} ${t * 0.7}z`} fill={q.t > 0.5 ? '#9A8F84' : '#6F655C'} stroke="#2B2622" strokeWidth=".8" />
+        })}
+      </>
+    )
+  }
+  if (!dibujo) return null
+  return (
+    <svg aria-hidden className="mapa-quemadura absolute pointer-events-none" viewBox="0 0 100 100"
+      style={{ left: x - r, top: y - r, width: r * 2, height: r * 2, animationDuration: `${DURA_QUEMADURA}ms` }}>
+      <defs>
+        <filter id={`${id}f`} x="-30%" y="-30%" width="160%" height="160%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed={semilla} result="ruido" />
+          <feDisplacementMap in="SourceGraphic" in2="ruido" scale="18" xChannelSelector="R" yChannelSelector="G" />
+          <feGaussianBlur stdDeviation="2.2" />
+        </filter>
+      </defs>
+      {dibujo}
+    </svg>
+  )
+}
 
 // La clave con la que el resto de la sala nombra a cada figura (lib/efectos.js):
 // por ella se miden en pantalla el origen y el destino de un ataque
 const figDe = (f) => (f.tipo === 'campo' ? claveCampo(f.ref) : f.tipo === 'pokemon' ? clavePokemon(f.ref) : clavePersonaje(f.ref))
 
-function Token({ ficha, cal, k, pin = false, seleccionado, arrastrando, punto, golpeado, tamNombre, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onDoubleClick }) {
+function Token({ ficha, cal, k, efectos = null, ronda = null, pin = false, seleccionado, arrastrando, punto, golpeado, tamNombre, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onDoubleClick }) {
   // Una criatura grande ocupa de verdad sus casillas: 2×2, 3×3 o 4×4
   const lado = cal.celda * ficha.lado
   const pos = arrastrando && punto
@@ -30,6 +185,29 @@ function Token({ ficha, cal, k, pin = false, seleccionado, arrastrando, punto, g
         transition: arrastrando ? 'none' : 'left 180ms ease-out, top 180ms ease-out',
       }}>
       <RetratoFicha ficha={ficha} resaltado={seleccionado} golpeado={golpeado} />
+      {/* La vida que pierde o gana, flotando sobre la ficha (del mismo tamaño en pantalla a cualquier zoom).
+          De lo del DM, al jugador solo una flecha: no delata cuánto fue. */}
+      {ficha.vida && (
+        <span className="absolute left-1/2 top-0 pointer-events-none" style={{ width: 0, height: 0, transform: `scale(${1 / k})`, zIndex: 40 }}>
+          <span className="absolute block" style={{ left: -60, top: -34, width: 120, height: 70 }}>
+            <NumerosFlotantes valor={ficha.vida.hp} mostrarNumero={ficha.tipo !== 'campo' || !!ficha.mia} />
+          </span>
+        </span>
+      )}
+      {/* Tiene encima algo con duración (Fire Spin, Growl…): el reloj y las rondas que le quedan al que menos. Se lee al abrir la ficha. */}
+      {efectos?.length > 0 && (() => {
+        const quedan = efectos.map(e => rondasRestantes(e, ronda)).filter(r => r != null)
+        return (
+          <span aria-hidden className="absolute grid place-items-center rounded-full pointer-events-none leading-none font-black text-[#E9D5FF]"
+            style={{ left: '3%', top: '52%', minWidth: '34cqw', height: '34cqw', padding: '0 5cqw', transform: 'translate(-50%, -50%)', fontSize: '19cqw',
+              background: 'rgba(58,42,85,.95)', boxShadow: '0 0 0 2.5cqw #B45CE6' }}>
+            <span className="inline-flex items-center" style={{ gap: '2cqw' }}>
+              <Hourglass style={{ width: '18cqw', height: '18cqw' }} strokeWidth={2.8} />
+              {quedan.length > 0 && Math.min(...quedan)}
+            </span>
+          </span>
+        )
+      })()}
       {/* El pin de «este es tuyo»: mide lo mismo en pantalla a cualquier zoom */}
       {pin && (
         <svg aria-hidden viewBox="0 0 24 30" className="mapa-pin absolute left-1/2 bottom-full pointer-events-none"
@@ -58,13 +236,14 @@ function Token({ ficha, cal, k, pin = false, seleccionado, arrastrando, punto, g
  *   reglasDe    → (ficha) => null (libre) o { veto(col, fila) → texto si no puede ponerse ahí, alcance → bits de las
  *                 casillas a las que llega este turno (se iluminan mientras se mueve) }
  *   regla       → { a, b } casillas: la medida que se está tomando, para todas las pantallas
+ *   terrenos    → { agua, peligro, cobertura, abismo }: bits de cada terreno especial (los ven todos)
  *   muroTenue   → los muros casi no se ven (jugador y espectador), salvo los de `reglas.muroCerca`
  *   sinCasillas → jugador y espectador: sin cuadrícula y con las zonas difuminadas, para que no se cuenten casillas
  *   revelando   → el mapa entra con el empujón de la revelación (Revelacion.jsx)
  *   herramienta → el DM pinta en vez de mover: { tipo: 'rect', color, onRect(rect) } o
  *                 { tipo: 'regla', onRegla({ a, b } | null) }. Con Mayús el arrastre mueve el mapa.
  */
-export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion = () => {}, onMover = () => {}, onOcupada, onVer = null, cuadricula = true, golpeados = null, tamNombre = 11, niebla, velo = 'total', zonas = null, reglasDe = null, regla = null, herramienta = null, pinPropias = false, area = null, onApuntar = null, dificil = null, muro = null, muroTenue = false, sinCasillas = false, revelando = false, figuras = null, children, controles }) {
+export default function VistaMapa({ areaFx = null, mapa, fichas, seleccion = null, onSeleccion = () => {}, onMover = () => {}, onOcupada, onVer = null, cuadricula = true, golpeados = null, tamNombre = 11, niebla, velo = 'total', zonas = null, reglasDe = null, regla = null, herramienta = null, pinPropias = false, area = null, onApuntar = null, dificil = null, muro = null, terrenos = null, muroTenue = false, sinCasillas = false, revelando = false, figuras = null, efectosPorClave = null, ronda = null, onMantener = null, children, controles }) {
   const [sobre, setSobre] = useState(null)       // esquina a la que iría lo que se mueve
   const [arrastre, setArrastre] = useState(null) // { clave, punto } mientras se arrastra un token
   const inicio = useRef(null)
@@ -119,14 +298,25 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
     if (!ficha.mia || (elegida && elegida.clave !== ficha.clave)) return
     e.stopPropagation()   // que no empiece a arrastrarse el mapa
     try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* puntero ya soltado */ }
-    inicio.current = { id: e.pointerId, clave: ficha.clave, x: e.clientX, y: e.clientY, movido: false }
+    const i = { id: e.pointerId, clave: ficha.clave, x: e.clientX, y: e.clientY, movido: false, largo: false, reloj: null }
+    inicio.current = i
+    // Dejarlo presionado sin moverlo (medio segundo): `onMantener` (el jugador abre su panel de combate)
+    if (onMantener) i.reloj = setTimeout(() => {
+      if (inicio.current !== i || i.movido) return
+      i.largo = true
+      setArrastre(null); setSobre(null)
+      onSeleccion(null)
+      onMantener(ficha)
+    }, MANTENER_MS)
   }
   const alMover = (e) => {
     const i = inicio.current
     if (!i || i.id !== e.pointerId) return
     e.stopPropagation()
+    if (i.largo) return
     if (!i.movido && Math.hypot(e.clientX - i.x, e.clientY - i.y) < UMBRAL) return
     i.movido = true
+    clearTimeout(i.reloj)
     const punto = puntoDe(e)
     if (!punto) return
     setArrastre({ clave: i.clave, punto })
@@ -137,8 +327,10 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
     if (!i || i.id !== e.pointerId) return
     e.stopPropagation()
     inicio.current = null
+    clearTimeout(i.reloj)
     setArrastre(null); setSobre(null)
-    if (!cuenta) return
+    // Ya se abrió el panel al dejarlo presionado: soltar no lo elige ni lo mueve
+    if (!cuenta || i.largo) return
     if (i.movido) {
       const p = puntoDe(e)
       if (p) llevar(ficha, p)
@@ -184,7 +376,7 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
         return
       }
       gestosVista.onPointerMove(e)
-      if (onApuntar && e.pointerType === 'mouse' && e.buttons === 0) { const celda = celdaDe(e); if (celda) onApuntar(celda) }
+      if (onApuntar && e.pointerType === 'mouse' && e.buttons === 0) { const celda = celdaDe(e); if (celda) onApuntar(celda, true) }
       if (elegida && e.pointerType === 'mouse' && !arrastre) {
         const p = puntoDe(e)
         setSobre(p ? anclaDePunto(mapa, p.x, p.y, elegida.lado) : null)
@@ -192,6 +384,81 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
     },
     onPointerLeave: () => { if (!arrastre) setSobre(null) },
   }
+
+  // Marcas que dejan los ataques sobre el terreno (lib/marcasMapa.js): se quedan donde estaba el golpeado
+  const [marcas, setMarcas] = useState([])   // [{ id, x, y, r }]
+  const enMapaRef = useRef(enMapa)
+  useEffect(() => { enMapaRef.current = enMapa })
+  useEffect(() => {
+    const relojes = new Set()
+    const baja = alMarcarMapa((m) => {
+      const f = m?.tipo ? enMapaRef.current.find(x => figDe(x) === m.clave) : null
+      if (!f) return
+      const e = esquinaDeCelda(mapa, f.token.col, f.token.fila), medio = (mapa.celda * f.lado) / 2
+      const marca = { tipo: m.tipo, id: `quema${Date.now()}${Math.random().toString(36).slice(2, 6)}`, x: e.x + medio, y: e.y + medio, r: medio * 3.2, semilla: Math.floor(Math.random() * 90) + 1 }
+      setMarcas(l => [...l.slice(-7), marca])
+      const t = setTimeout(() => { relojes.delete(t); setMarcas(l => l.filter(x => x.id !== marca.id)) }, DURA_QUEMADURA)
+      relojes.add(t)
+    })
+    return () => { baja(); relojes.forEach(clearTimeout) }
+  }, [mapa])
+
+  // Remate de un ataque de área (useMapaSala › rematarArea): tiros repartidos por el área —más cuanto más grande—
+  // y, al caer, la marca del tipo del tamaño del área.
+  const [tiros, setTiros] = useState([])
+  const vRef = useRef(v)
+  useEffect(() => { vRef.current = v })
+  const idFx = areaFx?.id
+  useEffect(() => {
+    if (!areaFx) return
+    const { area, tipo } = areaFx, { cols, filas } = dimensiones(mapa)
+    const casillas = casillasDeArea({ ...area, cols, filas })
+    if (!casillas.length) return
+    const medio = mapa.celda / 2
+    const centroDe = (c) => { const e = esquinaDeCelda(mapa, c.col, c.fila); return { x: e.x + medio, y: e.y + medio } }
+    const xs = casillas.map(c => c.col), ys = casillas.map(c => c.fila)
+    const ancho = Math.max(...xs) - Math.min(...xs) + 1, alto = Math.max(...ys) - Math.min(...ys) + 1
+    // Cuántos: más cuanto más área (en pantallas chicas, algo menos: cada tiro es un lienzo)
+    const tope = Math.min(window.innerWidth, window.innerHeight) < 600 ? 10 : 16
+    const n = Math.min(casillas.length, Math.max(6, Math.min(tope, Math.round(2 + 2 * Math.sqrt(casillas.length)))))
+    // Por toda el área, no solo donde hay alguien: el área se parte en sectores y cae uno en cada uno
+    const g = Math.ceil(Math.sqrt(n)), x0 = Math.min(...xs), y0 = Math.min(...ys)
+    const sectores = new Map()
+    for (const c of [...casillas].sort(() => Math.random() - 0.5)) {
+      const k = `${Math.min(g - 1, Math.floor(((c.col - x0) * g) / ancho))},${Math.min(g - 1, Math.floor(((c.fila - y0) * g) / alto))}`
+      if (!sectores.has(k)) sectores.set(k, [])
+      sectores.get(k).push(c)
+    }
+    const barajadas = []
+    for (let vuelta = 0; barajadas.length < casillas.length; vuelta++) for (const lista of sectores.values()) if (lista[vuelta]) barajadas.push(lista[vuelta])
+    // (los sectores también se barajan: que no barra de un lado a otro)
+    const blancos = barajadas.slice(0, n).sort(() => Math.random() - 0.5).map(centroDe)
+    const relojes = []
+    const vista = vRef.current, caja = ref.current?.getBoundingClientRect()
+    if (vista && caja && !sinMovimiento()) {
+      const aPantalla = (p) => ({ x: caja.left + vista.x + p.x * vista.k, y: caja.top + vista.y + p.y * vista.k })
+      const lado = area.origen.lado || 1, e0 = esquinaDeCelda(mapa, area.origen.col, area.origen.fila)
+      const desde = aPantalla({ x: e0.x + medio * lado, y: e0.y + medio * lado })
+      const nuevos = blancos.map((b, i) => { const h = aPantalla(b); return { id: `${areaFx.id}-${i}`, tipo, x: desde.x, y: desde.y, dx: h.x - desde.x, dy: h.y - desde.y, retraso: i * 110 } })
+      setTiros(l => [...l, ...nuevos])
+      sonar(tipo === 'Fire' ? 'fuego' : 'golpe')
+      relojes.push(setTimeout(() => sonar('golpe'), 110 * n + 300))
+    }
+    const deja = MARCA_DE_TIPO[tipo]
+    if (deja) {
+      relojes.push(setTimeout(() => {
+        const nueva = (p, r, i) => ({ tipo: deja, id: `area${areaFx.id}m${i}`, x: p.x, y: p.y, r, semilla: Math.floor(Math.random() * 90) + 1 })
+        // Redonda o cuadrada: una sola, del tamaño del área. Cono o línea: varias a lo largo.
+        const marcasArea = area.forma === 'cono' || area.forma === 'linea'
+          ? barajadas.slice(0, Math.min(6, Math.max(2, Math.round(casillas.length / 4)))).map((c, i) => nueva(centroDe(c), mapa.celda * 2.4, i))
+          : [nueva({ x: esquinaDeCelda(mapa, Math.min(...xs), 0).x + (ancho * mapa.celda) / 2, y: esquinaDeCelda(mapa, 0, Math.min(...ys)).y + (alto * mapa.celda) / 2 }, (Math.max(ancho, alto) * mapa.celda) / 2 * 1.5, 0)]
+        setMarcas(l => [...l.slice(-7), ...marcasArea])
+        relojes.push(setTimeout(() => setMarcas(l => l.filter(x => !marcasArea.some(m => m.id === x.id))), DURA_QUEMADURA + 3000))
+      }, sinMovimiento() ? 0 : 700))
+    }
+    return () => relojes.forEach(clearTimeout)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- una vez por remate
+  }, [idFx])
 
   const quienMueve = arrastre ? fichas.find(f => f.clave === arrastre.clave) : elegida
   // Las reglas de quien se está moviendo: hasta dónde llega y dónde no puede ponerse
@@ -216,6 +483,13 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
             {/* Terreno difícil: cuesta el doble; lo ven todos */}
             {dificil && <CapaCasillas cal={mapa} bits={dificil} rgba={[160, 110, 40, sinCasillas ? 150 : 110]} suave={sinCasillas} />}
             {dificil && <CapaIconos cal={mapa} bits={dificil} dibujo="rocas" suelto={sinCasillas} />}
+            {/* Agua, peligro, cobertura y abismo */}
+            {terrenos && TERRENOS_EXTRA.map(t => terrenos[t.clave] && (
+              <div key={t.clave} className="absolute left-0 top-0 pointer-events-none" style={{ width: mapa.ancho, height: mapa.alto }}>
+                <CapaCasillas cal={mapa} bits={terrenos[t.clave]} rgba={sinCasillas ? [t.rgba[0], t.rgba[1], t.rgba[2], Math.min(255, t.rgba[3] + 40)] : t.rgba} suave={sinCasillas} />
+                <CapaIconos cal={mapa} bits={terrenos[t.clave]} dibujo={t.clave} suelto={sinCasillas} />
+              </div>
+            ))}
             {/* Muros: no se pasa ni se ve a través */}
             {/* Al jugador casi no se le notan (5 %): salen enteros solo los que caen en lo que puede moverse ahora */}
             {muro && (
@@ -229,6 +503,8 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
             {/* Lo que el DM pintó: debajo de la niebla, que lo tapa */}
             <Figuras cal={mapa} figuras={figuras} k={k} />
             {zonas && <CapaCasillas cal={mapa} bits={zonas} rgba={[255, 69, 58, 105]} />}
+            {/* Lo que quemó un ataque de fuego: se queda unos segundos en el terreno */}
+            {marcas.map(m => <Marca key={m.id} id={m.id} tipo={m.tipo} x={m.x} y={m.y} r={m.r} semilla={m.semilla} />)}
             {/* La niebla va debajo de los tokens: el propio se ve aunque esté en lo tapado */}
             {niebla !== undefined && <CapaCasillas cal={mapa} bits={niebla} vacias borde suave={sinCasillas} rgba={velo === 'total' ? [8, 8, 11, 255] : [8, 8, 11, 150]} />}
             {/* Hasta dónde llega este turno quien se está moviendo */}
@@ -254,7 +530,7 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
                 }} />
             )}
             {enMapa.map(f => (
-              <Token key={f.clave} ficha={f} cal={mapa} k={k} tamNombre={tamNombre} pin={pinPropias && f.mia} golpeado={!!golpeados?.has(figDe(f))}
+              <Token key={f.clave} ficha={f} cal={mapa} k={k} tamNombre={tamNombre} pin={pinPropias && f.mia} efectos={efectosPorClave?.[figDe(f)] || null} ronda={ronda} golpeado={!!golpeados?.has(figDe(f))}
                 seleccionado={seleccion === f.clave} arrastrando={arrastre?.clave === f.clave} punto={arrastre?.punto}
                 onPointerDown={alPulsar(f)} onPointerMove={alMover} onPointerUp={alSoltar(f, true)} onPointerCancel={alSoltar(f, false)}
                 // Doble clic: cualquiera en grande, también lo propio (que con un toque se elige para mover)
@@ -266,6 +542,7 @@ export default function VistaMapa({ mapa, fichas, seleccion = null, onSeleccion 
       </div>
       {controles?.({ zoom, verTodo })}
       {children}
+      <RafagaArea tiros={tiros} onFin={(id) => setTiros(l => l.filter(t => t.id !== id))} />
     </div>
   )
 }

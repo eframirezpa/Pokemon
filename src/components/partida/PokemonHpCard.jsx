@@ -221,7 +221,7 @@ export function NpcHpCard({ n, plegada = false, onPlegar = null }) {
       <span className="relative shrink-0">
         {hidden ? (
           <div className="w-16 h-16 rounded-full shrink-0 bg-relleno flex items-center justify-center">
-            <Silueta uid={n.uid} />
+            <Silueta uid={n.uid} npc />
           </div>
         ) : (
           <img src={`/avatars/${n.avatar}`} alt={n.name} draggable={false}

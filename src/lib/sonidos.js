@@ -148,6 +148,13 @@ const SONIDOS = {
   },
   // Cambio de ronda: gong breve
   ronda: (c, s) => { nota(c, s, { tipo: 'sine', f: LA4 / 2, dur: 0.9, vol: 0.22, ataque: 0.005 }); nota(c, s, { tipo: 'sine', f: LA4 * 1.5, dur: 0.5, vol: 0.06 }) },
+  // Ataque de fuego: el soplido de la bola, el estallido y el crepitar
+  fuego: (c, s) => {
+    soplo(c, s, { dur: 0.5, vol: 0.22, frecuencia: 900, tipo: 'bandpass' })
+    soplo(c, s, { t: 0.46, dur: 0.7, vol: 0.5, frecuencia: 420 })
+    nota(c, s, { tipo: 'sine', f: 120, f2: 40, t: 0.46, dur: 0.5, vol: 0.4 })
+    for (let i = 0; i < 14; i++) soplo(c, s, { t: 0.55 + i * 0.085 + (i % 3) * 0.02, dur: 0.035, vol: 0.1 + (i % 4) * 0.03, frecuencia: 2400 + (i % 5) * 500, tipo: 'highpass' })
+  },
   // Mensaje nuevo del DM: dos notas discretas
   mensaje: (c, s) => { nota(c, s, { f: RE5, dur: 0.12, vol: 0.12 }); nota(c, s, { f: LA4 * 2, t: 0.1, dur: 0.2, vol: 0.12 }) },
 }

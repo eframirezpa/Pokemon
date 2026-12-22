@@ -82,11 +82,23 @@ export const direccionHacia = (origen, celda) => {
  * `casillas` = su tamaño en casillas. radio: todo lo que queda a esa distancia;
  * linea: del ancho de la huella, hacia `dir`; cono: se abre hacia `dir` (tan
  * ancho como lejos llega). La huella propia nunca cuenta.
+ * punto: no sale del origen, cae en la casilla `dir` = { col, fila } (`cuadro`: un cuadrado en vez de un círculo).
  * @returns [{ col, fila }]
  */
-export const casillasDeArea = ({ forma, casillas, origen, dir = null, cols, filas }) => {
+export const casillasDeArea = ({ forma, casillas, origen, dir = null, cuadro = false, cols, filas }) => {
   const lado = origen.lado || 1, n = Math.max(0, Math.floor(casillas))
   const out = []
+  // Cae en un punto (`dir` = { col, fila }, la casilla elegida): esa casilla y lo que queda a `n` de ella
+  if (forma === 'punto') {
+    if (!dir || dir.col == null) return out
+    const p = { col: dir.col, fila: dir.fila, lado: 1 }
+    for (let f = Math.max(0, p.fila - n); f <= Math.min(filas - 1, p.fila + n); f++) {
+      for (let c = Math.max(0, p.col - n); c <= Math.min(cols - 1, p.col + n); c++) {
+        if (cuadro || casillasEntre(p, { col: c, fila: f }) <= n) out.push({ col: c, fila: f })
+      }
+    }
+    return out
+  }
   if (!n || (forma !== 'radio' && !dir)) return out
   const cx = origen.col + lado / 2, cy = origen.fila + lado / 2
   const norma = dir ? Math.hypot(dir.dx, dir.dy) : 1
@@ -330,6 +342,8 @@ export const alcance = ({ cols, filas, desde, max, paso, costo = null, diag = 0,
 
 // Modos de moverse que no pisan el suelo: el terreno difícil no les cuesta
 export const MODOS_AEREOS = ['flying', 'hover']
+// …y los que cruzan el agua sin que les cueste (nadando, o por encima)
+export const MODOS_AGUA = ['swimming', ...MODOS_AEREOS]
 const pies = (v) => { const n = typeof v === 'number' ? v : parseInt(String(v ?? '').replace(/[^0-9]/g, ''), 10); return Number.isFinite(n) && n > 0 ? n : 0 }
 
 /**

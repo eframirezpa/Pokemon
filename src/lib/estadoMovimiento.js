@@ -3,7 +3,8 @@ import i18next from 'i18next'
 // ataque del DM para ponerle el estado al objetivo cuando falla la salvación
 // o recibe el golpe.
 //
-//   estadoDeMovimiento(move) → null | { estado, auto: true } | { estado, auto: false, motivo }
+//   estadoDeMovimiento(move) → null | { estado, auto: true, rondas? } | { estado, auto: false, motivo }
+//   (rondas: 'NdM' cuando el texto dice cuánto dura, p. ej. «flinches for 1d4 rounds»: se tira al ponerlo)
 //
 // - auto: la frase es directa ("must make a CON save … or become paralyzed",
 //   "On a hit, they become confused"): se aplica solo.
@@ -64,7 +65,19 @@ export const estadoDeMovimiento = (move) => {
     return { estado: hallados[0].estado, auto: false, motivo: i18next.t('reglas:estadoMovimiento.variosEstados', { estados: hallados.map(h => h.estado).join(', ') }) }
   }
   const { estado, frase } = hallados[0]
+  // Retroceso con duración escrita («flinches for 1d4 rounds»): se aplica solo y dura lo que salga en el dado
+  const dura = estado === 'retroceso' ? /\bfor (\d+d\d+) rounds\b/i.exec(frase) : null
+  if (dura && !CONDICIONES.some(([re, clave]) => clave !== 'rondasTiradas' && re.test(frase))) return { estado, auto: true, rondas: dura[1].toLowerCase() }
   const cond = CONDICIONES.find(([re]) => re.test(frase))
   if (cond) return { estado, auto: false, motivo: i18next.t(`reglas:estadoMovimiento.condicion.${cond[1]}`) }
   return { estado, auto: true }
+}
+
+/** Tira la duración escrita de un estado ('1d4' → 1..4). Sin ella, null */
+export const tirarRondas = (rondas, azar = Math.random) => {
+  const m = /^(\d+)d(\d+)$/.exec(String(rondas || ''))
+  if (!m) return null
+  let total = 0
+  for (let i = 0; i < Number(m[1]); i++) total += 1 + Math.floor(azar() * Number(m[2]))
+  return total
 }

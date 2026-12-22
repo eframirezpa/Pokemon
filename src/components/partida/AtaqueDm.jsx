@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import AvisoVarios from './AvisoVarios'
 import i18next from 'i18next'
 import { Crosshair, Megaphone, Shield, Check, X as Equis } from 'lucide-react'
 import { apiFetch } from '../../api'
@@ -12,9 +13,9 @@ import { effectivenessByNames } from '../../lib/typeEffect'
 import { statModPokemon } from '../../lib/trainerStats'
 import { useObjetivosDm } from '../../hooks/useObjetivosDm'
 import ListaObjetivosDm from './ListaObjetivosDm'
-import { apuntarArea, enAreaApuntada, esObjetivoDe, leerAlcance, rangoDe, vetoDeAlcance } from '../../lib/alcance'
+import { apuntarArea, desventajaDeCobertura, enAreaApuntada, esObjetivoDe, leerAlcance, objetivosDeMovimiento, rangoDe, vetoDeAlcance, rematarArea } from '../../lib/alcance'
 import { clavesEstados, cambiarEstados, desventajaAtaque, desventajaSalvacion, danoMenorDeDos, alternarEstado, esVolatil, enGracia, estadosInmunes, etiquetaEstado, leerEstados, ESTADOS } from '../../lib/estados'
-import { estadoDeMovimiento } from '../../lib/estadoMovimiento'
+import { estadoDeMovimiento, tirarRondas } from '../../lib/estadoMovimiento'
 import { ajusteDanoClima } from '../../lib/clima'
 import { detalleDm } from '../../lib/desglose'
 import { rondasDeDuracion, clavePokemon, clavePersonaje, claveCampo } from '../../lib/efectos'
@@ -35,7 +36,7 @@ const nuevoIdSalvacion = () => `${Date.now()}-${Math.random().toString(36).slice
  *   atacante: entrada del campo (PartidaRoom): { master_pokemon_id, name, hidden, sprite, talla, type1, type2, level }
  *   move:     el movimiento completo (de /master/pokemon/:id)
  */
-export default function AtaqueDm({ partidaId, atacante, move, presentes = [], invocados = {}, onAnunciar, onAplicado, onCerrar,
+export default function AtaqueDm({ partidaId, atacante, move, presentes = [], invocados = {}, onAnunciar, onAplicado, onCerrar: alCerrar,
                                    sendSalvacionPedida = null, salvacionResultado = null, restarVida = true,
                                    clima = null, ponerEfecto = null, onDeshacer = null, combate = true, oportunidad = null }) {
   const [paso, setPaso] = useState('objetivo')   // objetivo · formula · salvacion · dano · listo
@@ -49,12 +50,15 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   // Movimiento de área con el mapa puesto: primero se apunta en el tablero (lo ven todos) y de ahí sale a quién cubre
   const [areaDm, setAreaDm] = useState(null)       // { cubiertos: [claves], nombres }
   const [apuntando, setApuntando] = useState(false)
+  // Movimiento de área: al cerrar, si llegó a usarse, la ráfaga por toda el área (aunque no cubriera a nadie)
+  const usado = useRef(false)
+  const onCerrar = () => { if (areaDm && usado.current) rematarArea(move.move_type); alCerrar?.() }
   const apuntado = useRef(false)
   useEffect(() => {
     if (apuntado.current) return
     apuntado.current = true
     if (oportunidad) return
-    const espera = apuntarArea({ campo: atacante.uid }, leerAlcance(rangoDe(move)), move.move_name)
+    const espera = apuntarArea({ campo: atacante.uid }, objetivosDeMovimiento(move), move.move_name)
     if (!espera) return
     setApuntando(true)
     espera.then(r => { if (!r) return onCerrar(); setAreaDm(r); setApuntando(false) })
@@ -73,6 +77,24 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   })) : []
   const prof = Number(datosAtacante?.pokemon_proficient) || 2
   const stab = aplicaStab(move.move_type, [atacante.type1, atacante.type2].filter(Boolean)) ? (Number(datosAtacante?.personaje_pokemon_stab) || 0) : 0
+
+  // Movimiento a varios objetivos (lib/alcance.js): se resuelven uno por uno, cada cual con su tirada y su daño.
+  // Al acabar con uno se vuelve a la lista, hasta que no quede a quién o el DM la cierre.
+  const multi = oportunidad ? null : objetivosDeMovimiento(move)
+  const claveObjetivo = (o) => `${o.tipo}:${o.id_personaje_pokemon ?? o.id_personaje}`
+  const [resueltos, setResueltos] = useState([])   // claves de los ya atacados
+  const [avisado, setAvisado] = useState(false)
+  const yaResuelto = (o) => multi?.tipo === 'area' && resueltos.includes(claveObjetivo(o))
+  const terminar = () => {
+    if (!multi || !objetivo) return onCerrar()
+    const hechos = [...resueltos, claveObjetivo(objetivo)]
+    const quedan = multi.tipo === 'varios' ? hechos.length < multi.max
+      : objetivos.some(o => !hechos.includes(claveObjetivo(o)) && (!areaDm || enAreaApuntada(o, areaDm.cubiertos)))
+    if (!quedan) return onCerrar()
+    setResueltos(hechos)
+    setObjetivo(null); setTirada(null); setSalvacion(null); setIdSalvacion(null); setSalvEstado(false)
+    setPaso('objetivo')
+  }
 
   // AC, tipos y salvaciones del objetivo elegido: de su ficha (useObjetivosDm)
   const elegir = async (o) => {
@@ -106,15 +128,15 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   const desgloseRef = useRef({})
   const sacarDetalle = () => { const d = detalleDm(desgloseRef.current); desgloseRef.current = {}; return d || null }
 
-  const anunciar = (texto, extra = {}) => onAnunciar?.(texto, {
-    pokemonName: atacante.name, moveName: move.move_name, type: move.move_type, hidden: !!atacante.hidden,
+  const anunciar = (texto, extra = {}) => { usado.current = true; return onAnunciar?.(texto, {
+    pokemonName: atacante.name, moveName: move.move_name, type: move.move_type, hidden: !!atacante.hidden, enArea: !!areaDm,
     sprite: atacante.sprite, talla: atacante.talla, objetivo: contra,
     // De quién a quién va (animación con dirección en la sala de los jugadores)
     origenClave: claveCampo(atacante.uid),
     objetivoClave: objetivo ? (objetivo.tipo === 'trainer' ? clavePersonaje(objetivo.id_personaje) : clavePokemon(objetivo.id_personaje_pokemon)) : null,
     relacion: extra.dano > 0 ? relacion : null,
     ...extra,
-  }, sacarDetalle())
+  }, sacarDetalle()) }
 
   // ── Estado que causa el movimiento (lib/estadoMovimiento.js) ──
   // Directo: al acertar (solo ataque) o al fallar la salvación (solo salvación).
@@ -141,13 +163,15 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
     const nvActual = leerEstados(objetivo.estados).find(x => !esVolatil(x.clave))
     if (!esVolatil(estadoMov.estado) && nvActual) return i18next.t('sala:AtaqueDm.yaEstaNoPuede', { v: nvActual.label.toLowerCase(), nombreE })
     // Congelado: DC 10 + la proficiencia de quien lo congela
-    const r = cambiarEstados({ claves: cs, meta: objetivo.estadosMeta }, alternarEstado(cs, estadoMov.estado), { dc: 10 + prof, combate })
+    // Retroceso con duración escrita en el movimiento («for 1d4 rounds»): se tira aquí
+    const rondas = tirarRondas(estadoMov.rondas)
+    const r = cambiarEstados({ claves: cs, meta: objetivo.estadosMeta }, alternarEstado(cs, estadoMov.estado), { dc: 10 + prof, combate, rondas })
     const url = objetivo.tipo === 'trainer'
       ? `/personaje/${objetivo.id_personaje}/estados`
       : `/personaje/${objetivo.id_personaje}/pokemon/${objetivo.id_personaje_pokemon}/estados`
     const ok = await apiFetch(url, { method: 'PATCH', body: JSON.stringify({ estados: r.claves, meta: r.meta }) }).then(x => x.ok).catch(() => false)
     if (!ok) return i18next.t('sala:AtaqueDm.noSePudoPoner', { nombreE })
-    return ` · queda ${nombreE} ${e?.icono || ''}${estadoMov.estado === 'congelado' ? i18next.t('sala:AtaqueDm.dcParaLiberarse', { v: 10 + prof }) : ''}`
+    return ` · queda ${nombreE} ${e?.icono || ''}${rondas ? i18next.t('sala:AtaqueDm.duraRondas', { dado: estadoMov.rondas, count: rondas }) : ''}${estadoMov.estado === 'congelado' ? i18next.t('sala:AtaqueDm.dcParaLiberarse', { v: 10 + prof }) : ''}`
   }
   const [salvEstado, setSalvEstado] = useState(false) // pidiendo la salvación del efecto
 
@@ -192,7 +216,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
       { dano, critico: !!tirada?.critico })
     onAplicado?.()
     if (modo === 'salvacion') { pedirSalvacion(tirada.dificultad); setSalvEstado(true); setPaso('salvEstado'); return }
-    onCerrar()
+    terminar()
   }
 
   // Sin daño: solo el estado (o la salvación para él) y la línea del registro
@@ -206,7 +230,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
     recordarEfecto()
     anunciar(`${texto}${estadoTxt}`, extra)
     if (estadoTxt) onAplicado?.()
-    onCerrar()
+    terminar()
   }
 
   // Tras la fórmula: con ataque se compara con la AC; con salvación, el DM marca el resultado
@@ -222,7 +246,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
     }
     if (dificultad != null) { pedirSalvacion(dificultad); setPaso('salvacion'); return }
     anunciar(i18next.t('sala:AtaqueDm.usoContra2', { nombreAtacante, move_name: move.move_name, contra }))
-    onCerrar()
+    terminar()
   }
 
   // La salvación se le pide al jugador dueño del objetivo, con el bono ya
@@ -251,7 +275,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
     const ac = objetivo.ac ?? '—'
     if (!ok) {
       anunciar(`${nombreAtacante} usó ${move.move_name} contra ${contra}: falló${pifia ? ' (¡pifia!)' : ''} (ataque ${ataque} vs AC ${ac})`, { ataque, pifia })
-      onCerrar(); return
+      terminar(); return
     }
     if (!tieneDano(move) || esCuracion(move)) {
       const modo = estadoMov ? (move.move_save_attribute && dificultad != null ? 'salvacion' : 'directo') : null
@@ -279,7 +303,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   if (paso === 'formula' && datosAtacante) {
     return (
       <FormulaAtaqueModal move={move} prof={prof} stats={stats} bonoRuta={{ total: 0, detalle: [] }}
-        desventaja={desventajaAtaque(atacante.estados)}
+        desventaja={desventajaAtaque(atacante.estados) || desventajaDeCobertura(objetivo, leerAlcance(rangoDe(move)))}
         onClose={onCerrar} onAtacar={trasFormula} />
     )
   }
@@ -290,7 +314,8 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
         {...(({ menorDeDos, mayorDeDos, nota }) => ({ menorDeDos, mayorDeDos, notaClima: nota }))(
           ajusteDanoClima({ clima, tipoMove: move.move_type, quemado: danoMenorDeDos(atacante.estados), curacion: esCuracion(move) }))}
         stab={stab} objetivo={contra} relacion={relacion}
-        onOmitir={onCerrar}
+        // «Sin daño»: el ataque igual se lanzó. Sigue con el siguiente objetivo o, si era el último, cierra con su remate
+        onOmitir={() => { usado.current = true; terminar() }}
         onConfirmar={(r) => {
           desgloseRef.current.dano = { total: r.total, desglose: r.desglose }
           const base = danoTrasRelacion(r.total, relacion)
@@ -313,7 +338,7 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
       const estadoTxt = fallo ? await ponerEstado() : i18next.t('sala:AtaqueDm.noLeAfecta')
       anunciar(`${contra} ${fallo ? 'falló' : 'superó'} la salvación de ${atributoSalv} contra ${move.move_name} (DC ${tirada.dificultad})${textoTiradaSalv}${estadoTxt}`)
       if (fallo) onAplicado?.()
-      onCerrar()
+      terminar()
     }
     return (
       <Hoja titulo={i18next.t('sala:AtaqueDm.salvacionPorElEfecto')} z="z-[126]" ancho="sm:max-w-sm" onClose={onCerrar}>
@@ -384,21 +409,34 @@ export default function AtaqueDm({ partidaId, atacante, move, presentes = [], in
   // Mientras apunta el área, la ventana se quita de en medio: se apunta sobre el mapa
   if (apuntando) return null
 
+  // Pega a varios: antes de empezar, el aviso de que habrá una tirada y un daño por cada criatura
+  // Cuántos va a pedir de verdad: los que el DM puede atacar y quedaron dentro del área
+  const enArea = areaDm ? objetivos.filter(o => enAreaApuntada(o, areaDm.cubiertos)).length : null
+  if (multi && !avisado && resueltos.length === 0 && (!areaDm || enArea > 1)) {
+    return <AvisoVarios n={areaDm ? enArea : multi.tipo === 'varios' ? multi.max : null} onSeguir={() => setAvisado(true)} onCancelar={onCerrar} />
+  }
+
   // Paso 1: a quién ataca
   return (
     <Hoja z="z-[126]" ancho="sm:max-w-md" onClose={onCerrar}
       titulo={<span className="flex items-center gap-2"><Crosshair size={18} className="text-tinte" /> {move.move_name}</span>}>
-      <p className="text-[13px] text-texto-2 -mt-1 mb-3">{atacante.name}{atacante.hidden ? i18next.t('sala:AtaqueDm.oculto') : ''} {' '}{i18next.t('sala:AtaqueDm.aQuienAtaca')}</p>
+      <p className="text-[13px] text-texto-2 -mt-1 mb-3">{atacante.name}{atacante.hidden ? i18next.t('sala:AtaqueDm.oculto') : ''} {' '}{i18next.t('sala:AtaqueDm.aQuienAtaca')}{resueltos.length > 0 && <b className="text-tinte"> · {i18next.t('sala:AtaqueDm.otroObjetivo', { n: resueltos.length + 1 })}</b>}</p>
       <ListaObjetivosDm objetivos={objetivos} listo={listo} deshabilitado={cargando || !datosAtacante} onElegir={elegir}
         veto={o => (oportunidad ? (esObjetivoDe(o, oportunidad) ? null : i18next.t('sala:AtaqueDm.soloQuienSeAleja')) : null)
+          || (yaResuelto(o) ? i18next.t('sala:AtaqueDm.yaAtacado') : null)
           || (areaDm && !enAreaApuntada(o, areaDm.cubiertos) ? i18next.t('sala:AtaqueDm.fueraDelArea') : null)
-          || (oportunidad ? null : vetoDeAlcance({ campo: atacante.uid }, o, leerAlcance(rangoDe(move))))} />
+          // Apuntada en el mapa, el área ya dice a quién cubre: la distancia al atacante no cuenta
+          || (oportunidad || areaDm ? null : vetoDeAlcance({ campo: atacante.uid }, o, leerAlcance(rangoDe(move))))} />
       {areaDm && <p className="mt-2 text-[12px] font-semibold text-tinte">{areaDm.nombres.length ? i18next.t('sala:AtaqueDm.areaCubre', { nombres: areaDm.nombres.join(', ') }) : i18next.t('sala:AtaqueDm.areaNadie')}</p>}
       <div className="mt-3 flex items-center justify-between gap-2">
         <span className="flex items-center gap-1 text-[12px] text-texto-2"><Shield size={12} /> {' '}{i18next.t('sala:AtaqueDm.laAcSeLee')}</span>
-        <Boton variante="tintado" tamano="sm" onClick={() => { anunciar(i18next.t('sala:AtaqueDm.haUsadoElMovimiento', { nombreAtacante, move_name: move.move_name }), { objetivo: null }); onCerrar() }}>
-          <Megaphone size={14} /> {' '}{i18next.t('sala:AtaqueDm.soloAnunciar')}
-        </Boton>
+        {resueltos.length > 0
+          ? <Boton variante="tintado" tamano="sm" onClick={onCerrar}><Check size={14} /> {' '}{i18next.t('sala:AtaqueDm.terminar')}</Boton>
+          : (
+            <Boton variante="tintado" tamano="sm" onClick={() => { anunciar(i18next.t('sala:AtaqueDm.haUsadoElMovimiento', { nombreAtacante, move_name: move.move_name }), { objetivo: null }); onCerrar() }}>
+              <Megaphone size={14} /> {' '}{i18next.t('sala:AtaqueDm.soloAnunciar')}
+            </Boton>
+          )}
       </div>
       {cargando && <p className="mt-2 flex items-center gap-1.5 text-[12px] text-texto-2"><Check size={12} /> {' '}{i18next.t('sala:AtaqueDm.leyendoSuFicha')}</p>}
     </Hoja>

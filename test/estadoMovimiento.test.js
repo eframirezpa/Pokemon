@@ -22,3 +22,13 @@ test('a mano: dependen de algo más', () => {
 test('sin estado', () => {
   assert.strictEqual(estadoDeMovimiento(m('Tackle', 'Make a melee attack, doing 1d6 + MOVE damage.')), null)
 })
+
+test('Retroceso con duración escrita: se aplica solo y dura lo que diga el dado', async () => {
+  const { tirarRondas } = await import('../src/lib/estadoMovimiento.js')
+  const r = estadoDeMovimiento({ move_name: 'Eerie Impulse', move_description: 'Creatures in range must make a CON save. Any creature that fails flinches for 1d4 rounds.' })
+  assert.deepStrictEqual(r, { estado: 'retroceso', auto: true, rondas: '1d4' })
+  assert.strictEqual(estadoDeMovimiento({ move_name: 'Fake Out', move_description: 'Make a melee attack on a creature, causing the target to flinch.' }).rondas, undefined)
+  assert.strictEqual(tirarRondas('1d4', () => 0.99), 4)
+  assert.strictEqual(tirarRondas('1d4', () => 0), 1)
+  assert.strictEqual(tirarRondas(undefined), null)
+})

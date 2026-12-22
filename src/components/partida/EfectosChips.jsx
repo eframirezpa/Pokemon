@@ -4,6 +4,7 @@ import { Hourglass, X } from 'lucide-react'
 import Hoja from '../ui/Hoja'
 import Boton from '../ui/Boton'
 import { textoRestante, rondasRestantes } from '../../lib/efectos'
+import { txt } from '../../lib/txt'
 
 /**
  * Efectos con duración sobre alguien (recordatorios): "⏳ Growl · 9". Al
@@ -20,7 +21,8 @@ export default function EfectosChips({ efectos = [], ronda = null, onQuitar = nu
   const sel = abierto != null ? efectos.find(e => e.id_efecto === abierto) : null
   return (
     <>
-      <div className={`flex flex-wrap justify-center gap-1 ${className}`}>
+      {/* Por encima de los iconos de combate que tenga al lado: es lo que hay que poder leer y tocar */}
+      <div className={`relative z-30 flex flex-wrap justify-center gap-1 ${className}`}>
         {efectos.map(e => {
           const r = rondasRestantes(e, ronda)
           return (
@@ -53,7 +55,8 @@ export default function EfectosChips({ efectos = [], ronda = null, onQuitar = nu
             {textoRestante(sel, ronda) ? <> · <b className="text-tinte">{textoRestante(sel, ronda)}</b></> : null}
           </p>
           {sel.efecto_descripcion
-            ? <p className="mt-3 text-[14px] leading-relaxed whitespace-pre-line">{sel.efecto_descripcion}</p>
+            // El de un movimiento, en el idioma de quien lo lee (la API trae su traducción en `movimiento.tr`)
+            ? <p className="mt-3 text-[14px] leading-relaxed whitespace-pre-line">{txt(sel.movimiento, 'move_description') ?? sel.efecto_descripcion}</p>
             : <p className="mt-3 text-[14px] text-texto-2">{i18next.t('sala:EfectosChips.sinDescripcion')}</p>}
           <p className="mt-3 text-[12px] text-texto-2">
             {i18next.t('sala:EfectosChips.esUnRecordatorioLa')}

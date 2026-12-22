@@ -412,8 +412,18 @@ export default function TrainerPartida() {
     return p
   }
 
-  const returnPokemon = () => {
-    if (pokemonInvocado != null) persistEnJuego(pokemonInvocado, false)
+  // Con mapa, el servidor no deja regresar (ni relevar) a un Pokémon que está lejos de su entrenador
+  const [avisoPokebola, setAvisoPokebola] = useState(null)
+  useEffect(() => {
+    if (!avisoPokebola) return
+    const t = setTimeout(() => setAvisoPokebola(null), 4500)
+    return () => clearTimeout(t)
+  }, [avisoPokebola])
+  const returnPokemon = async () => {
+    if (pokemonInvocado != null) {
+      const r = await persistEnJuego(pokemonInvocado, false)
+      if (r?.error) { setAvisoPokebola(r.error); return }
+    }
     setPokemonInvocado(null); setInvocadoSprite(null); setInvocadoTalla(null)
     setOpenControl(null); setPokeData(null)
     notifyParty()
@@ -437,7 +447,7 @@ export default function TrainerPartida() {
   // El ataque de oportunidad va con la reacción, que se gasta al aceptarlo
   const casillasGastadas = objetivoDirecto?.oportunidad ? '' : casillasMapa
   const quitarEstado = (destino, clave) => guardarEstados(destino, clavesEstados(destino === 'trainer' ? charEstados : pokeEstados).filter(c => c !== clave))
-  const jugador = { atacarA, objetivoDirecto, bloqueoAtaque, casillasGastadas, setCasillasMapa, quitarEstado, setBloqueoAtaque, setMapaALaVista, id, user, personajeId, pokemonInvocado, partidaApiRef, nombrePj, charEstados, charEstadosMeta, pokeEstados, pokeEstadosMeta, pokeData, invocadoSprite, clima, isEditable, isInspirado, turnoDelPokemon, openTrainerControl, openPokemonControl, refreshRenames, setShowBelt, setShowChar, setShowEquip, setShowMochila, setShowPC, setShowPokedex, setShowInspiradoInfo, setEstadosPopup, setAvisoEditar, setPokedexListo }
+  const jugador = { atacarA, objetivoDirecto, bloqueoAtaque, casillasGastadas, setCasillasMapa, quitarEstado, setBloqueoAtaque, setMapaALaVista, id, user, personajeId, pokemonInvocado, partidaApiRef, nombrePj, charEstados, charEstadosMeta, pokeEstados, pokeEstadosMeta, pokeData, invocadoSprite, clima, isEditable, isInspirado, turnoDelPokemon, openTrainerControl, openPokemonControl, returnPokemon, refreshRenames, setShowBelt, setShowChar, setShowEquip, setShowMochila, setShowPC, setShowPokedex, setShowInspiradoInfo, setEstadosPopup, setAvisoEditar, setPokedexListo }
 
   return (
     <JugadorContext.Provider value={jugador}>
@@ -476,7 +486,12 @@ export default function TrainerPartida() {
         <CampoPropio abrirDescanso={abrirDescanso} alternarPartyCampo={alternarPartyCampo} avatarPx={avatarPx} efectosMesa={efectosMesa} escena={escena} exhaustInvocado={exhaustInvocado} exhaustTrainer={exhaustTrainer} sinTop={mapaALaVista && sinTop} hideBottomIcons={hideBottomIcons || (mapaALaVista && sinIconosPropios)} iniciativa={iniciativa} invocadoParty={invocadoParty} invocadoTalla={invocadoTalla} ladoBase={ladoBase} miParty={miParty} miTurno={miTurno} partyOculta={partyOculta} sideBtn={sideBtn} terminarTurno={terminarTurno} terrenoPokemon={terrenoPokemon} terrenoTrainer={terrenoTrainer} turnoBusy={turnoBusy} vidaInvocado={vidaInvocado} />
       </div>
 
-      <VentanasPersonaje alEvolucionar={alEvolucionar} avisoEditar={avisoEditar} avisoTurno={avisoTurno} cargandoPanel={cargandoPanel} enCentro={enCentro} estadosPopup={estadosPopup} guardarEstados={guardarEstados} quitarGracia={quitarGracia} combate={enCombate(iniciativa)} partyVersion={partyVersion} persistEnJuego={persistEnJuego} pokedexListo={pokedexListo} setInvocadoSprite={setInvocadoSprite} setInvocadoTalla={setInvocadoTalla} setPokemonInvocado={setPokemonInvocado} setShowDescanso={setShowDescanso} setShowEdit={setShowEdit} setSummonFx={setSummonFx} showBelt={showBelt} showChar={showChar} showDescanso={showDescanso} showEdit={showEdit} showEquip={showEquip} showInspiradoInfo={showInspiradoInfo} gastarInspiracion={gastarInspiracion} showMochila={showMochila} showPC={showPC} showPokedex={showPokedex} summonFx={summonFx} tiposInvocado={tiposInvocado} trasDescanso={trasDescanso} trasEventoPokemon={trasEventoPokemon} />
+      {avisoPokebola && (
+        <div role="alert" className="fixed left-1/2 top-16 z-[9000] -translate-x-1/2 max-w-[92vw] rounded-xl bg-[#FF453A] px-4 py-2.5 text-center text-[13px] font-semibold text-white shadow-lg">
+          {avisoPokebola}
+        </div>
+      )}
+      <VentanasPersonaje alAvisar={setAvisoPokebola} alEvolucionar={alEvolucionar} avisoEditar={avisoEditar} avisoTurno={avisoTurno} cargandoPanel={cargandoPanel} enCentro={enCentro} estadosPopup={estadosPopup} guardarEstados={guardarEstados} quitarGracia={quitarGracia} combate={enCombate(iniciativa)} partyVersion={partyVersion} persistEnJuego={persistEnJuego} pokedexListo={pokedexListo} setInvocadoSprite={setInvocadoSprite} setInvocadoTalla={setInvocadoTalla} setPokemonInvocado={setPokemonInvocado} setShowDescanso={setShowDescanso} setShowEdit={setShowEdit} setSummonFx={setSummonFx} showBelt={showBelt} showChar={showChar} showDescanso={showDescanso} showEdit={showEdit} showEquip={showEquip} showInspiradoInfo={showInspiradoInfo} gastarInspiracion={gastarInspiracion} showMochila={showMochila} showPC={showPC} showPokedex={showPokedex} summonFx={summonFx} tiposInvocado={tiposInvocado} trasDescanso={trasDescanso} trasEventoPokemon={trasEventoPokemon} />
 
       <PanelesControl ataque={ataque} charData={charData} charNombre={charNombre} charProfs={charProfs} charSkills={charSkills} especialidades={especialidades} heldOpen={heldOpen} persistChar={persistChar} persistPoke={persistPoke} recursos={recursos} recursosFeat={recursosFeat} recursosRasgos={recursosRasgos} recursosTitulo={recursosTitulo} returnPokemon={returnPokemon} setHeldOpen={setHeldOpen} abrirLapizBond={abrirLapizBond} abrirLapizDados={abrirLapizDados} alAprenderTm={alAprenderTm} alCurar={alCurar} closeControl={closeControl} dadoBatalla={dadoBatalla} gastarBond={gastarBond} gastarRecurso={gastarRecurso} guardarRecurso={guardarRecurso} hdPoke={hdPoke} hdTrainer={hdTrainer} openControl={openControl} recursoEdit={recursoEdit} recursoVal={recursoVal} setDadoBatalla={setDadoBatalla} setRecursoEdit={setRecursoEdit} setRecursoVal={setRecursoVal} usarDadoBatalla={usarDadoBatalla} />
     </PartidaRoom>

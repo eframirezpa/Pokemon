@@ -55,7 +55,7 @@ export default function FeatInfoModal({ feat, onClose, theme = 'light' }) {
           {has(feat.feat_benefits) && (
             <div>
               <p className={`font-bold uppercase tracking-widest mb-1 ${t.sectionLabel}`}>{i18next.t('modales:FeatInfoModal.beneficios')}</p>
-              <p className={`leading-relaxed whitespace-pre-line ${t.text}`}>{txt(feat, 'feat_benefits')}</p>
+              <p className={`leading-relaxed whitespace-pre-line ${t.text}`}>{feat.fuente ? txt(feat.fuente, feat.fuente.campo) : txt(feat, 'feat_benefits')}</p>
             </div>
           )}
           {/* Bonos ya entrenados (personaje_feat_bonus + armaduras) — bajo los beneficios */}

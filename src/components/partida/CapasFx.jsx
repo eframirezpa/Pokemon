@@ -1,11 +1,19 @@
+import FuegoFx from './FuegoFx'
+import TipoFx from './TipoFx'
+
 /**
  * Las capas flotantes de las animaciones de la mesa (hooks/useFxSala.js): la
  * bola del ataque con dirección, el letrero junto al objetivo y el rótulo que
  * cruza la pantalla. No capturan clics.
  */
-export default function CapasFx({ proyectil, rotuloGolpe, rotulo }) {
+export default function CapasFx({ proyectil, rotuloGolpe, rotulo, fuego = null, apagarFuego = null }) {
   return (
     <>
+      {/* Ataque de tipo Fuego: llamas en vez de la bola */}
+      {fuego && (fuego.tipo && fuego.tipo !== 'Fire'
+        // Agua, hielo, rayo, hojas, veneno, tierra y roca: cada uno con lo suyo
+        ? <TipoFx key={fuego.id} fx={fuego} onFin={apagarFuego} />
+        : <FuegoFx key={fuego.id} fuego={fuego} onFin={apagarFuego} />)}
       {/* Ataque con dirección: la bola del color del tipo y su estallido */}
       {proyectil && (
         <span key={`${proyectil.id}-${proyectil.fase}`} aria-hidden

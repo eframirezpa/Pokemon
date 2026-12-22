@@ -7,7 +7,7 @@ import Boton from '../ui/Boton'
 import Segmentado from '../ui/Segmentado'
 import BotonDado, { AvisoDesventaja } from '../dados/BotonDado'
 import ListaObjetivosDm from './ListaObjetivosDm'
-import { esObjetivoDe, vetoDeAlcance } from '../../lib/alcance'
+import { desventajaDeCobertura, esObjetivoDe, vetoDeAlcance } from '../../lib/alcance'
 import { useObjetivosDm } from '../../hooks/useObjetivosDm'
 import { useAutoConfirmar } from '../../hooks/useAutoConfirmar'
 import { fichaDeDetalle, fichaEfectiva, signo } from '../../lib/npcFicha'
@@ -172,7 +172,7 @@ export default function AtaqueNpc({ partidaId, npc, accionInicial = null, detall
 
   if (paso === 'tirada' && accion && objetivo && calc) {
     return <TiradaAtaque key={`${accion.titulo}-${objetivo.clave}`} accion={accion} calc={calc} contra={contra} objetivo={objetivo}
-      desventaja={desvAtaque} onAtras={() => setPaso('objetivo')} onCerrar={onCerrar}
+      desventaja={desvAtaque || (accion.ataque?.alcance !== 'melee' ? desventajaDeCobertura(objetivo, { tipo: 'distancia' }) : null)} onAtras={() => setPaso('objetivo')} onCerrar={onCerrar}
       onTirar={(t) => {
         desgloseRef.current = { ataque: { total: t.total, desglose: t.desglose } }
         setTirada(t)

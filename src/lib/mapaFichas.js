@@ -6,7 +6,7 @@
 import { claveToken, ladoDeTalla, huellaEnCapa } from './mapa.js'
 import { clavesEstados } from './estados.js'
 import { colorJugador } from './actorTurno.js'
-import { siluetaDe } from './siluetas.js'
+import { siluetaDe, SILUETA_NPC } from './siluetas.js'
 
 // Borde de lo del DM: claro, para que se distinga sobre cualquier mapa (los
 // jugadores llevan cada uno su color)
@@ -121,7 +121,7 @@ export function fichasDelMapa({
     const incognito = !!n.hidden && !isMaster
     sumar({
       tipo: 'campo', ref: Number(n.uid), nombre: incognito ? '???' : n.name,
-      imagen: incognito ? siluetaDe(n.uid) : n.avatar ? `/avatars/${n.avatar}` : null, forma: incognito ? 'silueta' : 'retrato',
+      imagen: incognito ? SILUETA_NPC : n.avatar ? `/avatars/${n.avatar}` : null, forma: incognito ? 'silueta' : 'retrato',
       color: COLOR_DM, mia: isMaster, oculta: !!n.hidden,
       vida: incognito ? null : vidaDe(n.hp_current, n.hp_max), especie: 'persona', dato: n,
       estadosTexto: incognito ? null : n.estados, enTurno: turnoDm,

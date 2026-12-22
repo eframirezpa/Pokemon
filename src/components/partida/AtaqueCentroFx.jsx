@@ -2,8 +2,6 @@
 // estallido del movimiento, con su crítico o su pifia. Salió de CentroSala
 // para que también lo pinte la pantalla del espectador del mapa.
 import i18next from 'i18next'
-import { Sparkles } from 'lucide-react'
-import { TYPE_ICONS } from '../../lib/iconosAtaque'
 import { TYPE_COLORS } from '../../lib/partidaShared'
 import { siluetaDe } from '../../lib/siluetas'
 import { ladoTalla } from '../../lib/tallas'
@@ -14,7 +12,6 @@ import ArmaAtaqueFx from './ArmaAtaqueFx'
 /** `attackFx` es el ataque difundido (hooks/usePantallaSala.js); `className` pone la capa (z-…) */
 export default function AtaqueCentroFx({ attackFx, className = 'z-20' }) {
   if (!attackFx) return null
-  const FxIcon = TYPE_ICONS[attackFx.type] ?? Sparkles
   const color  = TYPE_COLORS[attackFx.type]?.bg ?? '#888'
   // Oculto: los jugadores ven una silueta genérica, que no delata la especie
   const sombra = attackFx.hidden
@@ -49,11 +46,6 @@ export default function AtaqueCentroFx({ attackFx, className = 'z-20' }) {
       {!attackFx.pifia && (
       <div className={`flex flex-col items-center gap-3 ${attackFx.sprite
         ? 'absolute inset-0 justify-center animate-attack-burst-tras-salto' : 'animate-attack-burst'}`}>
-        <div className="relative flex items-center justify-center">
-          <span className="absolute w-24 h-24 rounded-full animate-ping opacity-60"
-            style={{ backgroundColor: color }} />
-          <FxIcon size={56} className="relative text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]" />
-        </div>
         <span className="px-4 py-1.5 rounded-full text-white font-black text-lg shadow-xl"
           style={{ backgroundColor: color }}>
           {attackFx.moveName}

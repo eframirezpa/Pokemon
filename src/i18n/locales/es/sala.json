@@ -517,7 +517,12 @@
     "soloQuienSeAleja": "Ataque de oportunidad: solo a quien se aleja",
     "oportunidad": "Ataque de oportunidad",
     "oportunidadContra": "{{atacante}} contra {{objetivo}}: solo cuerpo a cuerpo",
-    "sinMelee": "No tiene movimientos cuerpo a cuerpo"
+    "sinMelee": "No tiene movimientos cuerpo a cuerpo",
+    "duraRondas_one": " ({{dado}} = {{count}} ronda)",
+    "duraRondas_other": " ({{dado}} = {{count}} rondas)",
+    "yaAtacado": "Ya lo resolviste",
+    "otroObjetivo": "Siguiente objetivo ({{n}})",
+    "terminar": "Terminar"
   },
   "AtaqueNpc": {
     "sinFicha": "sin ficha",
@@ -1211,7 +1216,8 @@
     "elPokemon": "El Pokémon",
     "ppsAGastar": "PPs a gastar",
     "disponibles": "Disponibles {{actual}}/{{maxPP}}",
-    "ppIlimitados": "PP ilimitados"
+    "ppIlimitados": "PP ilimitados",
+    "otroObjetivo": "objetivo {{n}}"
   },
   "VentanasNivel": {
     "noSePudoGuardar": "No se pudo guardar",
@@ -1331,5 +1337,14 @@
     "ronda": "Ronda {{n}}",
     "pidiendo": "Esperando tiradas",
     "pedir": "Pedir iniciativa"
+  },
+  "AvisoVarios": {
+    "titulo": "Ataque a varios objetivos",
+    "texto": "Este ataque afecta a varios seres vivos. Se te pedirá lanzar ataques y daños equivalentes a las criaturas afectadas.",
+    "textoN_one": "Este ataque afecta a {{count}} ser vivo. Se te pedirá lanzar su ataque y su daño.",
+    "textoN_other": "Este ataque afecta a {{count}} seres vivos. Se te pedirá lanzar ataques y daños equivalentes a las criaturas afectadas: {{count}} veces.",
+    "nota": "Los PP y la acción se gastan una sola vez.",
+    "seguir": "Entendido",
+    "cancelar": "Cancelar"
   }
 }

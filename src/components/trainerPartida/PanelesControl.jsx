@@ -17,7 +17,7 @@ import { desgloseAtaque, desgloseDano } from '../../lib/desglose'
 
 export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alAprenderTm, alCurar, ataque, charData, charNombre, charProfs, charSkills, closeControl, dadoBatalla, especialidades, gastarBond, gastarRecurso, guardarRecurso, hdPoke, hdTrainer, heldOpen, openControl, persistChar, persistPoke, recursoEdit, recursoVal, recursos, recursosFeat, recursosRasgos, recursosTitulo, returnPokemon, setDadoBatalla, setHeldOpen, setRecursoEdit, setRecursoVal, usarDadoBatalla }) {
   const { objetivoDirecto, bloqueoAtaque: bloqueoTurno, casillasGastadas = '', id, invocadoSprite, isInspirado, setEstadosPopup, setShowInspiradoInfo, user, charEstados, charEstadosMeta, nombrePj, openPokemonControl, openTrainerControl, partidaApiRef, personajeId, pokeData, pokeEstados, pokeEstadosMeta, pokemonInvocado } = useJugador()
-  const { abrirFormulaAtaque, abrirGestionPP, apuntando, apuntarAtaque, castCooldown, danoPend, efectividades, formulaMove, objetivoMove, ppMove, setObjetivoLanzado, setObjetivoMove } = ataque
+  const { abrirFormulaAtaque, abrirGestionPP, apuntando, apuntarAtaque, avisoVarios, castCooldown, danoPend, efectividades, formulaMove, objetivoMove, ppMove, setObjetivoLanzado, setObjetivoMove } = ataque
   // Con la casilla ya gastada no se ataca: el arma usa la acción; cada movimiento, la de su tiempo
   const gastada = (casilla) => (casilla && casillasGastadas.split(',').includes(casilla) ? i18next.t(`sala:CombatePanel.gastada.${casilla}`) : null)
   const bloqueoAtaque = bloqueoTurno
@@ -227,14 +227,18 @@ export default function PanelesControl({ abrirLapizBond, abrirLapizDados, alApre
           vetoMovimiento={m => gastada(casillaDeTiempo(m.move_time)) || (objetivoDirecto && !objetivoDirecto.oportunidad ? vetoDeAlcance('pokemon', objetivoDirecto, leerAlcance(rangoDe(m))) : null)}
           onCastRequest={(m, o = objetivoDirecto) => {
             // Ataque de área con tablero a la vista: se apunta ahí y de ahí salen los objetivos
-            if (apuntarAtaque(m)) return
-            if (o) { setObjetivoLanzado(o); abrirFormulaAtaque(m); return }
-            setObjetivoMove({ m, objetivos: soloALaVista(partidaApiRef.current?.getObjetivos?.()) })
+            const seguir = () => {
+              if (o) { setObjetivoLanzado(o); abrirFormulaAtaque(m); return }
+              setObjetivoMove({ m, objetivos: soloALaVista(partidaApiRef.current?.getObjetivos?.()) })
+            }
+            // (si pega a varios y no hay tablero, avisa primero y luego sigue)
+            if (apuntarAtaque(m, seguir)) return
+            seguir()
           }}
           getObjetivos={() => soloALaVista(partidaApiRef.current?.getObjetivos?.())}
           // Oculto: sus tipos no se delatan con la marca de efectividad
           // Un paso a la vez: mientras se elige objetivo, fórmula, PP o daño, el panel se esconde
-          oculto={!!(objetivoMove || formulaMove || ppMove || danoPend || apuntando)}
+          oculto={!!(objetivoMove || formulaMove || ppMove || danoPend || apuntando || avisoVarios)}
           onManagePP={abrirGestionPP}
           castDisabled={castCooldown}
           hitDice={hdPoke}

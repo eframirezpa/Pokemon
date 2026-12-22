@@ -79,7 +79,7 @@ export function DetallePath({ path }) {
       )}
       {[2, 5, 9, 15].map(n => {
         const nombre = path[`path_level_${n}_feature_name`]
-        const descr  = path[`path_level_${n}_description`]
+        const descr  = txt(path, `path_level_${n}_description`)
         const bs     = bonos.filter(b => Number(b.level) === n)
         if (!nombre && !descr) return null
         return (

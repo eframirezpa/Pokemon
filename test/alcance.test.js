@@ -137,3 +137,33 @@ test('Struggle cuenta como cuerpo a cuerpo aunque la tabla no le ponga alcance',
   assert.equal(esMelee({ move_name: 'Tackle', move_range: 'Melee' }), true)
   assert.equal(esMelee({ move_name: 'Ember', move_range: '60ft' }), false)
 })
+
+test('a cuántos alcanza un movimiento: áreas que salen de uno, que caen en un punto y «hasta dos criaturas»', async () => {
+  const { objetivosDeMovimiento: f } = await import('../src/lib/alcance.js')
+  const de = (move_range, move_description) => f({ move_range, move_description })
+  assert.deepEqual(de('Self (20ft radius)', ''), { tipo: 'area', forma: 'radio', ft: 20 })
+  assert.deepEqual(de('40ft line', 'Each creature in the line'), { tipo: 'area', forma: 'linea', ft: 40 })
+  // Flame Burst, Draco Meteor: el radio tal cual
+  assert.deepEqual(de('40ft', 'Choose a point in range. Any creature within 5 feet of that point must make a DEX save'), { tipo: 'area', forma: 'punto', ft: 5, alcance: 40 })
+  assert.deepEqual(de('80ft', 'All creatures in a 10-foot-radius circle, centered on a point within range'), { tipo: 'area', forma: 'punto', ft: 10, alcance: 80 })
+  // «circle» es el diámetro; «cube», un cuadrado de ese lado
+  assert.deepEqual(de('100ft', 'strikes down in a 60 foot circle, centered on a point within range'), { tipo: 'area', forma: 'punto', ft: 30, alcance: 100 })
+  assert.deepEqual(de('100ft', 'the size of a 40-foot-cube centered on a point in range'), { tipo: 'area', forma: 'punto', ft: 20, alcance: 100, cuadro: true })
+  assert.deepEqual(de('60ft', 'Make two ranged attacks against up to two creatures in range'), { tipo: 'varios', max: 2 })
+  assert.deepEqual(de('Melee', 'All creatures\nwithin melee range must make a DEX save'), { tipo: 'area', forma: 'radio', ft: 5 })
+  assert.deepEqual(de('50ft', 'damages all creatures within range for 1d8'), { tipo: 'area', forma: 'radio', ft: 50 })
+  // Un punto sin área (Phantom Force) y un ataque normal: un solo objetivo
+  assert.equal(de('80ft', 'reappear at a point in range and make a melee attack'), null)
+  assert.equal(de('60ft', 'Make a ranged attack, doing 2d6'), null)
+  assert.equal(de('Melee', 'Make a melee attack'), null)
+})
+
+test('el área que cae en un punto: la casilla elegida y lo que queda a esa distancia', async () => {
+  const { casillasDeArea } = await import('../src/lib/mapa.js')
+  const base = { forma: 'punto', origen: { col: 0, fila: 0, lado: 1 }, cols: 20, filas: 20 }
+  assert.equal(casillasDeArea({ ...base, casillas: 1, dir: null }).length, 0)
+  assert.equal(casillasDeArea({ ...base, casillas: 1, dir: { col: 10, fila: 10 } }).length, 9)        // 5 ft: 3 × 3
+  assert.equal(casillasDeArea({ ...base, casillas: 1, dir: { col: 0, fila: 0 } }).length, 4)          // en la esquina del mapa
+  assert.equal(casillasDeArea({ ...base, casillas: 2, dir: { col: 10, fila: 10 }, cuadro: true }).length, 25)
+  assert.ok(casillasDeArea({ ...base, casillas: 2, dir: { col: 10, fila: 10 } }).length < 25)         // el círculo recorta las esquinas
+})

@@ -101,3 +101,10 @@
 .mapa-rev-suave .mapa-rev-nombre { background-position: 0 0; }
 @media (prefers-reduced-motion: reduce) { .mapa-revelando { animation: none; } }
 .menos-animaciones .mapa-revelando { animation: none; }
+
+/* ── La marca de un ataque de fuego en el terreno (VistaMapa: Quemadura) ── */
+@keyframes mapa-quemadura { 0% { opacity: 0; transform: scale(.55); } 4% { opacity: 1; transform: none; } 72% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes mapa-brasas { 0% { opacity: 1; } 18% { opacity: .55; } 30% { opacity: .9; } 46% { opacity: .4; } 60% { opacity: .6; } 100% { opacity: 0; } }
+.mapa-quemadura { animation: mapa-quemadura 9s ease-out both; overflow: visible; }
+.mapa-brasas { animation: mapa-brasas 4.5s ease-out both; mix-blend-mode: screen; }
+

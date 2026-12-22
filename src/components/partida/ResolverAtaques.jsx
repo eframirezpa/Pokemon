@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import i18next from 'i18next'
+import { tirarRondas } from '../../lib/estadoMovimiento'
 import { useAutoConfirmar } from '../../hooks/useAutoConfirmar'
 import { ShieldAlert, Swords, Check, X as Equis } from 'lucide-react'
 import { apiFetch } from '../../api'
@@ -112,8 +113,9 @@ export default function ResolverAtaques({ cola, consumir, pokemons, npcs, danoAu
     const nv = leerEstados(ent.estados).find(e => !esVolatil(e.clave))
     if (!esVolatil(em.estado) && nv) return i18next.t('sala:ResolverAtaques.yaEstaNoPuede', { v: nv.label.toLowerCase(), nombreE })
     // Congelado: DC 10 + la proficiencia de quien lo congela
-    onEstado?.(pk ? 'pokemon' : 'npc', ent.uid, alternarEstado(cs, em.estado), { dc: 10 + (Number(a.prof) || 2) })
-    return ` · queda ${nombreE}`
+    const rondas = tirarRondas(em.rondas)
+    onEstado?.(pk ? 'pokemon' : 'npc', ent.uid, alternarEstado(cs, em.estado), { dc: 10 + (Number(a.prof) || 2), rondas })
+    return ` · queda ${nombreE}${rondas ? i18next.t('sala:AtaqueDm.duraRondas', { dado: em.rondas, count: rondas }) : ''}`
   }
 
   // Termina un ataque: resta la vida si acertó, registro, aviso al jugador.

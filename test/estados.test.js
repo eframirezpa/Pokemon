@@ -114,3 +114,9 @@ test('derribado va aparte: se suma sin reemplazar, y no deja periodo de gracia',
   assert.equal(enGracia(r.meta, 'derribado'), false)
   assert.ok(desventajaAtaque(['derribado']))
 })
+
+test('Retroceso dura un turno, o las rondas que traiga el movimiento', async () => {
+  const { cambiarEstados } = await import('../src/lib/estados.js')
+  assert.deepStrictEqual(cambiarEstados({ claves: [], meta: null }, ['retroceso']).meta.retroceso, { restantes: 1 })
+  assert.deepStrictEqual(cambiarEstados({ claves: [], meta: null }, ['retroceso'], { rondas: 3 }).meta.retroceso, { restantes: 3 })
+})

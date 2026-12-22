@@ -1,6 +1,6 @@
 // Acciones de la sala que usa el padre (TrainerPartida) a través de apiRef.
 // Salió de PartidaRoom.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
-import { siluetaDe } from '../lib/siluetas'
+import { siluetaDe, SILUETA_NPC } from '../lib/siluetas'
 import { useEffect } from 'react'
 
 export function useApiSala({
@@ -40,7 +40,7 @@ export function useApiSala({
           nombre: n.hidden ? '???' : n.name, nombreChat: n.hidden ? 'alguien' : n.name,
           // Como en su tarjeta del campo: el avatar es un archivo de /avatars, y
           // oculto no se muestra (silueta genérica, la de su tarjeta)
-          sprite: n.hidden ? siluetaDe(n.uid) : n.avatar ? `/avatars/${n.avatar}` : null,
+          sprite: n.hidden ? SILUETA_NPC : n.avatar ? `/avatars/${n.avatar}` : null,
         })),
       ],
       // Etapa 7: el resultado del ataque va a la pantalla del DM, que lo resuelve

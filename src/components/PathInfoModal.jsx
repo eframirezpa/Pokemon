@@ -90,7 +90,7 @@ export default function PathInfoModal({ path, nivel = 1, otorgados = [], eleccio
 
           {NIVELES.map(n => {
             const nombre = path[`path_level_${n}_feature_name`]
-            const descr  = path[`path_level_${n}_description`]
+            const descr  = txt(path, `path_level_${n}_description`)
             if (!nombre && !descr) return null
             const adquirido = nivel >= n
             const mios = porNivel.get(n) || []

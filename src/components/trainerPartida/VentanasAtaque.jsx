@@ -1,5 +1,6 @@
 // Pasos del ataque del Pokémon (objetivo, fórmula, PP y daño) y la gestión de PP.
 // Salió de TrainerPartida.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
+import AvisoVarios from '../partida/AvisoVarios'
 import { useJugador } from './jugadorContext'
 import i18next from 'i18next'
 import { X, Minus, Plus } from 'lucide-react'
@@ -12,7 +13,7 @@ import PokeballSpinner from '../PokeballSpinner'
 import { esCuracion } from '../../lib/danoMove'
 import DanoMoveModal from '../DanoMoveModal'
 import { ObjetivoModal } from '../ObjetivoSelector'
-import { leerAlcance, rangoDe, vetoDeAlcance } from '../../lib/alcance'
+import { desventajaDeCobertura, leerAlcance, rangoDe, vetoDeAlcance } from '../../lib/alcance'
 
 // Bono de ataque de la ruta para este objetivo: al fijo (Ace Trainer, Type
 // Master…) se le suma el de Ranger nv 9 (Partners) si el Pokémon es el
@@ -29,7 +30,7 @@ const bonoContra = (pokeData, objetivo) => {
 
 export default function VentanasAtaque({ ataque }) {
   const { clima, partidaApiRef, personajeId, pokeData, pokeEstados, pokemonInvocado } = useJugador()
-  const { abrirFormulaAtaque, abrirPP, confirmarGestionPP, confirmarPP, danoPend, formulaMove, gpBusy, gpCur, gpError, gpMax, gpMove, guardarDesglose, lanzar, objetivoLanzado, objetivoMove, ppCantidad, ppError, ppMove, relacionObjetivo, setAtaqueLanzado, setCriticoLanzado, setDanoPend, setDificultadLanzada, setFormulaMove, setGpCur, setGpMax, setGpMove, setObjetivoLanzado, setObjetivoMove, setObjetivosLanzamiento, setPifiaLanzada, setPowerLanzado, setPpCantidad, setPpMove, stabDe, volverAFormula, volverAObjetivo, volverAPP } = ataque
+  const { avisoVarios, setAvisoVarios, abrirFormulaAtaque, abrirPP, confirmarGestionPP, confirmarPP, danoPend, formulaMove, gpBusy, gpCur, gpError, gpMax, gpMove, guardarDesglose, lanzar, objetivoLanzado, objetivoMove, ppCantidad, ppError, ppMove, relacionObjetivo, setAtaqueLanzado, setCriticoLanzado, setDanoPend, setDificultadLanzada, setFormulaMove, setGpCur, setGpMax, setGpMove, setObjetivoLanzado, setObjetivoMove, setObjetivosLanzamiento, setPifiaLanzada, setPowerLanzado, setPpCantidad, setPpMove, stabDe, terminarTanda, volverAFormula, volverAObjetivo, volverAPP } = ataque
   return (
     <>
       {/* Gestión de PP: edita máximo y actual, se persiste solo al confirmar */}
@@ -86,11 +87,11 @@ export default function VentanasAtaque({ ataque }) {
       {formulaMove && (
         <FormulaAtaqueModal
           move={formulaMove}
-          desventaja={desventajaAtaque(pokeEstados)}
+          desventaja={desventajaAtaque(pokeEstados) || desventajaDeCobertura(objetivoLanzado, leerAlcance(rangoDe(formulaMove)))}
           prof={pokeData?.prof}
           stats={pokeData?.stats || []}
           bonoRuta={bonoContra(pokeData, objetivoLanzado)}
-          onClose={() => { setFormulaMove(null); setAtaqueLanzado(null); setDificultadLanzada(null); setCriticoLanzado(false); setPowerLanzado(null); setPifiaLanzada(false); setObjetivosLanzamiento(null); setObjetivoLanzado(null) }}
+          onClose={() => { setFormulaMove(null); setAtaqueLanzado(null); setDificultadLanzada(null); setCriticoLanzado(false); setPowerLanzado(null); setPifiaLanzada(false); setObjetivosLanzamiento(null); setObjetivoLanzado(null); terminarTanda() }}
           onAtras={volverAObjetivo ? () => { const m = formulaMove; setFormulaMove(null); volverAObjetivo(m) } : null}
           onAtacar={(ataque, dificultad, critico, power, pifia, desglose) => {
             guardarDesglose(desglose)
@@ -102,12 +103,19 @@ export default function VentanasAtaque({ ataque }) {
         />
       )}
 
+      {/* Ataque que pega a varios: se avisa antes de empezar */}
+      {avisoVarios && (
+        <AvisoVarios n={avisoVarios.n}
+          onCancelar={() => { setAvisoVarios(null); setObjetivoLanzado(null); terminarTanda() }}
+          onSeguir={() => { const { seguir } = avisoVarios; setAvisoVarios(null); seguir() }} />
+      )}
+
       {/* Objetivo del movimiento: lo primero al lanzar */}
       {objetivoMove && (
-        <ObjetivoModal titulo={`${pokeData?.name || i18next.t('sala:VentanasAtaque.pokemon')} · ${objetivoMove.m.move_name}`}
+        <ObjetivoModal titulo={`${pokeData?.name || i18next.t('sala:VentanasAtaque.pokemon')} · ${objetivoMove.m.move_name}${objetivoMove.numero ? ` · ${i18next.t('sala:VentanasAtaque.otroObjetivo', { n: objetivoMove.numero })}` : ''}`}
           objetivos={objetivoMove.objetivos}
           veto={o => vetoDeAlcance('pokemon', o, leerAlcance(rangoDe(objetivoMove.m)))}
-          onClose={() => { setObjetivoMove(null); setObjetivosLanzamiento(null) }}
+          onClose={() => { setObjetivoMove(null); setObjetivosLanzamiento(null); terminarTanda() }}
           onElegir={o => { const { m, objetivos } = objetivoMove; setObjetivoMove(null); setObjetivosLanzamiento(objetivos); setObjetivoLanzado(o); abrirFormulaAtaque(m) }} />
       )}
 

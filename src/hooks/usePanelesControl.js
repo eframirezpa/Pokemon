@@ -1,5 +1,6 @@
 // Abrir los paneles de combate del entrenador y del Pokémon (cargan su ficha) y lo que pasa tras curar, aprender una MT, evolucionar o mejorar.
 // Salió de TrainerPartida.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
+import { txt } from '../lib/txt'
 import { bonoProfSkill } from '../lib/skillBono'
 import i18next from 'i18next'
 import { useEffect, useRef } from 'react'
@@ -30,7 +31,7 @@ export function usePanelesControl({
             .map(n => ({
               nivel: n,
               nombre: d.path[`path_level_${n}_feature_name`],
-              descripcion: d.path[`path_level_${n}_description`],
+              descripcion: txt(d.path, `path_level_${n}_description`),
               bonos: (d.path.bonos_catalogo || []).filter(b => Number(b.level) === n),
             }))
         : []
@@ -237,7 +238,7 @@ export function usePanelesControl({
             .map(n => ({
               nivel: n,
               nombre: d.trainer_path[`path_level_${n}_feature_name`],
-              descripcion: d.trainer_path[`path_level_${n}_description`],
+              descripcion: txt(d.trainer_path, `path_level_${n}_description`),
               bonos: (d.trainer_path.bonos_catalogo || []).filter(b => Number(b.level) === n),
             }))
         : []

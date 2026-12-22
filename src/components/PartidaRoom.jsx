@@ -343,7 +343,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
   })
 
   // Animaciones y sonidos de la mesa (no cambian nada del juego): hooks/useFxSala.js
-  const { proyectil, golpeados, rotuloGolpe, temblor, rotulo } = useFxSala({
+  const { proyectil, golpeados, rotuloGolpe, temblor, rotulo, fuego, apagarFuego } = useFxSala({
     lastAttack, isMaster, iniciativa, user, log, masterMessage, fxMesa, onFxMesa, resultadoAtaque, sendActivity,
   })
 
@@ -474,8 +474,31 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
     return false
   }
 
+  // Daño del terreno (lo pide el mapa, lo decide el DM): a una ficha { tipo: 'campo' | 'personaje' | 'pokemon', ref }
+  const danoTerreno = async (ficha, dano, texto) => {
+    const n = Math.max(0, Math.floor(Number(dano) || 0))
+    if (!n || !ficha) return
+    if (ficha.tipo === 'campo') {
+      if (presencia.activePokemons.some(x => String(x.uid) === String(ficha.ref))) handleHpChange(String(ficha.ref), -n)
+      else handleNpcHp(String(ficha.ref), -n)
+    } else {
+      // El Pokémon de un jugador cuelga de su entrenador: se busca de quién es el invocado
+      const dueno = ficha.tipo === 'pokemon'
+        ? (Object.entries(presencia.invocados || {}).find(([, pk]) => String(pk) === String(ficha.ref))?.[0]
+          ?? presencia.presentes.find(p => String(p.pokemon_invocado) === String(ficha.ref))?.personaje_id)
+        : ficha.ref
+      if (dueno == null) return
+      const url = ficha.tipo === 'pokemon' ? `/personaje/${dueno}/pokemon/${ficha.ref}/combate` : `/personaje/${dueno}/combate`
+      const ok = await apiFetch(url, { method: 'PATCH', body: JSON.stringify({ delta_hp: -n }) }).then(r => r.ok).catch(() => false)
+      if (!ok) return
+      sendPartyUpdate()
+      anotarDeshacer({ clave: `terreno-${Date.now()}`, texto, revertir: async () => { await apiFetch(url, { method: 'PATCH', body: JSON.stringify({ delta_hp: n }) }); sendPartyUpdate() } })
+    }
+    if (texto) sendActivity(texto, 'master', 'ataque')
+  }
+
   // Lo común de la sala para sus piezas (partidaRoom/salaContext.js)
-  const sala = { ...presencia, id, user, isMaster, personajeId, pokemonInvocado, conMapas, setEstadoCampo, esconderIconos, atacarOportunidadDm }
+  const sala = { ...presencia, id, user, isMaster, personajeId, pokemonInvocado, conMapas, setEstadoCampo, esconderIconos, atacarOportunidadDm, danoTerreno, efectosPorClave, rondaActual, sacarEfecto }
 
   return (
     <SalaContext.Provider value={sala}>
@@ -503,7 +526,7 @@ export default function PartidaRoom({ children, personajeId = null, apiRef = nul
         </div>
       )}
 
-      <CapasFx proyectil={proyectil} rotuloGolpe={rotuloGolpe} rotulo={rotulo} />
+      <CapasFx proyectil={proyectil} rotuloGolpe={rotuloGolpe} rotulo={rotulo} fuego={fuego} apagarFuego={apagarFuego} />
 
       {/* modo-oscuro en la raíz: todas las ventanas de la sala que usan los
           colores del rediseño salen en el gris del panel de combate. */}

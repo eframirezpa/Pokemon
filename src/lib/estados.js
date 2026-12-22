@@ -78,9 +78,10 @@ export const alternarEstado = (claves, clave) => {
 }
 
 /** Datos con los que empieza cada estado. */
-export const metaInicial = (clave, { dc = null } = {}) => {
+export const metaInicial = (clave, { dc = null, rondas = null } = {}) => {
   if (clave === 'dormido' || clave === 'confuso') return { restantes: 3 }
-  if (clave === 'retroceso') return { restantes: 1 }
+  // Retroceso: un turno, salvo que el movimiento diga cuántas rondas (p. ej. 1d4, ya tirado)
+  if (clave === 'retroceso') return { restantes: Math.max(1, Math.floor(Number(rondas) || 1)) }
   if (clave === 'congelado') return { dc: Number(dc) || 12 }
   return null
 }
@@ -100,14 +101,14 @@ const limpiarMeta = (m) => {
  * sin turnos no se acabaría nunca. La que hubiera quedado se borra.
  *   ({ claves, meta }, nuevas, { dc, combate }) → { claves, texto, meta }
  */
-export const cambiarEstados = ({ claves, meta }, nuevas, { dc = null, combate = true } = {}) => {
+export const cambiarEstados = ({ claves, meta }, nuevas, { dc = null, combate = true, rondas = null } = {}) => {
   const antes = clavesEstados(claves)
   const despues = clavesEstados(nuevas)
   const m = { ...(meta || {}) }
   const gracia = { ...(m.gracia || {}) }
   for (const c of antes) if (!despues.includes(c)) { delete m[c]; if (!esAparte(c)) gracia[c] = 1 }
   for (const c of despues) {
-    if (!antes.includes(c)) { const ini = metaInicial(c, { dc }); if (ini) m[c] = ini; else delete m[c] }
+    if (!antes.includes(c)) { const ini = metaInicial(c, { dc, rondas }); if (ini) m[c] = ini; else delete m[c] }
     delete gracia[c]
   }
   if (combate) m.gracia = gracia; else delete m.gracia

@@ -103,22 +103,23 @@
   "ocultarMapa": "Hide",
   "oculto": "Hidden",
   "fueraDeAlcance": "Out of range: {{ft}} ft away, reaches {{max}} ft",
-  "areaCubreTambien": "{{titulo}} also covers {{nombres}}",
   "area": {
     "radio": "{{ft}} ft radius",
     "cono": "{{ft}} ft cone",
     "linea": "{{ft}} ft line",
-    "tocaHacia": "tap where it goes",
+    "tocaHacia": "click or tap where it goes",
     "nadie": "It covers no one",
-    "confirmar": "Cast here"
+    "confirmar": "Cast here",
+    "punto": "lands within {{alcance}} ft · covers {{ft}} ft around",
+    "tocaDonde": "click or tap where it lands",
+    "fijado": "set: press “Cast here”, or tap elsewhere to change it",
+    "lejos": "Out of reach: it lands within {{max}} ft of the caster"
   },
   "cancelar": "Cancel",
   "inmovil": "It cannot move in that state",
   "correr": "Dash",
   "correrAyuda": "Dash: spends the action and moves twice as far this turn",
   "sinAccion": "You already spent this turn's action",
-  "herrDificil": "Difficult terrain (costs double)",
-  "herrQuitarDificil": "Remove difficult terrain",
   "modo": {
     "titulo": "How it moves",
     "walking": "Walk",
@@ -132,8 +133,6 @@
   "derribado": "It is prone: it has to stand up first",
   "sinVision": "No line of sight: there is a wall in between",
   "largaDistancia": "Long range ({{ft}} ft, normal {{normal}} ft)",
-  "herrMuro": "Wall (blocks movement and sight)",
-  "herrQuitarMuro": "Remove wall",
   "retirarse": "Disengage",
   "retirarseAyuda": "Disengage: uses the action and this turn does not provoke opportunity attacks",
   "retirado": "Disengaged",
@@ -158,5 +157,34 @@
   "revelacion": {
     "sobre": "New battlefield",
     "repetir": "Replay the map's entrance on every screen"
-  }
+  },
+  "herrTerreno": "Terrain (difficult, wall, water, hazard, cover, chasm)",
+  "abismo": "There is a chasm there: only fliers can cross it",
+  "aCubierto": "{{nombre}} is in cover: ranged attacks have disadvantage",
+  "terreno": {
+    "dificil": "Difficult terrain",
+    "dificilAyuda": "Costs double (not for fliers)",
+    "muro": "Wall",
+    "muroAyuda": "Blocks movement and line of sight",
+    "agua": "Water",
+    "aguaAyuda": "Costs double unless swimming or flying",
+    "peligro": "Hazardous terrain",
+    "peligroAyuda": "On entering or starting the turn inside, you set the damage",
+    "cobertura": "Cover",
+    "coberturaAyuda": "Ranged attacks against whoever is inside have disadvantage",
+    "abismo": "Chasm",
+    "abismoAyuda": "Only fliers cross it; it does not block sight",
+    "borrar": "Erase instead of painting",
+    "quitarTodo": "Remove all: {{terreno}}"
+  },
+  "peligro": {
+    "titulo": "Hazardous terrain",
+    "quien": "{{nombre}} is in hazardous terrain",
+    "dano": "Damage",
+    "aplicar": "Apply {{dano}} damage",
+    "ignorar": "No damage",
+    "registro": "{{nombre}} takes {{dano}} damage from the terrain"
+  },
+  "abrirPanel": "Open combat panel",
+  "regresarPokebola": "Return to the Poké Ball"
 }

@@ -17,7 +17,7 @@ import { InspiradoInfoPopup } from '../InspiradoAura'
 import LoadingOverlay from '../LoadingOverlay'
 import PokemonSummonFx from '../PokemonSummonFx'
 
-export default function VentanasPersonaje({ alEvolucionar, avisoEditar, avisoTurno, cargandoPanel, enCentro, estadosPopup, guardarEstados, quitarGracia, combate, gastarInspiracion, partyVersion, persistEnJuego, pokedexListo, setInvocadoSprite, setInvocadoTalla, setPokemonInvocado, setShowDescanso, setShowEdit, setSummonFx, showBelt, showChar, showDescanso, showEdit, showEquip, showInspiradoInfo, showMochila, showPC, showPokedex, summonFx, tiposInvocado, trasDescanso, trasEventoPokemon }) {
+export default function VentanasPersonaje({ alAvisar, alEvolucionar, avisoEditar, avisoTurno, cargandoPanel, enCentro, estadosPopup, guardarEstados, quitarGracia, combate, gastarInspiracion, partyVersion, persistEnJuego, pokedexListo, setInvocadoSprite, setInvocadoTalla, setPokemonInvocado, setShowDescanso, setShowEdit, setSummonFx, showBelt, showChar, showDescanso, showEdit, showEquip, showInspiradoInfo, showMochila, showPC, showPokedex, summonFx, tiposInvocado, trasDescanso, trasEventoPokemon }) {
   const { charEstados, charEstadosMeta, id, isEditable, nombrePj, partidaApiRef, personajeId, pokeEstados, pokeEstadosMeta, pokemonInvocado, refreshRenames, setAvisoEditar, setEstadosPopup, setPokedexListo, setShowBelt, setShowChar, setShowEquip, setShowInspiradoInfo, setShowMochila, setShowPC, setShowPokedex, turnoDelPokemon } = useJugador()
   return (
     <>
@@ -107,8 +107,10 @@ export default function VentanasPersonaje({ alEvolucionar, avisoEditar, avisoTur
           onRegistrar={(texto, tipo) => partidaApiRef.current?.registrar?.(texto, tipo)}
           onClose={() => setShowBelt(false)}
           onSwitchMode={() => { setShowBelt(false); setShowPC(true) }}
-          onInvoke={(idpp, sprite, talla) => {
-            persistEnJuego(idpp, true)
+          onInvoke={async (idpp, sprite, talla) => {
+            // Con mapa: si el que está fuera queda lejos del entrenador, no se le puede relevar
+            const r = await persistEnJuego(idpp, true)
+            if (r?.error) { alAvisar?.(r.error); return }
             setPokemonInvocado(idpp)
             setInvocadoSprite(sprite)
             setInvocadoTalla(talla ?? null)

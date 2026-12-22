@@ -287,5 +287,18 @@
   },
   "pokemonBox": {
     "narrativa": "The story doesn't allow this right now."
+  },
+  "estadosInfo": {
+    "paralizado": "Moves at half speed and has disadvantage on STR and DEX saves. At the start of its turn it rolls 1d4: on a 1 it cannot act until the start of its next turn.",
+    "dormido": "Cannot act (incapacitated and restrained) and has disadvantage on all saves. At the end of its turn it rolls 1d20: on 11 or more it wakes up; otherwise it wakes after 3 rounds.",
+    "envenenado": "Disadvantage on attack rolls and ability checks. At the end of its turn it loses HP equal to its proficiency bonus.",
+    "envenenado_grave": "Like Poisoned, but at the end of its turn it loses twice its proficiency bonus.",
+    "quemado": "Its damage is rolled twice and the lower result is used. At the end of its turn it loses HP equal to its proficiency bonus.",
+    "congelado": "Cannot act (incapacitated and restrained). At the end of its turn it makes a STR save against the DC to break free. Ends if it takes Fire damage.",
+    "confuso": "Cannot use reactions. At the start of its turn it rolls 1d8: 1, uses Struggle on itself; 2, on the nearest Pokémon; 3, does not move or act; 4 to 7, chooses what to do; 8, it wears off. Lasts 3 rounds at most.",
+    "retroceso": "Disadvantage on attack rolls, ability checks and saves. It wears off at the end of its turn, unless the move says how long it lasts (for example 1d4 rounds).",
+    "derribado": "Disadvantage on attacks and cannot move until it stands up, which costs half its speed. It stacks with the other conditions.",
+    "pista": "Press and hold a condition to see what it does.",
+    "cerrar": "Close"
   }
 }

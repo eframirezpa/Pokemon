@@ -9,11 +9,11 @@ import { esCompatible, elementoDeProyectil } from '../../../lib/proyectiles'
 import { armaFx, spriteArma } from '../../../lib/armasFx'
 import { usaMunicion, dadosArma, GOLPE_SIN_ARMA, TIPO_GOLPE_SIN_ARMA } from '../../../lib/armaDano'
 import ObjetivoSelector from '../../ObjetivoSelector'
-import { alcanceDeArma, desventajaDeAlcance, vetoDeAlcance } from '../../../lib/alcance'
+import { alcanceDeArma, desventajaDeAlcance, desventajaDeCobertura, vetoDeAlcance } from '../../../lib/alcance'
 
 export default function FormulaEntrenador({ alternarEnUso, bonoRuta, armaElegida, armasEquipadas, autoAtaque, avisoArma, bloqueo, bonus, botonAtacar, conProf, dado, elegirArma, eligiendoArma, eligiendoStat, estados, municionSel, municiones, objetivo, objetivos, onAtaque, profManual, recursos, setArmaSel, setAvisoArma, setBonus, setDado, setDanoPend, setEligiendoArma, setEligiendoStat, setMunicionSel, setMuniciones, setObjetivo, setProfManual, setStatManual, setVerFormula, statSel, statsRef, todasArmas, v, verFormula, weaponProfs }) {
-  // Desventaja al atacar: por un estado, o por tirar más allá del alcance normal del arma
-  const motivoDesventaja = desventajaAtaque(estados) || desventajaDeAlcance('trainer', objetivo, alcanceDeArma(armaElegida))
+  // Desventaja al atacar: por un estado, por tirar más allá del alcance normal del arma, o a distancia contra alguien a cubierto
+  const motivoDesventaja = desventajaAtaque(estados) || desventajaDeAlcance('trainer', objetivo, alcanceDeArma(armaElegida)) || desventajaDeCobertura(objetivo, alcanceDeArma(armaElegida))
   return (
     <>
       {/* Fórmula del ataque con habilidad. Cada término va en su propia ficha y

@@ -20,6 +20,9 @@ export function leerAlcance(texto) {
   const area = /^self\s*\(\s*(\d+)\s*f?t?\s*(radius|cone|line)\s*\)$/.exec(t)
   if (area) return { tipo: 'area', forma: FORMAS[area[2]], ft: Number(area[1]) }
   if (t === 'self') return { tipo: 'propio' }
+  // «40ft line»: sale de uno mismo aunque no diga «Self»
+  const suelta = /^(\d+)\s*ft\s*(radius|cone|line)$/.exec(t)
+  if (suelta) return { tipo: 'area', forma: FORMAS[suelta[2]], ft: Number(suelta[1]) }
   // «Melee (15ft reach)»
   const reach = /^melee\s*\(\s*(\d+)\s*ft\s*reach\s*\)$/.exec(t)
   if (reach) return { tipo: 'melee', ft: Number(reach[1]) }
@@ -44,6 +47,40 @@ export function alcanceDeArma(arma) {
   return largo ? { tipo: 'distancia', ft: Math.max(cuerpo, largo), normal: normal != null ? Math.max(cuerpo, normal) : null } : { tipo: 'melee', ft: cuerpo }
 }
 
+const NUMEROS = { two: 2, three: 3, four: 4, five: 5 }
+
+/**
+ * A cuántos alcanza un movimiento, leído de su alcance y de su descripción:
+ *   { tipo: 'area', forma: 'radio' | 'cono' | 'linea', ft }      → sale de uno mismo
+ *   { tipo: 'area', forma: 'punto', ft, alcance, cuadro? }       → cae en un punto a `alcance` pies o menos y cubre
+ *                                                                  `ft` a la redonda (`cuadro`: un cubo, no un círculo)
+ *   { tipo: 'varios', max }                                      → «up to two creatures»: se eligen uno por uno
+ *   null                                                         → un solo objetivo
+ * «40 foot circle» es el diámetro (así se juega en la mesa); «radius» y «within N feet of that point», el radio.
+ */
+export function objetivosDeMovimiento(m) {
+  const al = leerAlcance(rangoDe(m))
+  if (al.tipo === 'area') return al
+  // (los textos de la base traen saltos de línea y guiones en medio de las frases)
+  const d = String(m?.move_description ?? '').toLowerCase().replace(/[-‐‑–]/g, ' ').replace(/\s+/g, ' ')
+  const N = '(\\d+)\\s*(?:foot|feet|ft)\\.?'
+  const num = (re) => { const r = new RegExp(re).exec(d); return r ? Number(r[1]) : null }
+  if (al.tipo === 'distancia' && /\bpoint\b/.test(d)) {
+    const radio = num(`${N}\\s*radius`) ?? num(`within\\s*${N}\\s*of (?:that|the) point`)
+    if (radio) return { tipo: 'area', forma: 'punto', ft: radio, alcance: al.ft }
+    const circulo = num(`${N}\\s*circle`)
+    if (circulo) return { tipo: 'area', forma: 'punto', ft: Math.max(5, Math.floor(circulo / 2)), alcance: al.ft }
+    const cubo = num(`${N}\\s*cube`)
+    if (cubo) return { tipo: 'area', forma: 'punto', ft: Math.max(5, Math.floor(cubo / 2)), alcance: al.ft, cuadro: true }
+  }
+  // «All creatures within melee range» (Rapid Spin) y «all creatures in range» (Snore): a la redonda
+  if (al.tipo === 'melee' && /(all|any|each) creatures? within melee range/.test(d)) return { tipo: 'area', forma: 'radio', ft: al.ft }
+  if (al.tipo === 'distancia' && /all creatures (?:with)?in range/.test(d)) return { tipo: 'area', forma: 'radio', ft: al.ft }
+  const varios = /up to (two|three|four|five|\d+) (?:creatures|targets)/.exec(d)
+  if (varios) { const max = NUMEROS[varios[1]] || Number(varios[1]); if (max > 1) return { tipo: 'varios', max } }
+  return null
+}
+
 /** ¿Se comprueba contra la distancia a un objetivo? */
 export const tieneTope = (a) => !!a && (a.tipo === 'melee' || a.tipo === 'distancia') && a.ft > 0
 
@@ -66,6 +103,10 @@ export const vetoDeAlcance = (con, objetivo, alcance) =>
 export const desventajaDeAlcance = (con, objetivo, alcance) =>
   (tablero?.lejos && objetivo && tieneTope(alcance) && alcance.normal > 0 && alcance.normal < alcance.ft ? tablero.lejos(con, objetivo, alcance) : null)
 
+/** Motivo de desventaja por cobertura: el objetivo está en hierba alta, humo… y el ataque es a distancia. O null */
+export const desventajaDeCobertura = (objetivo, alcance) =>
+  (tablero?.cubierto && objetivo && alcance?.tipo === 'distancia' ? tablero.cubierto(objetivo) : null)
+
 /** De una lista de objetivos, los que se ven en el tablero (sin tablero, todos): lo que está bajo la niebla no se ataca */
 export const soloALaVista = (lista) => (tablero?.ve ? (lista || []).filter(o => tablero.ve(o)) : lista || [])
 
@@ -75,6 +116,12 @@ export const enAreaApuntada = (o, cubiertos) => (tablero?.enArea && cubiertos ? 
 /** Apuntar un ataque de área en el tablero: promesa con { objetivos, otros } o null si se cancela; undefined si no hay tablero */
 export const apuntarArea = (con, alcance, titulo) =>
   (tablero && alcance?.tipo === 'area' ? tablero.apuntar(con, alcance, titulo) : undefined)
+
+/**
+ * Remate de un ataque de área: ya con todo calculado, la ráfaga de animaciones por toda el área que se apuntó
+ * y la marca del tamaño del área, en todas las pantallas. `tipo`: el del movimiento. Sin área apuntada no hace nada.
+ */
+export const rematarArea = (tipo) => { tablero?.rematar?.(tipo) }
 
 /** ¿Es `o` (un objetivo de useObjetivosDm) la ficha { tipo: 'personaje' | 'pokemon', ref } del mapa? */
 export const esObjetivoDe = (o, ficha) => !!o && !!ficha && (ficha.tipo === 'pokemon'

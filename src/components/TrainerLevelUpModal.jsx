@@ -4,6 +4,7 @@
 // Se resuelve UN NIVEL A LA VEZ, del más bajo al más alto. Cada nivel trae una
 // o varias features separadas por coma en trainer_levels.trainer_level_features,
 // y cada una se pinta distinta. El backend valida lo mismo que se valida aquí.
+import { txt } from '../lib/txt'
 import { useState, useEffect, useMemo } from 'react'
 import i18next from 'i18next'
 import { Plus, Minus, Award } from 'lucide-react'
@@ -336,7 +337,7 @@ export default function TrainerLevelUpModal({ personajeId, pending, onConfirmed 
                     <p className="text-sm font-black text-texto">{p.path_rasgo.nombre}</p>
                   )}
                   {p.path_rasgo?.descripcion && (
-                    <p className="text-xs text-texto-2 leading-relaxed mt-1">{p.path_rasgo.descripcion}</p>
+                    <p className="text-xs text-texto-2 leading-relaxed mt-1">{p.path_rasgo.fuente ? txt(p.path_rasgo.fuente, p.path_rasgo.fuente.campo) : p.path_rasgo.descripcion}</p>
                   )}
                   {bonosDelNivel.length > 0 && (
                     <div className="mt-2">

@@ -1,6 +1,6 @@
 // Ataque del Pokémon invocado: objetivo, fórmula, PP, daño y lanzamiento, con «Atrás» en cada paso.
 // Salió de TrainerPartida.jsx (2026-11-29) para que ningún archivo pase de ~500 líneas.
-import { apuntarArea, leerAlcance, rangoDe } from '../lib/alcance'
+import { apuntarArea, objetivosDeMovimiento, soloALaVista, rematarArea } from '../lib/alcance'
 import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../api'
 import { registrarIntervencion } from '../lib/xpMesa'
@@ -43,25 +43,60 @@ export function useAtaquePokemon({
   // Objetivo del movimiento: se elige antes de la fórmula (objetivoMove es el
   // movimiento que espera objetivo) y viaja hasta el anuncio del ataque.
   const [objetivoMove, setObjetivoMove] = useState(null)
-  const [objetivoLanzado, setObjetivoLanzado] = useState(null)
+  const [objetivoLanzado, fijarObjetivoLanzado] = useState(null)
+  // …y al día también para lanzar(), que con un movimiento sin tirada ni daño se encadena sin pasar por un render
+  const objetivoRef = useRef(null)
+  const setObjetivoLanzado = (o) => { objetivoRef.current = o; fijarObjetivoLanzado(o) }
   // Objetivos ofrecidos al empezar este lanzamiento: "Atrás" desde la fórmula
   // vuelve a esa ventana (null si el lanzamiento no la tuvo)
   const [objetivosLanzamiento, setObjetivosLanzamiento] = useState(null)
   // Ataque de área apuntado en el tablero: { objetivos: [los del DM que cubre], nota } (null en los demás)
   const [area, setArea] = useState(null)
   const [apuntando, setApuntando] = useState(false)
+  // Movimiento a varios objetivos (lib/alcance.js › objetivosDeMovimiento): se resuelve uno por uno. Los PP y la
+  // acción se gastan con el primero. { hechos, cola: los que faltan de lo apuntado | null, usados: [uid] }
+  const tandaRef = useRef(null)
   /** Si el movimiento es de área y hay tablero, se apunta ahí. Devuelve si se hizo cargo. */
-  const apuntarAtaque = (m) => {
+  // Aviso antes de un ataque que pega a varios: { n: cuántos (null = no se sabe aún), seguir }
+  const [avisoVarios, setAvisoVarios] = useState(null)
+  const tipoTanda = useRef(null)   // tipo del movimiento de la tanda, para rematar el área si se corta antes
+  /** `seguir`: cómo continúa el lanzamiento sin tablero (elegir objetivo de la lista), tras el aviso de «afecta a varios» */
+  const apuntarAtaque = (m, seguir = null) => {
     setArea(null)
-    const espera = apuntarArea('pokemon', leerAlcance(rangoDe(m)), m.move_name)
-    if (!espera) return false
+    tandaRef.current = null   // lanzamiento nuevo: lo que quedara de otro ya no cuenta
+    const multi = objetivosDeMovimiento(m)
+    const espera = apuntarArea('pokemon', multi, m.move_name)
+    if (!espera) {
+      // Sin tablero: los objetivos se eligen de la lista, uno tras otro. Antes, el aviso.
+      if (!multi || !seguir) return false
+      setAvisoVarios({ n: multi.max ?? null, seguir })
+      return true
+    }
     setApuntando(true)
     espera.then(r => {
       setApuntando(false)
       if (!r) return
-      setArea(r); setObjetivosLanzamiento(null); setObjetivoLanzado(r.objetivos[0] || null); abrirFormulaAtaque(m)
+      // Cubre a varios: van uno por uno, cada cual con su tirada y su daño
+      tandaRef.current = { hechos: 0, cola: r.objetivos.slice(1), usados: [] }
+      setArea(r); setObjetivosLanzamiento(null); setObjetivoLanzado(r.objetivos[0] || null)
+      if (r.objetivos.length > 1) setAvisoVarios({ n: r.objetivos.length, seguir: () => abrirFormulaAtaque(m) })
+      else abrirFormulaAtaque(m)
     })
     return true
+  }
+  /** Se corta la tanda a medias (cerró la ventana del siguiente objetivo): el ataque ya salió, se cierra como siempre */
+  const terminarTanda = () => {
+    if (!tandaRef.current?.hechos) { tandaRef.current = null; return }
+    tandaRef.current = null
+    if (area) rematarArea(tipoTanda.current)
+    setArea(null); setObjetivoLanzado(null); setObjetivosLanzamiento(null)
+    enfriar()
+    closeControl()
+  }
+  const enfriar = () => {
+    setCastCooldown(true)
+    if (castTimerRef.current) clearTimeout(castTimerRef.current)
+    castTimerRef.current = setTimeout(() => setCastCooldown(false), 3000)
   }
   // Tabla de efectividades (una consulta por sesión): tipos del objetivo y STAB
   const [efectividades, setEfectividades] = useState(null)
@@ -85,7 +120,8 @@ export function useAtaquePokemon({
   // Al pulsar la flecha se abre el popup para elegir cuántos PP gastar
   const abrirPP = (m, ataque = null, dificultad = null, critico = false, power = null, pifia = false) => {
     // Struggle y demás movimientos de PP ilimitado no gastan nada: van directo
-    if ((Number(m.personaje_pokemon_moves_max_pp) || 0) === 0) { trasPP(m, ataque, dificultad, 0, critico, power, pifia); return }
+    // (y del segundo objetivo en adelante, los PP ya se gastaron con el primero)
+    if ((Number(m.personaje_pokemon_moves_max_pp) || 0) === 0 || tandaRef.current?.hechos > 0) { trasPP(m, ataque, dificultad, 0, critico, power, pifia); return }
     setPpMove(m); setPpCantidad(1); setPpError('')
   }
 
@@ -124,15 +160,19 @@ export function useAtaquePokemon({
   const lanzar = async (m, ataque = null, dificultad = null, pp = 0, critico = false, dano = null, pifia = false) => {
     const errorPP = await gastarPP(m, pp)
     if (errorPP) { setPpMove(m); setPpCantidad(pp); setPpError(errorPP); return }
+    const ofrecidos = objetivosLanzamiento
     setObjetivosLanzamiento(null)
-    const objetivo = objetivoLanzado?.nombreChat || null
-    // Casilla de acción que gasta (acción, adicional o reacción): se marca sola
-    partidaApiRef.current?.gastarCasilla?.(casillaDeTiempo(m.move_time), m.move_name)
+    const obj = objetivoRef.current
+    const objetivo = obj?.nombreChat || null
+    const tanda = tandaRef.current || { hechos: 0, cola: null, usados: [] }
+    tipoTanda.current = m.move_type
+    // Casilla de acción que gasta (acción, adicional o reacción): se marca sola (una vez, aunque pegue a varios)
+    if (!tanda.hechos) partidaApiRef.current?.gastarCasilla?.(casillaDeTiempo(m.move_time), m.move_name)
     // Movimiento con duración: recordatorio con las rondas que le quedan. Si
     // va contra algo del DM lo pone él al resolver (solo si acierta); si no,
     // queda sobre el propio Pokémon.
     const rondasEfecto = rondasDeDuracion(m.move_duration)
-    const contraDm = ['pokemon', 'npc'].includes(objetivoLanzado?.tipo)
+    const contraDm = ['pokemon', 'npc'].includes(obj?.tipo)
     const efectoMov = rondasEfecto ? { nombre: m.move_name, descripcion: m.move_description || null, rondas: rondasEfecto } : null
     if (efectoMov && !contraDm) {
       partidaApiRef.current?.ponerEfecto?.({
@@ -142,9 +182,9 @@ export function useAtaquePokemon({
     }
     partidaApiRef.current?.sendAttack?.({
       // De quién a quién va, para la animación con dirección del escenario
-      origenClave: clavePokemon(pokemonInvocado), objetivoClave: contraDm ? claveCampo(objetivoLanzado.uid) : null,
-      relacion: dano && !dano.curacion && objetivoLanzado ? relacionObjetivo(m) : null,
-      pokemonName: pokeData?.name || 'Pokémon', moveName: m.move_name, type: m.move_type, hidden: false,
+      origenClave: clavePokemon(pokemonInvocado), objetivoClave: contraDm ? claveCampo(obj.uid) : null,
+      relacion: dano && !dano.curacion && obj ? relacionObjetivo(m, obj) : null,
+      pokemonName: pokeData?.name || 'Pokémon', moveName: m.move_name, type: m.move_type, hidden: false, enArea: !!area,
       sprite: invocadoSprite, talla: invocadoTalla,
       ataque, dificultad, pp, critico,
       // Daño (o curación) de la ventana de daño; en el crítico es el número que se ve
@@ -154,14 +194,12 @@ export function useAtaquePokemon({
     })
     // Vulnerable / resistente / inmune: el daño que le correspondería, en el chat
     if (dano && !dano.curacion && objetivo) {
-      const t = textoRelacion(objetivo, relacionObjetivo(m), m.move_type, dano.total)
+      const t = textoRelacion(objetivo, relacionObjetivo(m, obj), m.move_type, dano.total)
       if (t) partidaApiRef.current?.registrar?.(t, 'ataque')
     }
     // Experiencia en mesa: este Pokémon intervino contra el del DM
-    // Un ataque de área va contra todos los que cubre: la misma tirada y el mismo daño para cada uno
-    const blancos = area?.objetivos?.length ? area.objetivos : [objetivoLanzado]
-    if (area?.nota) partidaApiRef.current?.registrar?.(area.nota, 'ataque')
-    setArea(null)
+    const blancos = [obj]
+    if (area?.nota && !tanda.hechos) partidaApiRef.current?.registrar?.(area.nota, 'ataque')
     for (const blanco of blancos) {
       registrarIntervencion(id, blanco, { personajeId, pokemonId: pokemonInvocado, tipo: 'ataque' })
       // Etapa 7: el DM lo resuelve (AC, salvación de su Pokémon, vida)
@@ -176,10 +214,33 @@ export function useAtaquePokemon({
         efecto: contraDm ? efectoMov : null,
       })
     }
+    // ¿Le queda a quién pegar? Lo apuntado en el mapa va en orden; sin mapa (o «hasta dos criaturas») se elige
+    tanda.hechos += 1
+    if (obj?.uid != null) tanda.usados.push(String(obj.uid))
+    const multi = objetivosDeMovimiento(m)
+    if (tanda.cola?.length) {
+      tandaRef.current = tanda
+      setObjetivoLanzado(tanda.cola.shift())
+      abrirFormulaAtaque(m)
+      return
+    }
+    if (multi && !tanda.cola && contraDm && (multi.tipo === 'area' || tanda.hechos < multi.max)) {
+      const lista = (ofrecidos || soloALaVista(partidaApiRef.current?.getObjetivos?.()))
+        // Un área no le pega dos veces al mismo; «hasta dos criaturas» sí puede repetir
+        .filter(o => multi.tipo !== 'area' || !tanda.usados.includes(String(o.uid)))
+      if (lista.length) {
+        tandaRef.current = tanda
+        setObjetivoLanzado(null)
+        setObjetivoMove({ m, objetivos: lista, numero: tanda.hechos + 1 })
+        return
+      }
+    }
+    tandaRef.current = null
+    // Ya con todo calculado: la ráfaga por toda el área (tras la última tirada, para que se vea)
+    if (area) setTimeout(() => rematarArea(m.move_type), 900)
+    setArea(null)
     setObjetivoLanzado(null)
-    setCastCooldown(true)
-    if (castTimerRef.current) clearTimeout(castTimerRef.current)
-    castTimerRef.current = setTimeout(() => setCastCooldown(false), 3000)
+    enfriar()
     // Se cierra el panel para que se vea la animación del ataque
     closeControl()
   }
@@ -250,15 +311,15 @@ export function useAtaquePokemon({
     ? (m) => { setObjetivoLanzado(null); setObjetivoMove({ m, objetivos: objetivosLanzamiento }) }
     : null
   const volverAFormula = (m) => (tieneFormulaMov(m) ? () => setFormulaMove(m) : volverAObjetivo ? () => volverAObjetivo(m) : null)
-  const volverAPP = (m, pp) => (gastaPP(m) ? () => { setPpMove(m); setPpCantidad(pp || 1); setPpError('') } : volverAFormula(m))
+  const volverAPP = (m, pp) => (gastaPP(m) && !tandaRef.current?.hechos ? () => { setPpMove(m); setPpCantidad(pp || 1); setPpError('') } : volverAFormula(m))
 
   return {
-    abrirFormulaAtaque, abrirGestionPP, abrirPP, apuntando, apuntarAtaque, castCooldown, confirmarGestionPP, confirmarPP,
+    abrirFormulaAtaque, abrirGestionPP, abrirPP, apuntando, apuntarAtaque, avisoVarios, setAvisoVarios, castCooldown, confirmarGestionPP, confirmarPP,
     danoPend, efectividades, formulaMove, gpBusy, gpCur, gpError, gpMax, gpMove, guardarDesglose, lanzar,
     objetivoLanzado, objetivoMove, ppCantidad, ppError, ppMove, relacionObjetivo, setAtaqueLanzado,
     setCriticoLanzado, setDanoPend, setDificultadLanzada, setFormulaMove, setGpCur, setGpMax,
     setGpMove, setObjetivoLanzado, setObjetivoMove, setObjetivosLanzamiento, setPifiaLanzada,
-    setPowerLanzado, setPpCantidad, setPpMove, stabDe, tiposInvocado, volverAFormula,
+    setPowerLanzado, setPpCantidad, setPpMove, stabDe, terminarTanda, tiposInvocado, volverAFormula,
     volverAObjetivo, volverAPP,
   }
 }

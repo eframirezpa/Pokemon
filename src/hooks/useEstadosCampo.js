@@ -21,11 +21,11 @@ export function useEstadosCampo({
     }).catch(() => {})
   }
   // Cambio desde el selector o un efecto: calcula la meta y deja la línea en el registro
-  const setEstadoCampo = (tipo, uid, lista, { dc = null } = {}) => {
+  const setEstadoCampo = (tipo, uid, lista, { dc = null, rondas = null } = {}) => {
     const ent = entidadCampo(tipo, uid)
     if (!ent) return
     const antes = clavesEstados(ent.estados)
-    const r = cambiarEstados({ claves: antes, meta: ent.estadosMeta }, lista, { dc, combate })
+    const r = cambiarEstados({ claves: antes, meta: ent.estadosMeta }, lista, { dc, combate, rondas })
     const previo = { texto: ent.estados || null, meta: ent.estadosMeta || null }
     guardarEstadoCampo(tipo, uid, r)
     if ((r.texto || null) !== previo.texto) {

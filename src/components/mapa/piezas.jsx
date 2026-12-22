@@ -92,6 +92,17 @@ export function RetratoFicha({ ficha, resaltado = false, golpeado = false }) {
           : <span className="font-black text-white" style={{ fontSize: '42cqw' }}>{(ficha.nombre || '?').trim().charAt(0).toUpperCase()}</span>}
         {late && <span className={`${late} absolute inset-0 rounded-full pointer-events-none`} />}
       </span>
+      {/* Cada estado, con su icono sobre el aro (además de su tramo de color): se reparten por la derecha (arriba va el pin; abajo, el nombre) */}
+      {estados.map((e, i) => {
+        const ang = (-20 + (i - (n - 1) / 2) * 40) * (Math.PI / 180)
+        return (
+          <span key={e.clave} aria-hidden title={e.label} className="absolute grid place-items-center rounded-full pointer-events-none leading-none"
+            style={{ left: `${50 + 47 * Math.cos(ang)}%`, top: `${50 + 47 * Math.sin(ang)}%`, width: '34cqw', height: '34cqw', transform: 'translate(-50%, -50%)',
+              fontSize: '21cqw', background: 'rgba(12,12,16,.88)', boxShadow: `0 0 0 2.5cqw ${e.color}` }}>
+            {e.icono}
+          </span>
+        )
+      })}
     </span>
   )
 }
@@ -166,6 +177,26 @@ const DIBUJOS = {
     ctx.fillStyle = 'rgba(38, 38, 46, .95)'; ctx.strokeStyle = 'rgba(225, 225, 240, .7)'; ctx.lineWidth = 1.3; ctx.lineJoin = 'round'
     const p = new Path2D('M2 18 4 9l6-6 8 1 4 7-1 8-7 3-8-1Z'); ctx.fill(p); ctx.stroke(p)
     ctx.stroke(new Path2D('M10 3l1 7 7 3M11 10l-5 4'))
+  },
+  // Agua: dos olas
+  agua: (ctx) => {
+    ctx.strokeStyle = 'rgba(225, 242, 255, .9)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round'
+    ctx.stroke(new Path2D('M3 9c2-2.4 4-2.4 6 0s4 2.4 6 0 4-2.4 6 0M3 16c2-2.4 4-2.4 6 0s4 2.4 6 0 4-2.4 6 0'))
+  },
+  // Terreno peligroso: una llama
+  peligro: (ctx) => {
+    ctx.fillStyle = 'rgba(255, 196, 60, .95)'; ctx.strokeStyle = 'rgba(120, 20, 0, .9)'; ctx.lineWidth = 1.2; ctx.lineJoin = 'round'
+    const p = new Path2D('M12 3c1 4 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 1-2.5-.5-5 1-9Z'); ctx.fill(p); ctx.stroke(p)
+  },
+  // Cobertura: matas de hierba alta
+  cobertura: (ctx) => {
+    ctx.strokeStyle = 'rgba(214, 255, 190, .9)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round'
+    ctx.stroke(new Path2D('M5 20c0-5-1-8-3-10M6 20c0-6 1-10 3-13M7 20c1-4 3-6 5-7M14 20c0-5-1-8-3-10M15 20c0-6 1-10 3-13M16 20c1-4 3-6 5-7'))
+  },
+  // Abismo: una grieta
+  abismo: (ctx) => {
+    ctx.strokeStyle = 'rgba(190, 190, 215, .75)'; ctx.lineWidth = 1.4; ctx.lineJoin = 'round'; ctx.lineCap = 'round'
+    ctx.stroke(new Path2D('M4 4l5 5-3 4 6 3-2 5M15 3l-2 5 5 3-3 4 4 5'))
   },
   muro: (ctx) => {
     ctx.strokeStyle = 'rgba(235, 235, 245, .8)'; ctx.lineWidth = 1.3

@@ -93,7 +93,7 @@ export default function PathsList() {
                   {NIVELES.map(n => (
                     <Rasgo key={n} nivel={n}
                       nombre={p[`path_level_${n}_feature_name`]}
-                      descripcion={p[`path_level_${n}_description`]}
+                      descripcion={txt(p, `path_level_${n}_description`)}
                       bonos={bonos.filter(b => Number(b.level) === n)} />
                   ))}
                   {p.path_notes && <Dato etiqueta={t('notas')} className="italic">{p.path_notes}</Dato>}

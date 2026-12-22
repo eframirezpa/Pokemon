@@ -103,22 +103,23 @@
   "ocultarMapa": "Ocultar",
   "oculto": "Oculto",
   "fueraDeAlcance": "Fuera de alcance: está a {{ft}} ft y llega a {{max}} ft",
-  "areaCubreTambien": "{{titulo}} cubre también a {{nombres}}",
   "area": {
     "radio": "radio de {{ft}} ft",
     "cono": "cono de {{ft}} ft",
     "linea": "línea de {{ft}} ft",
-    "tocaHacia": "toca hacia dónde va",
+    "tocaHacia": "haz clic o toca hacia dónde va",
     "nadie": "No cubre a nadie",
-    "confirmar": "Lanzar aquí"
+    "confirmar": "Lanzar aquí",
+    "punto": "cae a {{alcance}} ft o menos · cubre {{ft}} ft a la redonda",
+    "tocaDonde": "haz clic o toca dónde cae",
+    "fijado": "listo: pulsa «Lanzar aquí», o toca otro sitio para cambiarlo",
+    "lejos": "Ahí no llega: cae a {{max}} ft o menos de quien lo lanza"
   },
   "cancelar": "Cancelar",
   "inmovil": "En ese estado no puede moverse",
   "correr": "Correr",
   "correrAyuda": "Correr: gasta la acción y se mueve el doble este turno",
   "sinAccion": "Ya gastaste la acción de este turno",
-  "herrDificil": "Terreno difícil (cuesta el doble)",
-  "herrQuitarDificil": "Quitar terreno difícil",
   "modo": {
     "titulo": "Cómo se mueve",
     "walking": "Caminar",
@@ -132,8 +133,6 @@
   "derribado": "Está derribado: primero tiene que levantarse",
   "sinVision": "Sin línea de visión: hay un muro en medio",
   "largaDistancia": "Larga distancia ({{ft}} ft, normal {{normal}} ft)",
-  "herrMuro": "Muro (no se pasa ni se ve a través)",
-  "herrQuitarMuro": "Quitar muro",
   "retirarse": "Retirarse",
   "retirarseAyuda": "Retirarse: gasta la acción y este turno no provoca ataques de oportunidad",
   "retirado": "Retirada",
@@ -158,5 +157,34 @@
   "revelacion": {
     "sobre": "Nuevo escenario",
     "repetir": "Repetir la entrada del mapa en todas las pantallas"
-  }
+  },
+  "herrTerreno": "Terrenos (difícil, muro, agua, peligro, cobertura, abismo)",
+  "abismo": "Ahí hay un abismo: solo se cruza volando",
+  "aCubierto": "{{nombre}} está a cubierto: los ataques a distancia van con desventaja",
+  "terreno": {
+    "dificil": "Terreno difícil",
+    "dificilAyuda": "Cuesta el doble (no a quien vuela)",
+    "muro": "Muro",
+    "muroAyuda": "No se pasa ni se ve a través",
+    "agua": "Agua",
+    "aguaAyuda": "Cuesta el doble a quien no nada ni vuela",
+    "peligro": "Terreno peligroso",
+    "peligroAyuda": "Al entrar o empezar el turno dentro, tú pones el daño",
+    "cobertura": "Cobertura",
+    "coberturaAyuda": "A quien está dentro, los ataques a distancia van con desventaja",
+    "abismo": "Abismo",
+    "abismoAyuda": "Solo lo cruza quien vuela; no tapa la visión",
+    "borrar": "Borrar en vez de pintar",
+    "quitarTodo": "Quitar todo: {{terreno}}"
+  },
+  "peligro": {
+    "titulo": "Terreno peligroso",
+    "quien": "{{nombre}} está en terreno peligroso",
+    "dano": "Daño",
+    "aplicar": "Aplicar {{dano}} de daño",
+    "ignorar": "Sin daño",
+    "registro": "{{nombre}} recibe {{dano}} de daño por el terreno"
+  },
+  "abrirPanel": "Abrir panel de combate",
+  "regresarPokebola": "Regresar a la Pokébola"
 }

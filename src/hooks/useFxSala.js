@@ -2,6 +2,20 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { sonar } from '../lib/sonidos'
 import { sinMovimiento } from '../lib/preferencias'
 import { TYPE_COLORS as COLORES_TIPO } from '../lib/partidaShared'
+import { marcarMapa, MARCA_DE_TIPO } from '../lib/marcasMapa'
+
+// Ataques con animación propia en vez de la bola de color (components/partida/FuegoFx.jsx)
+// Tipos con animación propia (FuegoFx, TipoFx) en vez de la bola de color. La lista de TipoFx se repite aquí
+// para no traer el componente al hook.
+const CON_FX = ['Fire', 'Water', 'Ice', 'Electric', 'Grass', 'Poison', 'Ground', 'Rock']
+// (los de área no vuelan objetivo por objetivo: se rematan al final con la ráfaga del mapa)
+const esDeFuego = (a) => CON_FX.includes(a?.type) && !a.enArea && !a.curacion && !a.pifia && !!a.objetivoClave
+const centroDe = (clave) => {
+  const el = clave ? document.querySelector(`[data-fig="${clave}"]`) : null
+  if (!el) return null
+  const r = el.getBoundingClientRect()
+  return { x: r.left + r.width / 2, y: r.top + r.height * 0.4 }
+}
 
 /**
  * Animaciones y sonidos de la mesa que no cambian nada del juego: el ataque
@@ -49,7 +63,7 @@ export function useFxSala({ lastAttack, isMaster, iniciativa, user, log, masterM
         if (!hasta) return
         const color = COLORES_TIPO[a.type]?.bg || '#E2D8E4'
         const idFx = Date.now()
-        if (!sinMovimiento() && !a.curacion) setProyectil({ ...desde, dx: hasta.x - desde.x, dy: hasta.y - desde.y, color, fase: 'vuelo', id: idFx })
+        if (!sinMovimiento() && !a.curacion && !a.enArea && !esDeFuego(a)) setProyectil({ ...desde, dx: hasta.x - desde.x, dy: hasta.y - desde.y, color, fase: 'vuelo', id: idFx })
         ts.push(setTimeout(() => {
           setProyectil(pr => (pr && pr.id === idFx ? { ...pr, x: hasta.x, y: hasta.y, dx: 0, dy: 0, fase: 'impacto' } : pr))
           setGolpeados(g => new Set(g).add(a.objetivoClave))
@@ -66,6 +80,32 @@ export function useFxSala({ lastAttack, isMaster, iniciativa, user, log, masterM
     }
     return () => ts.forEach(clearTimeout)
   }, [lastAttack, isMaster])
+
+  // Fuego: llamas de verdad del atacante al objetivo, y la marca quemada en el terreno del mapa.
+  // También en la pantalla del DM (que no ve la bola de los demás ataques).
+  const [fuego, setFuego] = useState(null)   // { x, y, dx, dy, id, tipo }: la animación propia del tipo (no solo Fire)
+  useEffect(() => {
+    const a = lastAttack
+    if (!esDeFuego(a) || sinMovimiento()) return
+    const ts = [setTimeout(() => {
+      const hasta = centroDe(a.objetivoClave)
+      if (!hasta) return
+      const desde = centroDe(a.origenClave) || { x: window.innerWidth / 2, y: window.innerHeight / 2 }
+      setFuego({ ...desde, dx: hasta.x - desde.x, dy: hasta.y - desde.y, id: Date.now(), tipo: a.type })
+      if (a.type === 'Fire') sonar('fuego')
+    }, 600)]
+    return () => ts.forEach(clearTimeout)
+  }, [lastAttack])
+  const apagarFuego = useCallback(() => setFuego(null), [])
+
+  // Lo que el ataque deja en el terreno del mapa, según su tipo (quemadura, hielo, charco, maticas…): al impactar.
+  // En todas las pantallas, también la del DM.
+  useEffect(() => {
+    const a = lastAttack, tipo = MARCA_DE_TIPO[a?.type]
+    if (!tipo || !a.objetivoClave || a.curacion || a.pifia || a.enArea) return
+    const t = setTimeout(() => marcarMapa({ clave: a.objetivoClave, tipo }), 1060)
+    return () => clearTimeout(t)
+  }, [lastAttack])
 
   // Sacudida de la sala al entrar un crítico: la clase se quita sola
   useEffect(() => {
@@ -142,5 +182,5 @@ export function useFxSala({ lastAttack, isMaster, iniciativa, user, log, masterM
     if (resultadoAtaque && resultadoAtaque.acierto === false && !isMaster) sonar('fallo')
   }, [resultadoAtaque, isMaster])
 
-  return { proyectil, golpeados, rotuloGolpe, temblor, rotulo }
+  return { proyectil, golpeados, rotuloGolpe, temblor, rotulo, fuego, apagarFuego }
 }

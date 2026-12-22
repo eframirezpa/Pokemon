@@ -89,7 +89,7 @@ export default function MapaTv() {
   })
 
   // Mientras el DM lo prepara (oculto), aquí tampoco se ve: esta pestaña se proyecta
-  const { mapa: mapaPuesto, visible, tokens, niebla, dificil, muro, figuras, regla, areaAjena, revelacion, listo } = useMapaSala({ id, resync, onMapa, sendMapa })
+  const { mapa: mapaPuesto, visible, tokens, niebla, dificil, muro, agua, peligro, cobertura, abismo, figuras, regla, areaAjena, areaFx, revelacion, listo } = useMapaSala({ id, resync, onMapa, sendMapa })
   const mapa = visible ? mapaPuesto : null
   const rev = useRevelacion({ partida: id, mapa, visible, listo, senal: revelacion })
   const party = usePartyMapa({ id, activo: mapa != null, resync, partyUpdatedAt, presentes })
@@ -98,13 +98,18 @@ export default function MapaTv() {
   const { cols = 0, filas = 0 } = mapa ? dimensiones(mapa) : {}
   const bitsNiebla = useMemo(() => leerCapa(niebla, cols, filas), [niebla, cols, filas])
   const bitsDificil = useMemo(() => (dificil ? leerCapa(dificil, cols, filas) : null), [dificil, cols, filas])
+  // Agua, peligro, cobertura y abismo: también se proyectan
+  const terrenos = useMemo(() => {
+    const leer = (x) => (x ? leerCapa(x, cols, filas) : null)
+    return { agua: leer(agua), peligro: leer(peligro), cobertura: leer(cobertura), abismo: leer(abismo) }
+  }, [agua, peligro, cobertura, abismo, cols, filas])
   const bitsMuro = useMemo(() => (muro ? leerCapa(muro, cols, filas) : null), [muro, cols, filas])
   const bitsArea = useMemo(() => (areaAjena ? capaDeCasillas(casillasDeArea({ ...areaAjena, cols, filas }), cols, filas) : null), [areaAjena, cols, filas])
   const fichas = useMemo(() => sinLoTapado(fichasDelMapa({ party, presentes, invocados, activePokemons, activeNpcs, tokens, turno }), bitsNiebla, cols),
     [party, presentes, invocados, activePokemons, activeNpcs, tokens, turno, bitsNiebla, cols])
 
   const [sinUsuario] = useState(() => ({ user_id: null }))
-  const { proyectil, golpeados, rotuloGolpe, rotulo } = useFxSala({
+  const { proyectil, golpeados, rotuloGolpe, rotulo, fuego, apagarFuego } = useFxSala({
     lastAttack, isMaster: false, iniciativa, user: sinUsuario, log, masterMessage, fxMesa, resultadoAtaque: null, sendActivity: nada,
   })
 
@@ -124,7 +129,7 @@ export default function MapaTv() {
   return (
     <div className="modo-oscuro fixed inset-0 bg-[#08080B] text-white overflow-hidden">
       {mapa ? (
-        <VistaMapa mapa={mapa} fichas={fichas} cuadricula={false} golpeados={golpeados} tamNombre={15} niebla={bitsNiebla} regla={regla} area={bitsArea} dificil={bitsDificil} muro={bitsMuro} muroTenue sinCasillas revelando={rev.estallo} figuras={figuras}
+        <VistaMapa areaFx={areaFx} mapa={mapa} fichas={fichas} cuadricula={false} golpeados={golpeados} tamNombre={15} niebla={bitsNiebla} regla={regla} area={bitsArea} dificil={bitsDificil} terrenos={terrenos} muro={bitsMuro} muroTenue sinCasillas revelando={rev.estallo} figuras={figuras}
           controles={(v) => (
             <div className={`${BARRA} absolute left-3 bottom-3 z-20 opacity-25 hover:opacity-100 focus-within:opacity-100 transition-opacity`}>
               <BotonMapa title={tm('alejar')} onClick={() => v.zoom(1 / 1.3)}><ZoomOut size={16} /></BotonMapa>
@@ -194,7 +199,7 @@ export default function MapaTv() {
         </div>
       )}
 
-      <CapasFx proyectil={proyectil} rotuloGolpe={rotuloGolpe} rotulo={rotulo} />
+      <CapasFx proyectil={proyectil} rotuloGolpe={rotuloGolpe} rotulo={rotulo} fuego={fuego} apagarFuego={apagarFuego} />
     </div>
   )
 }

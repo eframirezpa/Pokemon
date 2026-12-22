@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import i18next from 'i18next'
 import Hoja from './ui/Hoja'
 import Boton from './ui/Boton'
@@ -83,21 +83,34 @@ export default function EstadosControl({ estados, meta = null, onChange, disable
   const enEspera = ESTADOS.filter(e => !actuales.includes(e.clave) && enGracia(meta, e.clave))
   const [pidiendoDc, setPidiendoDc] = useState(false)
   const [dc, setDc] = useState(String(dcSugerido))
+  // Dejar presionado un estado muestra qué hace (y ese toque ya no lo pone ni lo quita)
+  const [info, setInfo] = useState(null)
+  const pulso = useRef({ reloj: null, largo: false })
+  const alPulsar = (clave) => () => {
+    clearTimeout(pulso.current.reloj)
+    pulso.current.largo = false
+    pulso.current.reloj = setTimeout(() => { pulso.current.largo = true; setInfo(clave) }, 450)
+  }
+  const alSoltar = () => clearTimeout(pulso.current.reloj)
 
   const elegir = (clave) => {
+    if (pulso.current.largo) { pulso.current.largo = false; return }
     if (disabled) return
+    // Los que no se pueden poner (inmune por tipo, recién curado) siguen dejando ver su información
+    if (clave && !actuales.includes(clave) && (inmunes.includes(clave) || enGracia(meta, clave))) return
     if (clave === 'congelado' && !actuales.includes('congelado')) { setPidiendoDc(true); return }
     setPidiendoDc(false)
     onChange?.(clave ? alternarEstado(actuales, clave) : [], {})
   }
 
-  const capsula = 'shrink-0 h-[30px] px-3 rounded-full text-[13px] inline-flex items-center gap-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
+  const capsula = 'shrink-0 h-[30px] px-3 rounded-full text-[13px] inline-flex items-center gap-1.5 transition-colors select-none [-webkit-touch-callout:none] disabled:opacity-40 disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:cursor-not-allowed'
   const grupo = (volatil) => ESTADOS.filter(e => !!e.volatil === volatil).map(e => {
     const on = actuales.includes(e.clave)
     const inmune = inmunes.includes(e.clave) && !on
     const gracia = !on && enGracia(meta, e.clave)
     return (
-      <button key={e.clave} type="button" onClick={() => elegir(e.clave)} disabled={disabled || inmune || gracia} aria-pressed={on}
+      <button key={e.clave} type="button" onClick={() => elegir(e.clave)} aria-disabled={disabled || inmune || gracia || undefined} aria-pressed={on}
+        onPointerDown={alPulsar(e.clave)} onPointerUp={alSoltar} onPointerLeave={alSoltar} onPointerCancel={alSoltar} onContextMenu={ev => ev.preventDefault()}
         title={inmune ? i18next.t('sala:EstadosControl.inmuneAPorSu', { v: e.label.toLowerCase() })
           : gracia ? i18next.t('sala:EstadosControl.seAcabaDeRecuperar')
           : on ? i18next.t('sala:EstadosControl.quitar', { v: e.label.toLowerCase() }) : e.label}
@@ -125,6 +138,18 @@ export default function EstadosControl({ estados, meta = null, onChange, disable
         <p className={titulo}>{i18next.t('sala:EstadosControl.volatil')}{' '} <span className="normal-case tracking-normal font-normal">{i18next.t('sala:EstadosControl.seSumaAlDe')}</span></p>
         <div className="flex flex-wrap gap-1.5">{grupo(true)}</div>
       </div>
+      {info ? (() => {
+        const e = ESTADOS.find(x => x.clave === info)
+        return (
+          <div role="note" className="rounded-xl bg-superficie px-3 py-2.5" style={{ boxShadow: `inset 3px 0 0 ${e.color}` }}>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[15px] font-semibold"><span aria-hidden>{e.icono}</span> {e.label}</p>
+              <button type="button" onClick={() => setInfo(null)} className="text-[13px] font-semibold text-tinte">{i18next.t('reglas:estadosInfo.cerrar')}</button>
+            </div>
+            <p className="mt-1 text-[13px] leading-snug text-texto-2">{i18next.t(`reglas:estadosInfo.${e.clave}`)}</p>
+          </div>
+        )
+      })() : <p className="text-[12px] text-texto-2">{i18next.t('reglas:estadosInfo.pista')}</p>}
       {onQuitarGracia && enEspera.length > 0 && (
         <div>
           <p className={titulo}>{i18next.t('sala:EstadosControl.periodoDeGracia')}</p>

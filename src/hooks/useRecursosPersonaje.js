@@ -10,10 +10,16 @@ export function useRecursosPersonaje({
   setPokeEstados, setPokeEstadosMeta, setRecursoEdit, setRecursoVal, setRecursos,
   setRecursosFeat,
 }) {
-  const persistEnJuego = (idpp, enJuego) =>
-    apiFetch(`/personaje/${personajeId}/pokemon/${idpp}/en-juego`, {
-      method: 'PATCH', body: JSON.stringify({ en_juego: enJuego }),
-    }).catch(() => {})
+  // Devuelve { error } si el servidor no deja (con mapa: el Pokémon está lejos de su entrenador), o null
+  const persistEnJuego = async (idpp, enJuego) => {
+    try {
+      const res = await apiFetch(`/personaje/${personajeId}/pokemon/${idpp}/en-juego`, {
+        method: 'PATCH', body: JSON.stringify({ en_juego: enJuego }),
+      })
+      if (res.status === 409) return { error: (await res.json().catch(() => ({}))).error || 'No se pudo' }
+    } catch { /* sin red: sigue como siempre */ }
+    return null
+  }
 
   // Abrir control del jugador (personaje) — carga HP/exhaust/dsts/dstf
   // Gastar un punto: optimista y con reconciliación, como los PP

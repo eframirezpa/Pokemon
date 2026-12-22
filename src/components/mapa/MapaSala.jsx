@@ -10,14 +10,19 @@
 // puede esconder para volver a verla.
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Map as IconoMapa, Tv, ZoomIn, ZoomOut, Maximize, Grid3x3, PanelLeft, Layers, X, Trash2, BookOpen, CircleDot, Swords, MousePointer2, Eye, EyeOff, Ban, Eraser, Ruler, Undo2, Mountain, MountainSnow, Footprints, BrickWall, DoorOpen, ArrowUpFromLine, ScanEye, Shapes, Sparkles, Star, Triangle, Circle, Square, PaintBucket } from 'lucide-react'
+import { Map as IconoMapa, Tv, ZoomIn, ZoomOut, Maximize, Grid3x3, PanelLeft, Layers, X, Trash2, Smartphone, CircleDot, Swords, MousePointer2, Eye, EyeOff, Ban, Eraser, Ruler, Undo2, Mountain, Footprints, BrickWall, Waves, Flame, Sprout, ChevronsDown, DoorOpen, ArrowUpFromLine, ScanEye, Shapes, Sparkles, Star, Triangle, Circle, Square, PaintBucket } from 'lucide-react'
+import PokeballIcon from '../PokeballIcon'
 import { useSala } from '../partidaRoom/salaContext'
 import { JugadorContext } from '../trainerPartida/jugadorContext'
 import { enCombate, participanteEnTurno } from '../../lib/turno'
-import { alcance, cabe, capaDeAlcance, capaDeCasillas, casillaLibreCerca, casillasDeArea, casillasEntre, claveTurno, dimensiones, direccionHacia, enCapa, huellaEnCapa, leerCapa, lineaLibre, MODOS_AEREOS, piesDeTurno, seSolapan } from '../../lib/mapa'
+import { alcance, cabe, capaDeAlcance, capaDeCasillas, casillaLibreCerca, casillasDeArea, casillasEntre, claveTurno, dimensiones, direccionHacia, enCapa, huellaEnCapa, leerCapa, lineaLibre, MODOS_AEREOS, MODOS_AGUA, piesDeTurno, seSolapan } from '../../lib/mapa'
 import { ponerTablero, quitarTablero } from '../../lib/alcance'
 import { velocidadAMitad } from '../../lib/estados'
-import { casillasDe } from '../../lib/efectos'
+import { casillasDe, claveCampo, clavePersonaje, clavePokemon } from '../../lib/efectos'
+import EfectosChips from '../partida/EfectosChips'
+
+// La clave con la que la sala nombra a cada figura (la de sus efectos)
+const claveFigura = (f) => (f.tipo === 'campo' ? claveCampo(f.ref) : f.tipo === 'pokemon' ? clavePokemon(f.ref) : clavePersonaje(f.ref))
 import { fichasDelMapa, sinLoTapado } from '../../lib/mapaFichas'
 import Boton from '../ui/Boton'
 import { PokemonHpCard, NpcHpCard } from '../partida/PokemonHpCard'
@@ -33,7 +38,7 @@ import { BotonMapa, EstadosFicha, RetratoFicha } from './piezas'
 // Hasta dónde se invoca un Pokémon desde su entrenador (lo mismo que valida el servidor)
 const RANGO_INVOCAR = 30
 const ICONO_FORMA = { circulo: Circle, cuadrado: Square, triangulo: Triangle, estrella: Star }
-import { BARRA, COLORES_FIGURA, FORMAS_FIGURA, urlImagen } from './utiles'
+import { BARRA, COLOR_TERRENO, COLORES_FIGURA, FORMAS_FIGURA, urlImagen } from './utiles'
 import { tm } from './textos'
 
 /** Retrato pequeño de una ficha, para la bandeja y la barra de selección */
@@ -51,7 +56,7 @@ function Mini({ ficha, lado = 30 }) {
  * lanza una pokébola (lo mismo que hacían sus tarjetas, que con el mapa a la
  * vista quedan tapadas).
  */
-function FichaGrande({ ficha, onCerrar, onPokedex, onPokeball, onAtacar, atacantes = null, bloqueo = null, ballSprite }) {
+function FichaGrande({ ficha, onCerrar, onPokedex, onPokeball, onAtacar, atacantes = null, bloqueo = null, ballSprite, efectos = null, ronda = null, onQuitarEfecto = null }) {
   // Con un Pokémon fuera hay dos que pueden atacar: se pregunta con cuál
   const [eligiendo, setEligiendo] = useState(false)
   const abierta = useRef(0)
@@ -81,6 +86,8 @@ function FichaGrande({ ficha, onCerrar, onPokedex, onPokeball, onAtacar, atacant
         {ficha.terreno && <p className="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/70 text-[13px] font-bold text-white"><span aria-hidden className="w-3 h-3 rounded-full" style={{ backgroundColor: colorTerreno(ficha.terreno) }} /> {ficha.terreno}</p>}
         <EstadosFicha ficha={ficha} />
         </>)}
+        {/* Lo que tiene encima con duración (Fire Spin, Growl…): al tocarlo dice qué hace */}
+        {efectos?.length > 0 && <EfectosChips efectos={efectos} ronda={ronda} onQuitar={onQuitarEfecto} />}
         {eligiendo && (
           <div role="group" aria-label={tm('conQuien')} className="flex flex-col items-center gap-2">
             <p className="text-[13px] font-bold text-white/85">{tm('conQuien')}</p>
@@ -110,7 +117,7 @@ function FichaGrande({ ficha, onCerrar, onPokedex, onPokeball, onAtacar, atacant
           {delDm && onPokedex && !ficha.oculta && (
             <button type="button" onClick={hacer(onPokedex)} title={tm('verPokedex')} aria-label={tm('verPokedex')}
               className="w-14 h-14 grid place-items-center rounded-full bg-superficie border border-separador shadow-lg hover:bg-relleno-2 active:scale-95 transition">
-              <BookOpen size={26} />
+              <Smartphone size={26} />
             </button>
           )}
           <button type="button" onClick={onCerrar} title={tm('cerrar')} aria-label={tm('cerrar')}
@@ -122,6 +129,9 @@ function FichaGrande({ ficha, onCerrar, onPokedex, onPokeball, onAtacar, atacant
     </div>
   )
 }
+
+// Los terrenos que pinta el DM, en el orden de su barra
+const TIPOS_TERRENO = [['dificil', Mountain], ['muro', BrickWall], ['agua', Waves], ['peligro', Flame], ['cobertura', Sprout], ['abismo', ChevronsDown]]
 
 function PanelDm({ mapa, visible, combate, onMapas, onQuitar, onEspectador, onPintar, onMostrar, onRevelar }) {
   const { cols, filas } = mapa ? dimensiones(mapa) : {}
@@ -172,10 +182,25 @@ function PanelDm({ mapa, visible, combate, onMapas, onQuitar, onEspectador, onPi
 export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas = true, onTarjetas = null, onPokedex = null, onPokeball = null, ballSprite = null, capturaUid = null, golpeados = null }) {
   const {
     id, user, isMaster, personajeId, pokemonInvocado, presentes, invocados, activePokemons, activeNpcs,
-    iniciativa, resync, onMapa, sendMapa, partyUpdatedAt, partyLocalAt, clima, setEstadoCampo, esconderIconos, atacarOportunidadDm,
+    iniciativa, resync, onMapa, sendMapa, partyUpdatedAt, partyLocalAt, clima, setEstadoCampo, esconderIconos, atacarOportunidadDm, danoTerreno,
+    efectosPorClave = null, rondaActual = null, sacarEfecto = null,
   } = useSala()
-  const { mapa, visible, tokens, niebla, zonas, dificil, muro, figuras, dibujar, regla, areaAjena, mostrarArea, listo, aviso, revelacion, revelar, mover, correr, accionToken, quitar, deshacer, poner, mostrar, avisarCambio, pintar, medir } = useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad: (token, lista) => alOportunidadRef.current?.(token, lista) })
+  const { mapa, visible, tokens, niebla, zonas, dificil, muro, agua, peligro, cobertura, abismo, figuras, dibujar, regla, areaAjena, areaFx, rematarArea, mostrarArea, listo, aviso, revelacion, revelar, mover, correr, accionToken, quitar, soltar, deshacer, poner, mostrar, avisarCambio, pintar, medir } = useMapaSala({ id, resync, onMapa, sendMapa, onOportunidad: (token, lista) => alOportunidadRef.current?.(token, lista), onPeligro: (token) => alPeligroRef.current?.(token) })
   const alOportunidadRef = useRef(null)
+  const alPeligroRef = useRef(null)
+  // Jugador: su Pokémon volvió a la pokébola (o lo relevó otro): su ficha se va del mapa de todos.
+  // Al invocarlo de nuevo se coloca otra vez, cerca del entrenador.
+  const invocadoAntes = useRef(pokemonInvocado)
+  useEffect(() => {
+    const antes = invocadoAntes.current
+    invocadoAntes.current = pokemonInvocado
+    if (!isMaster && antes != null && String(antes) !== String(pokemonInvocado ?? '')) soltar('pokemon', antes)
+  }, [pokemonInvocado, isMaster, soltar])
+  // DM: quién está en terreno peligroso y espera que decida el daño ([{ clave, nombre, tipo, ref }]) y el último daño que puso
+  const [peligros, setPeligros] = useState([])
+  const [danoPeligro, setDanoPeligro] = useState(5)
+  // DM: qué terreno pinta la herramienta de terrenos, y si lo pone o lo borra
+  const [terreno, setTerreno] = useState({ tipo: 'dificil', borrar: false })
   const [oport, setOport] = useState(null)   // { turno, quien, nombre, ref, con: [{ clave, tipo, ref, nombre }] }: alguien se aleja de lo mío
   // DM: la figura que pinta al arrastrar con la herramienta de figuras
   const [figura, setFigura] = useState({ forma: 'circulo', color: COLORES_FIGURA[0], relleno: false })
@@ -188,6 +213,7 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   const rev = useRevelacion({ partida: id, mapa, visible, listo, senal: revelacion })
   useEffect(() => { if (rev.tanda != null) setVerMapa(true) }, [rev.tanda])
   const [ocupada, setOcupada] = useState(null)   // { texto, at }: no se pudo soltar ahí
+  const avisar = (texto) => setOcupada(o => ({ texto, at: (o?.at || 0) + 1 }))
   const [viendo, setViendo] = useState(null)     // clave de la ficha ajena que se mira en grande
   const mapaId = mapa?.id ?? null
   // Solo en la sala del jugador: de ahí sale el atacar directo
@@ -230,6 +256,12 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   const bitsDificil = useMemo(() => (dificil ? leerCapa(dificil, colsMapa, filasMapa) : null), [dificil, colsMapa, filasMapa])
   // Muros: no se pasa ni se ve a través
   const bitsMuro = useMemo(() => (muro ? leerCapa(muro, colsMapa, filasMapa) : null), [muro, colsMapa, filasMapa])
+  // Agua (el doble a quien no nada ni vuela), peligro (el DM decide el daño), cobertura (desventaja a distancia) y abismo (solo volando)
+  const bitsAgua = useMemo(() => (agua ? leerCapa(agua, colsMapa, filasMapa) : null), [agua, colsMapa, filasMapa])
+  const bitsPeligro = useMemo(() => (peligro ? leerCapa(peligro, colsMapa, filasMapa) : null), [peligro, colsMapa, filasMapa])
+  const bitsCobertura = useMemo(() => (cobertura ? leerCapa(cobertura, colsMapa, filasMapa) : null), [cobertura, colsMapa, filasMapa])
+  const bitsAbismo = useMemo(() => (abismo ? leerCapa(abismo, colsMapa, filasMapa) : null), [abismo, colsMapa, filasMapa])
+  const terrenos = useMemo(() => ({ agua: bitsAgua, peligro: bitsPeligro, cobertura: bitsCobertura, abismo: bitsAbismo }), [bitsAgua, bitsPeligro, bitsCobertura, bitsAbismo])
   // Con qué modo se mueve cada ficha que tiene varios (caminar, volar…): por defecto, el más rápido
   const [modos, setModos] = useState({})
   const fichas = useMemo(() => (isMaster ? todas : sinLoTapado(todas, bitsNiebla, colsMapa)), [isMaster, todas, bitsNiebla, colsMapa])
@@ -248,7 +280,10 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   const reglasDe = useCallback((f) => {
     const revelada = (c, r) => huellaEnCapa(bitsNiebla, colsMapa, c, r, f.lado, true)
     const enMuro = (c, r) => !!bitsMuro && huellaEnCapa(bitsMuro, colsMapa, c, r, f.lado, false)
-    const niebla = isMaster ? () => null : (c, r) => (!revelada(c, r) ? tm('sinRevelar') : enMuro(c, r) ? tm('muro') : null)
+    const enAbismo = (c, r) => !!bitsAbismo && huellaEnCapa(bitsAbismo, colsMapa, c, r, f.lado, false)
+    // Sobre un abismo solo se queda lo que vuela
+    const vuela = (f.vels || []).some(v => MODOS_AEREOS.includes(v.modo))
+    const niebla = isMaster ? () => null : (c, r) => (!revelada(c, r) ? tm('sinRevelar') : enMuro(c, r) ? tm('muro') : enAbismo(c, r) && !vuela ? tm('abismo') : null)
     // Invocar: el Pokémon aparece a 30 ft o menos de su entrenador (ya colocado) y a su vista
     if (!isMaster && f.tipo === 'pokemon' && !f.token) {
       const ent = fichas.find(x => x.mia && x.tipo === 'personaje' && x.token)
@@ -275,7 +310,9 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
       ? piesDeTurno(f.vels, modo, { mitad: velocidadAMitad(f.estados), corrio: f.corrio && f.turnoMov === turnoClave })
       : (velocidadAMitad(f.estados) ? Math.floor(f.vel / 2) : f.vel)
     const resto = Math.max(0, vel - (f.turnoMov === turnoClave ? f.usado : 0))
-    const lento = bitsDificil && !MODOS_AEREOS.includes(modo)
+    const aereo = MODOS_AEREOS.includes(modo)
+    const lento = bitsDificil && !aereo
+    const mojado = bitsAgua && !MODOS_AGUA.includes(modo)
     // Cortan el paso los del otro bando: al jugador, lo del DM; a lo del DM, los jugadores.
     // Quien va por el aire pasa por encima de todos (los muros sí lo paran)
     const rivales = MODOS_AEREOS.includes(modo) ? [] : fichas.filter(x => x.token && x.clave !== f.clave && (x.tipo === 'campo') !== (f.tipo === 'campo'))
@@ -284,8 +321,8 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
       cols: colsMapa, filas: filasMapa, desde: f.token, max: Math.floor(resto / ft),
       // Diagonales 5-10-5: lo que ya lleva este turno
       diag: f.turnoMov === turnoClave ? f.diag : 0,
-      paso: (c, r) => cabe(mapa, c, r, f.lado) && (isMaster || revelada(c, r)) && !enMuro(c, r) && !rivales.some(o => seSolapan({ col: c, fila: r, lado: f.lado }, o)),
-      costo: lento ? (c, r) => (huellaEnCapa(bitsDificil, colsMapa, c, r, f.lado, false) ? 2 : 1) : null,
+      paso: (c, r) => cabe(mapa, c, r, f.lado) && (isMaster || revelada(c, r)) && !enMuro(c, r) && (aereo || !enAbismo(c, r)) && !rivales.some(o => seSolapan({ col: c, fila: r, lado: f.lado }, o)),
+      costo: lento || mojado ? (c, r) => ((lento && huellaEnCapa(bitsDificil, colsMapa, c, r, f.lado, false)) || (mojado && huellaEnCapa(bitsAgua, colsMapa, c, r, f.lado, false)) ? 2 : 1) : null,
     })
     // Los muros que caen dentro de lo que puede moverse: al jugador solo esos se le pintan enteros
     let muroCerca = null
@@ -302,7 +339,7 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
       resto, modo, muroCerca, alcance: capaDeAlcance(dist, colsMapa, filasMapa, f.lado),
       veto: isMaster ? () => null : (c, r) => niebla(c, r) || (dist[r * colsMapa + c] < 0 ? tm('noAlcanza') : null),
     }
-  }, [isMaster, combate, participo, miTurno, turnoClave, mapa, fichas, bitsNiebla, bitsDificil, bitsMuro, modos, colsMapa, filasMapa])
+  }, [isMaster, combate, participo, miTurno, turnoClave, mapa, fichas, bitsNiebla, bitsDificil, bitsMuro, bitsAgua, bitsAbismo, modos, colsMapa, filasMapa])
   // ── Fuera de tu turno no se ataca (solo con mapa y en combate, a quien está en la iniciativa) ──
   const setBloqueoAtaque = jugador?.setBloqueoAtaque
   const frenado = !isMaster && mapaId != null && participo && !miTurno
@@ -365,6 +402,24 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
     }
   })
   const oportunidad = oport && oport.turno === turnoClave ? oport : null
+
+  // ── Terreno peligroso: al DM se le avisa cuando alguien entra, y al empezar su turno dentro; él pone el daño ──
+  const enPeligro = (f) => !!f?.token && !!bitsPeligro && huellaEnCapa(bitsPeligro, colsMapa, f.token.col, f.token.fila, f.lado, false)
+  const apuntarPeligro = (f) => setPeligros(l => (l.some(x => x.clave === f.clave) ? l : [...l, { clave: f.clave, nombre: f.nombre, tipo: f.tipo, ref: f.ref }]))
+  useEffect(() => {
+    alPeligroRef.current = (token) => {
+      if (!isMaster) return
+      const f = todas.find(x => x.tipo === token.tipo && String(x.ref) === String(token.ref))
+      if (f) apuntarPeligro(f)
+    }
+  })
+  const enTurnoDentro = isMaster && combate ? todas.filter(f => f.enTurno && enPeligro(f)).map(f => f.clave).join(',') : ''
+  useEffect(() => {
+    if (!enTurnoDentro || !turnoClave) return
+    for (const clave of enTurnoDentro.split(',')) { const f = todas.find(x => x.clave === clave); if (f) apuntarPeligro(f) }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al cambiar el turno (o quién está dentro al empezarlo)
+  }, [turnoClave])
+  const peligroActual = isMaster ? peligros[0] || null : null
   const atacarOportunidad = (c) => {
     setOport(null)
     // DM: gasta la reacción de esa criatura (una por ronda) y ataca con ella
@@ -396,8 +451,10 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
     : todas.find(f => f.tipo === 'campo' && String(f.ref) === String(o.uid))) || null
   const [apunta, setApunta] = useState(null)   // { quien, alcance, titulo, dir, fuera: Set de claves desmarcadas, resolver }
   const tableroRef = useRef(null)
+  const areaLanzada = useRef(null)   // el área confirmada, hasta que el ataque termina y se remata con su animación
   useEffect(() => {
     tableroRef.current = {
+      rematar: (tipo) => { const a = areaLanzada.current; areaLanzada.current = null; if (a) rematarArea(a, tipo) },
       veto: (con, objetivo, al) => {
         const a = fichaDe(con), b = fichaObjetivo(objetivo)
         if (!a?.token || !b?.token) return null
@@ -415,6 +472,11 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
         const ft = casillasEntre({ ...a.token, lado: a.lado }, { ...b.token, lado: b.lado }) * (mapa?.ftCelda || 5)
         return ft > al.normal && ft <= al.ft ? tm('largaDistancia', { ft, normal: al.normal }) : null
       },
+      // Cobertura (hierba alta, humo): a quien está dentro, los ataques a distancia le van con desventaja
+      cubierto: (objetivo) => {
+        const b = fichaObjetivo(objetivo)
+        return b?.token && bitsCobertura && huellaEnCapa(bitsCobertura, colsMapa, b.token.col, b.token.fila, b.lado, false) ? tm('aCubierto', { nombre: b.nombre }) : null
+      },
       // DM: de una lista de objetivos (entrenadores y sus Pokémon), cuáles cubrió el área que acaba de apuntar
       enArea: (o, cubiertos) => { const f = fichaObjetivo(o); return !!f && cubiertos.includes(f.clave) },
       // Con el mapa a la vista del jugador, de lo del DM solo se ataca lo que tiene token visible
@@ -430,28 +492,30 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   })
   useEffect(() => {
     if (mapaId == null) return
-    const t = { veto: (...a) => tableroRef.current.veto(...a), apuntar: (...a) => tableroRef.current.apuntar(...a), ve: (o) => tableroRef.current.ve(o), lejos: (...a) => tableroRef.current.lejos?.(...a) ?? null, enArea: (...a) => tableroRef.current.enArea?.(...a) ?? true }
+    const t = { veto: (...a) => tableroRef.current.veto(...a), apuntar: (...a) => tableroRef.current.apuntar(...a), ve: (o) => tableroRef.current.ve(o), lejos: (...a) => tableroRef.current.lejos?.(...a), cubierto: (o) => tableroRef.current.cubierto?.(o) ?? null, enArea: (...a) => tableroRef.current.enArea?.(...a) ?? true, rematar: (tipo) => tableroRef.current.rematar?.(tipo) }
     ponerTablero(t)
     return () => quitarTablero(t)
   }, [mapaId])
   // Lo que cubre el área que se apunta, y a quién
   const quienApunta = apunta ? fichas.find(f => f.clave === apunta.quien && f.token) || null : null
   const areaPropia = quienApunta
-    ? { forma: apunta.alcance.forma, casillas: Math.floor(apunta.alcance.ft / (mapa?.ftCelda || 5)), origen: { ...quienApunta.token, lado: quienApunta.lado }, dir: apunta.dir }
+    ? { forma: apunta.alcance.forma, casillas: Math.floor(apunta.alcance.ft / (mapa?.ftCelda || 5)), origen: { ...quienApunta.token, lado: quienApunta.lado }, dir: apunta.dir, cuadro: !!apunta.alcance.cuadro }
     : null
   const casillasArea = areaPropia ? casillasDeArea({ ...areaPropia, cols: colsMapa, filas: filasMapa }) : null
   const cubiertos = casillasArea
     // Lo que queda detrás de un muro no lo alcanza
-    ? fichas.filter(f => f.token && f.clave !== apunta.quien && casillasArea.some(c => seSolapan(c, { ...f.token, lado: f.lado }))
-        && lineaLibre(bitsMuro, colsMapa, { ...quienApunta.token, lado: quienApunta.lado }, { ...f.token, lado: f.lado }))
+    // Solo al otro bando: el jugador a lo del DM, y el DM a los entrenadores y sus Pokémon
+    ? fichas.filter(f => f.token && f.clave !== apunta.quien && (isMaster ? f.tipo !== 'campo' : f.tipo === 'campo') && casillasArea.some(c => seSolapan(c, { ...f.token, lado: f.lado }))
+        // (lo que cae en un punto se mide desde ese punto, no desde quien lo lanza)
+        && lineaLibre(bitsMuro, colsMapa, areaPropia.forma === 'punto' ? { col: apunta.dir.col, fila: apunta.dir.fila, lado: 1 } : { ...quienApunta.token, lado: quienApunta.lado }, { ...f.token, lado: f.lado }))
     : []
   const areaVista = areaPropia || areaAjena
   const bitsArea = useMemo(
     () => (areaVista ? capaDeCasillas(casillasDeArea({ ...areaVista, cols: colsMapa, filas: filasMapa }), colsMapa, filasMapa) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- el área cambia con su dirección y su origen, no con el objeto
-    [areaVista?.forma, areaVista?.casillas, areaVista?.origen?.col, areaVista?.origen?.fila, areaVista?.origen?.lado, areaVista?.dir?.dx, areaVista?.dir?.dy, colsMapa, filasMapa])
+    [areaVista?.forma, areaVista?.casillas, areaVista?.cuadro, areaVista?.origen?.col, areaVista?.origen?.fila, areaVista?.origen?.lado, areaVista?.dir?.dx, areaVista?.dir?.dy, areaVista?.dir?.col, areaVista?.dir?.fila, colsMapa, filasMapa])
   // Los demás ven hacia dónde se apunta
-  const claveArea = areaPropia ? `${areaPropia.dir?.dx},${areaPropia.dir?.dy}` : null
+  const claveArea = areaPropia ? `${areaPropia.dir?.dx},${areaPropia.dir?.dy},${areaPropia.dir?.col},${areaPropia.dir?.fila}` : null
   useEffect(() => {
     if (!areaPropia) return
     mostrarArea(areaPropia)
@@ -462,14 +526,14 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
     const a = apunta
     setApunta(null)
     if (!a) return
+    areaLanzada.current = confirma ? areaPropia : null
     if (!confirma) return a.resolver(null)
     const dentro = cubiertos.filter(f => !a.fuera.has(f.clave))
     // DM: le sirve saber a quién cubrió, para atacarlos uno por uno desde su ventana
     if (isMaster) return a.resolver({ cubiertos: dentro.map(f => f.clave), nombres: dentro.map(f => f.nombre) })
     const lista = jugador?.partidaApiRef?.current?.getObjetivos?.() || []
     const objetivos = dentro.filter(f => f.tipo === 'campo').map(f => lista.find(o => String(o.uid) === String(f.ref))).filter(Boolean)
-    const otros = dentro.filter(f => f.tipo !== 'campo').map(f => f.nombre)
-    a.resolver({ objetivos, nota: otros.length ? tm('areaCubreTambien', { titulo: a.titulo, nombres: otros.join(', ') }) : null })
+    a.resolver({ objetivos, nota: null })
   }
   // Si quien apunta desaparece del mapa (o el mapa se va), se cancela
   useEffect(() => { if (apunta && !quienApunta) { apunta.resolver(null); setApunta(null) } }, [apunta, quienApunta])
@@ -480,12 +544,9 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
     tapar:      { tipo: 'rect', color: '#8E8E93', onRect: r => pintar('niebla', false, r) },
     zona:       { tipo: 'rect', color: '#FF453A', onRect: r => pintar('zonas', true, r) },
     quitarZona: { tipo: 'rect', color: '#FF9F0A', onRect: r => pintar('zonas', false, r) },
-    dificil:    { tipo: 'rect', color: '#A06E28', onRect: r => pintar('dificil', true, r) },
-    quitarDificil: { tipo: 'rect', color: '#D9B36C', onRect: r => pintar('dificil', false, r) },
+    terreno:    { tipo: 'rect', color: terreno.borrar ? '#FF453A' : COLOR_TERRENO[terreno.tipo], onRect: r => pintar(terreno.tipo, !terreno.borrar, r) },
     figura:     { tipo: 'rect', color: figura.color, onRect: r => dibujar([...figuras, { ...figura, ...r }]) },
     borrarFigura: { tipo: 'rect', color: '#FF453A', onRect: r => dibujar(figuras.filter(g => !(g.col < r.col + r.ancho && r.col < g.col + g.ancho && g.fila < r.fila + r.alto && r.fila < g.fila + g.alto))) },
-    muro:       { tipo: 'rect', color: '#8E8E93', onRect: r => pintar('muro', true, r) },
-    quitarMuro: { tipo: 'rect', color: '#C7C7CC', onRect: r => pintar('muro', false, r) },
     medir:      { tipo: 'regla', onRegla: medir },
   }
   const herramienta = isMaster && herr ? HERRAMIENTAS[herr] : null
@@ -537,14 +598,29 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
   if (!mapa) return <>{panel}{ventana}</>
 
   const vista = (
-    <VistaMapa mapa={mapa} fichas={fichas} seleccion={seleccion} onSeleccion={setSeleccion} cuadricula={isMaster && cuadricula}
+    <VistaMapa areaFx={areaFx} mapa={mapa} fichas={fichas} seleccion={seleccion} onSeleccion={setSeleccion} cuadricula={isMaster && cuadricula}
       golpeados={golpeados}
-      onMover={(f, col, fila) => mover(f.tipo, f.ref, col, fila, f.lado, reglasDe(f)?.modo ?? null)} dificil={bitsDificil} muro={bitsMuro} figuras={figuras} onOcupada={(texto) => setOcupada({ texto: texto || tm('casillaOcupada'), at: Date.now() })}
+      onMover={(f, col, fila) => mover(f.tipo, f.ref, col, fila, f.lado, reglasDe(f)?.modo ?? null)} dificil={bitsDificil} muro={bitsMuro} terrenos={terrenos} figuras={figuras} onOcupada={(texto) => setOcupada({ texto: texto || tm('casillaOcupada'), at: Date.now() })}
       muroTenue={!isMaster} sinCasillas={!isMaster} revelando={rev.estallo} niebla={bitsNiebla} velo={isMaster ? 'parcial' : 'total'} zonas={isMaster ? bitsZonas : null} reglasDe={reglasDe}
-      regla={regla} herramienta={herramienta} onVer={f => setViendo(f.clave)} pinPropias={!isMaster} area={bitsArea}
-      onApuntar={apunta && apunta.alcance.forma !== 'radio' && quienApunta ? (celda) => {
+      regla={regla} herramienta={herramienta} onVer={f => setViendo(f.clave)} pinPropias={!isMaster} area={bitsArea} efectosPorClave={efectosPorClave} ronda={rondaActual}
+      // Jugador: dejar presionado su entrenador o su Pokémon abre su panel de combate
+      onMantener={!isMaster && jugador?.openTrainerControl ? (f) => (f.tipo === 'pokemon' ? jugador.openPokemonControl : jugador.openTrainerControl)?.() : null}
+      // `paso`: el ratón solo pasa por encima (adelanta cómo quedaría). El clic o el toque lo deja fijo, y
+      // desde ahí el ratón ya no lo mueve: se puede ir tranquilo al botón de lanzar. Otro clic lo cambia.
+      onApuntar={apunta && apunta.alcance.forma === 'punto' && quienApunta ? (celda, paso = false) => {
+        if (paso && apunta.fijo) return
+        // El punto donde cae: dentro del alcance, a la vista de quien lo lanza y (el jugador) en lo revelado
+        const desde = { ...quienApunta.token, lado: quienApunta.lado }, p = { col: celda.col, fila: celda.fila, lado: 1 }
+        const ft = casillasEntre(desde, p) * (mapa?.ftCelda || 5)
+        const motivo = ft > apunta.alcance.alcance ? tm('area.lejos', { max: apunta.alcance.alcance })
+          : !lineaLibre(bitsMuro, colsMapa, desde, p) ? tm('sinVision')
+          : !isMaster && !huellaEnCapa(bitsNiebla, colsMapa, celda.col, celda.fila, 1, true) ? tm('sinRevelar') : null
+        if (motivo) { if (!paso) avisar(motivo); return }
+        if (!paso || celda.col !== apunta.dir?.col || celda.fila !== apunta.dir?.fila) setApunta(a => (a ? { ...a, dir: { col: celda.col, fila: celda.fila }, fijo: a.fijo || !paso } : a))
+      } : apunta && apunta.alcance.forma !== 'radio' && quienApunta ? (celda, paso = false) => {
+        if (paso && apunta.fijo) return
         const d = direccionHacia({ ...quienApunta.token, lado: quienApunta.lado }, celda)
-        if (d && (d.dx !== apunta.dir?.dx || d.dy !== apunta.dir?.dy)) setApunta(a => (a ? { ...a, dir: d } : a))
+        if (d && (!paso || d.dx !== apunta.dir?.dx || d.dy !== apunta.dir?.dy)) setApunta(a => (a ? { ...a, dir: d, fijo: a.fijo || !paso } : a))
       } : apunta ? () => {} : null}
       controles={(v) => (
         // Jugador: a pantalla completa, sus controles dejan libres las esquinas (aviso del DM y Salir, cuando se muestran)
@@ -563,8 +639,7 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
               <span className="flex items-center gap-0.5 ml-1 pl-1 border-l border-separador" title={tm('herrPista')}>
                 {[[null, 'herrMover', MousePointer2], ['revelar', 'herrRevelar', Eye], ['tapar', 'herrTapar', EyeOff],
                   ['zona', 'herrZona', Ban], ['quitarZona', 'herrQuitarZona', Eraser],
-                  ['dificil', 'herrDificil', Mountain], ['quitarDificil', 'herrQuitarDificil', MountainSnow],
-                  ['muro', 'herrMuro', BrickWall], ['quitarMuro', 'herrQuitarMuro', Eraser], ['figura', 'herrFigura', Shapes], ['medir', 'herrMedir', Ruler]].map(([clave, texto, Icono]) => (
+                  ['terreno', 'herrTerreno', Mountain], ['figura', 'herrFigura', Shapes], ['medir', 'herrMedir', Ruler]].map(([clave, texto, Icono]) => (
                   <BotonMapa key={texto} title={tm(texto)} activo={herr === clave} aria-pressed={herr === clave}
                     onClick={() => { setHerr(clave); setSeleccion(null) }}><Icono size={16} /></BotonMapa>
                 ))}
@@ -586,6 +661,21 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
           <div role="status" aria-live="polite" key={cartel.at}
             className="pointer-events-auto px-3 py-1.5 rounded-full bg-[#3A1512] border border-peligro/60 text-[13px] font-semibold text-white shadow-lg">
             {cartel.texto}
+          </div>
+        )}
+        {/* DM pintando terrenos: cuál, y si lo pone o lo borra */}
+        {isMaster && herr === 'terreno' && (
+          <div role="toolbar" aria-label={tm('herrTerreno')} className={`${BARRA} pointer-events-auto max-w-full flex-wrap justify-center`}>
+            {TIPOS_TERRENO.map(([tipo, Icono]) => (
+              <BotonMapa key={tipo} title={tm(`terreno.${tipo}`)} activo={terreno.tipo === tipo} aria-pressed={terreno.tipo === tipo} onClick={() => setTerreno(t => ({ ...t, tipo }))}>
+                <Icono size={16} style={{ color: terreno.tipo === tipo ? undefined : COLOR_TERRENO[tipo] }} />
+              </BotonMapa>
+            ))}
+            <span className="mx-1 pl-1.5 border-l border-separador flex items-center gap-0.5">
+              <BotonMapa title={tm('terreno.borrar')} activo={terreno.borrar} aria-pressed={terreno.borrar} onClick={() => setTerreno(t => ({ ...t, borrar: !t.borrar }))}><Eraser size={16} /></BotonMapa>
+              <BotonMapa title={tm('terreno.quitarTodo', { terreno: tm(`terreno.${terreno.tipo}`) })} onClick={() => pintar(terreno.tipo, false)}><Trash2 size={16} /></BotonMapa>
+            </span>
+            <span className="px-1.5 text-[12px] font-semibold text-texto-2 max-w-[18rem] truncate">{tm(`terreno.${terreno.tipo}Ayuda`)}</span>
           </div>
         )}
         {/* DM pintando figuras: cuál, de qué color, con o sin relleno; y borrarlas */}
@@ -610,8 +700,8 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
         {apunta && quienApunta && (
           <div role="dialog" aria-label={apunta.titulo} className={`${BARRA} pointer-events-auto max-w-full flex-wrap justify-center gap-1.5 py-1.5`}>
             <span className="px-1 text-[13px] font-semibold">
-              <b>{apunta.titulo}</b> · {tm(`area.${apunta.alcance.forma}`, { ft: apunta.alcance.ft })}
-              {apunta.alcance.forma !== 'radio' && !apunta.dir && <span className="text-tinte"> · {tm('area.tocaHacia')}</span>}
+              <b>{apunta.titulo}</b> · {tm(`area.${apunta.alcance.forma}`, { ft: apunta.alcance.ft, alcance: apunta.alcance.alcance })}
+              {apunta.alcance.forma !== 'radio' && <span className="text-tinte"> · {tm(apunta.fijo ? 'area.fijado' : apunta.alcance.forma === 'punto' ? 'area.tocaDonde' : 'area.tocaHacia')}</span>}
             </span>
             {/* A quién cubre: todos marcados; se puede sacar a alguno antes de confirmar */}
             {cubiertos.map(f => {
@@ -624,8 +714,8 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
                 </button>
               )
             })}
-            {(apunta.alcance.forma === 'radio' || apunta.dir) && cubiertos.length === 0 && <span className="px-1 text-[12px] text-texto-2">{tm('area.nadie')}</span>}
-            <Boton tamano="sm" disabled={apunta.alcance.forma !== 'radio' && !apunta.dir} onClick={() => cerrarApunta(true)}>{tm('area.confirmar')}</Boton>
+            {(apunta.alcance.forma === 'radio' || apunta.fijo) && cubiertos.length === 0 && <span className="px-1 text-[12px] text-texto-2">{tm('area.nadie')}</span>}
+            <Boton tamano="sm" disabled={apunta.alcance.forma !== 'radio' && !apunta.fijo} onClick={() => cerrarApunta(true)}>{tm('area.confirmar')}</Boton>
             <Boton tamano="sm" variante="tintado" onClick={() => cerrarApunta(false)}>{tm('cancelar')}</Boton>
           </div>
         )}
@@ -669,9 +759,11 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
             {restoElegida != null && <span className="px-2 h-7 inline-flex items-center rounded-md bg-relleno text-[12px] font-bold text-tinte shrink-0 tabular-nums">{tm('quedanFt', { n: restoElegida })}</span>}
             {isMaster && elegida.prev && <BotonMapa title={tm('deshacer')} onClick={() => { deshacer(elegida.tipo, elegida.ref); setSeleccion(null) }}><Undo2 size={16} /></BotonMapa>}
             {/* Lo propio también se puede ver en grande (tocarlo lo elige para moverlo) */}
-            {elegida.token && <BotonMapa title={tm('verFicha')} onClick={() => { setViendo(elegida.clave); setSeleccion(null) }}><ScanEye size={16} /></BotonMapa>}
-            {/* En combate solo el DM saca a alguien del mapa */}
-            {elegida.token && (isMaster || !combate) && <BotonMapa title={tm('quitarToken')} onClick={() => { quitar(elegida.tipo, elegida.ref); setSeleccion(null) }}><Trash2 size={16} /></BotonMapa>}
+            {isMaster && elegida.token && <BotonMapa title={tm('verFicha')} onClick={() => { setViendo(elegida.clave); setSeleccion(null) }}><ScanEye size={16} /></BotonMapa>}
+            {isMaster && elegida.token && <BotonMapa title={tm('quitarToken')} onClick={() => { quitar(elegida.tipo, elegida.ref); setSeleccion(null) }}><Trash2 size={16} /></BotonMapa>}
+            {/* El jugador: el ojo abre su panel de combate; no se borra del mapa, y a su Pokémon lo regresa a la Pokébola */}
+            {!isMaster && elegida.token && <BotonMapa title={tm('abrirPanel')} onClick={() => { (elegida.tipo === 'pokemon' ? jugador?.openPokemonControl : jugador?.openTrainerControl)?.(); setSeleccion(null) }}><Eye size={16} /></BotonMapa>}
+            {!isMaster && elegida.token && elegida.tipo === 'pokemon' && <BotonMapa title={tm('regresarPokebola')} onClick={() => { jugador?.returnPokemon?.(); setSeleccion(null) }}><PokeballIcon size={16} /></BotonMapa>}
             <BotonMapa title={tm('soltar')} onClick={() => setSeleccion(null)}><X size={16} /></BotonMapa>
           </div>
         )}
@@ -689,6 +781,24 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
           </div>
         )}
       </div>
+      {/* DM: alguien pisa terreno peligroso; él decide cuánto daño (o ninguno) */}
+      {peligroActual && !oportunidad && (
+        <div className="absolute inset-0 z-40 grid place-items-center bg-black/45 p-4">
+          <div role="alertdialog" aria-label={tm('peligro.titulo')} className="w-full max-w-sm rounded-2xl bg-superficie border border-[#EB4619] shadow-2xl p-4 text-center">
+            <p className="flex items-center justify-center gap-2 text-[17px] font-black text-white"><Flame size={20} className="text-[#FF9F0A]" /> {tm('peligro.titulo')}</p>
+            <p className="mt-1 text-[14px] text-texto">{tm('peligro.quien', { nombre: peligroActual.nombre })}</p>
+            <label className="mt-3 flex items-center justify-center gap-2 text-[14px] font-semibold">
+              {tm('peligro.dano')}
+              <input type="number" min="0" max="999" inputMode="numeric" value={danoPeligro} onChange={e => setDanoPeligro(Math.max(0, Math.min(999, Math.floor(Number(e.target.value) || 0))))}
+                className="w-20 h-10 rounded-lg bg-relleno border border-separador text-center text-[16px] font-bold text-texto" />
+            </label>
+            <div className="mt-3 flex flex-col gap-2">
+              <Boton disabled={!danoPeligro} onClick={() => { danoTerreno?.(peligroActual, danoPeligro, tm('peligro.registro', { nombre: peligroActual.nombre, dano: danoPeligro })); setPeligros(l => l.slice(1)) }}>{tm('peligro.aplicar', { dano: danoPeligro })}</Boton>
+              <Boton variante="tintado" onClick={() => setPeligros(l => l.slice(1))}>{tm('peligro.ignorar')}</Boton>
+            </div>
+          </div>
+        </div>
+      )}
       {/* Ataque de oportunidad: al centro, para que no pase desapercibido */}
       {oportunidad && (
         <div className="absolute inset-0 z-40 grid place-items-center bg-black/45 p-4">
@@ -706,6 +816,7 @@ export default function MapaSala({ huecoPanel = null, onPuesto = null, tarjetas 
       )}
       {mirada && (
         <FichaGrande ficha={mirada} onCerrar={() => setViendo(null)} ballSprite={ballSprite}
+          efectos={efectosPorClave?.[claveFigura(mirada)] || null} ronda={rondaActual} onQuitarEfecto={isMaster ? sacarEfecto : null}
           onAtacar={mirada.tipo === 'campo' ? atacar : null} atacantes={atacantes} bloqueo={bloqueoAtacar}
           onPokedex={onPokedex} onPokeball={onPokeball && capturaUid !== mirada.dato?.uid ? onPokeball : null} />
       )}

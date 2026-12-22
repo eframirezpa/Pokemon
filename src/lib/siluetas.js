@@ -11,5 +11,8 @@ export const semilla = (texto) => {
   return (h ^ (h >>> 16)) >>> 0
 }
 
+/** Un NPC misterioso (oculto) no es una criatura: lleva el signo de interrogación amarillo */
+export const SILUETA_NPC = '/siluetas/npc.svg'
+
 /** La silueta de una criatura oculta: la misma en toda la mesa y toda la sesión. */
 export const siluetaDe = (clave) => `/siluetas/${1 + (semilla(clave ?? 'x') % TOTAL_SILUETAS)}.svg`

@@ -517,7 +517,12 @@
     "soloQuienSeAleja": "Opportunity attack: only whoever is moving away",
     "oportunidad": "Opportunity attack",
     "oportunidadContra": "{{atacante}} against {{objetivo}}: melee only",
-    "sinMelee": "It has no melee moves"
+    "sinMelee": "It has no melee moves",
+    "duraRondas_one": " ({{dado}} = {{count}} round)",
+    "duraRondas_other": " ({{dado}} = {{count}} rounds)",
+    "yaAtacado": "Already resolved",
+    "otroObjetivo": "Next target ({{n}})",
+    "terminar": "Done"
   },
   "AtaqueNpc": {
     "sinFicha": "no sheet",
@@ -1211,7 +1216,8 @@
     "elPokemon": "The Pokémon",
     "ppsAGastar": "PP to spend",
     "disponibles": "Available {{actual}}/{{maxPP}}",
-    "ppIlimitados": "Unlimited PP"
+    "ppIlimitados": "Unlimited PP",
+    "otroObjetivo": "target {{n}}"
   },
   "VentanasNivel": {
     "noSePudoGuardar": "Could not save",
@@ -1331,5 +1337,14 @@
     "ronda": "Round {{n}}",
     "pidiendo": "Waiting for rolls",
     "pedir": "Ask for initiative"
+  },
+  "AvisoVarios": {
+    "titulo": "Attack on several targets",
+    "texto": "This attack affects several creatures. You will be asked to roll an attack and damage for each creature affected.",
+    "textoN_one": "This attack affects {{count}} creature. You will be asked to roll its attack and damage.",
+    "textoN_other": "This attack affects {{count}} creatures. You will be asked to roll an attack and damage for each one: {{count}} times.",
+    "nota": "PP and the action are spent only once.",
+    "seguir": "Got it",
+    "cancelar": "Cancel"
   }
 }
