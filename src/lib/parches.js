@@ -9,6 +9,27 @@
 
 export const PARCHES = [
   {
+    version: '2.5.0',
+    fecha: '2026-12-22',
+    cambios: [
+      'Mejoras a la funcionalidad Mapa.',
+      'Ataque de oportunidad: quien se aleja de un enemigo le da la ocasión de atacarlo gastando su reacción.',
+      'Ataques en área: los movimientos de radio, cono y línea alcanzan a todos los que cubren, con tirada y daño por objetivo.',
+      'Fuego amigo: cuando el movimiento lo indica, los aliados dentro del área también quedan incluidos y se pueden desmarcar.',
+      'Salvaciones en lote: un ataque a varios objetivos pide todas las salvaciones a la vez y aplica el resultado de cada una.',
+      'Ataques con marca de rondas: los movimientos que duran dejan su marca con las rondas que le quedan y quién la lanzó.',
+      'Esas marcas avisan en el momento que dice el movimiento (al entrar, al inicio o al final del turno) y desde el aviso se pide la salvación y se aplica el daño, el estado o la curación.',
+      'Curaciones de área: cada aliado tira su dado para recuperarse.',
+      'Los ataques comprueban el alcance y que haya línea de visión hacia el objetivo.',
+      'Movimiento por turno según la velocidad: se puede correr gastando la acción, retirarse sin provocar ataques y levantarse de Derribado.',
+      'Dormido, Congelado y Paralizado limitan el movimiento.',
+      'El retroceso solo se aplica cuando el movimiento lo dice.',
+      'Lluvia: desventaja en los movimientos que la indican.',
+      'Sonidos y efectos de ataque ajustados: cada tipo tiene su animación y su sonido.',
+      'Dejar presionado un estado muestra qué hace.',
+    ],
+  },
+  {
     // Junta lo nuevo con lo de la 1.3.0 (que ya traía lo de la 1.2.0 y la
     // 1.1.0), para que la mesa lo vea todo en una sola ventana.
     version: '2.0.0',
